@@ -24874,6 +24874,411 @@
           "a": "Not by itself. If position size is set from a stop and risk per trade is small, available leverage just provides flexibility. The danger is high effective leverage, which magnifies gaps, slippage and correlated losses."
         }
       ]
+    },
+    {
+      "slug": "23-hour-stock-trading-overnight-session-guide",
+      "title": "23-Hour Stock Trading Is Live: Should You Actually Trade the Overnight Session?",
+      "metaTitle": "23-Hour Stock Trading: Nasdaq & NYSE Arca Overnight Session Guide | JournalX",
+      "metaDescription": "Nasdaq and NYSE Arca now trade 23 hours a day. See the overnight session hours, order rules, spread costs and a simple test to run before you risk real money.",
+      "keywords": [
+        "23-hour stock trading",
+        "nasdaq overnight session",
+        "overnight stock trading hours",
+        "NYSE Arca overnight trading",
+        "24/5 stock trading risks"
+      ],
+      "category": "Markets",
+      "minutes": 8,
+      "cover": "/assets/JournalX_Banner.png",
+      "date": "2026-12-22",
+      "featured": false,
+      "excerpt": "US stocks now trade on major exchanges from 9 p.m. to 4 a.m. ET. More hours means more access, and more ways to pay a wide spread. Here's how the session works and how to decide if it belongs in your plan.",
+      "helpful": {
+        "up": 41,
+        "down": 1,
+        "saves": 38
+      },
+      "tags": [
+        "Overnight Trading",
+        "Nasdaq",
+        "Liquidity",
+        "Market Hours"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "On Sunday, December 6, 2026, Nasdaq and NYSE Arca switched on overnight sessions, taking US stock trading on major exchanges to roughly 23 hours a day, five days a week. Overnight trading isn't brand new. Some brokers have offered it for a while through private venues. But it now runs on the big exchanges, and your platform is probably nudging you to try it."
+        },
+        {
+          "type": "p",
+          "text": "Whether you can trade at 2 a.m. is settled. Whether you should depends on what it costs, how the rules differ, and whether you have any evidence that your setup works there."
+        },
+        {
+          "type": "h2",
+          "text": "The new trading day at a glance"
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Session (ET)",
+            "Nasdaq",
+            "NYSE Arca"
+          ],
+          "rows": [
+            [
+              "Overnight",
+              "9:00 p.m. to about 4:00 a.m.",
+              "9:00 p.m. to 4:00 a.m."
+            ],
+            [
+              "Pre-market / early",
+              "4:00 to 9:30 a.m.",
+              "4:00 to 9:30 a.m."
+            ],
+            [
+              "Regular / core",
+              "9:30 a.m. to 4:00 p.m.",
+              "9:30 a.m. to 4:00 p.m."
+            ],
+            [
+              "After-hours / late",
+              "4:00 to 8:00 p.m.",
+              "4:00 to 8:00 p.m."
+            ],
+            [
+              "Daily pause",
+              "8:00 to 9:00 p.m.",
+              "8:00 to 9:00 p.m."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The week opens Sunday at 9 p.m. ET and ends Friday at 8 p.m. ET. Nasdaq's night session is reported to stop at 3:55 a.m., with a five-minute handoff before pre-market. Two caveats: the NYSE itself did not extend its hours (its listed stocks trade overnight on other venues), and your broker decides which symbols and hours you actually get. Schwab, for example, lists about 1,350 stocks and ETFs for overnight trading. Holidays and early closes change the schedule, so check before the Christmas and New Year weeks."
+        },
+        {
+          "type": "h2",
+          "text": "Three rules that work differently at night"
+        },
+        {
+          "type": "p",
+          "text": "Limit prices only. According to law firm Morgan Lewis, both exchanges planned to accept only orders with a limit price overnight. That protects you from a terrible market-order fill, but it also means you may not get filled at all, including when you want out."
+        },
+        {
+          "type": "p",
+          "text": "Your stop may be asleep. Many brokers only trigger standard stop orders during regular hours. Schwab says its stop orders trigger only between 9:30 a.m. and 4 p.m. ET. If you open a position at 11 p.m. and assume the stop is protecting you, ask your broker first. This is the most expensive misunderstanding on the list."
+        },
+        {
+          "type": "p",
+          "text": "Tomorrow's date starts at 9 p.m. Trades between 9 p.m. and midnight carry the next calendar day's trade date. A Tuesday 10 p.m. fill is a Wednesday trade. That matters for settlement, for your records, and for any daily loss limit you run on yourself."
+        },
+        {
+          "type": "p",
+          "text": "There are also price bands, set 20% above and below reference prices. Treat those as an error filter, not a safety net. A stock can move a long way against you inside a 20% band."
+        },
+        {
+          "type": "h2",
+          "text": "What the first week actually looked like"
+        },
+        {
+          "type": "p",
+          "text": "Reuters, citing analytics firm Sapinover, reported about $40.6 billion of overnight volume in the first week. That sounds huge until you compare it with roughly a trillion dollars of daytime turnover per day: Reuters put the overnight share at 0.83%. Institutions accounted for only about 7% of it."
+        },
+        {
+          "type": "p",
+          "text": "Activity was also concentrated. Reports named Nvidia, Micron, QQQ and the leveraged semiconductor ETFs SOXL and SOXS as the most active names. Sapinover found spreads on some venues as tight as in liquid daytime hours, and on others many times wider, in some cases by hundreds of basis points. Even in Nvidia, a MarketWatch analysis of the first night reportedly found an average spread of about 8 cents, against 2 cents in the prior regular session."
+        },
+        {
+          "type": "h2",
+          "text": "Do the spread math before you do the trade"
+        },
+        {
+          "type": "p",
+          "text": "Take 100 shares with an $0.80 stop, so you're risking $80. Cross a 2-cent spread and the round trip costs about $2, or 2.5% of your risk. Cross an 8-cent spread and it's $8, or 10% of your risk. Same chart, same idea, four times the friction."
+        },
+        {
+          "type": "p",
+          "text": "Now apply that to your edge. If your setup averages 0.15R per trade in the regular session, losing an extra 0.075R to the spread halves it. And that is one of the most liquid stocks in the world. In a thinner name, the spread can eat the whole trade."
+        },
+        {
+          "type": "quote",
+          "text": "More market hours don't give you more edge. They give you more chances to find out whether you had one."
+        },
+        {
+          "type": "h2",
+          "text": "Who has a reason to be there, and who doesn't"
+        },
+        {
+          "type": "p",
+          "text": "There are sensible uses. You live in Asia, Europe or India and the session falls in your daytime. You already hold a position and real news breaks. You trade a handful of very liquid names and have tested the hours. In each case there's a reason that exists before the screen is open."
+        },
+        {
+          "type": "p",
+          "text": "The weak reasons are just as recognisable: you had a red day and want it back, you can't sleep, or a stock is moving and you feel left out. A market that never seems to close removes the natural stop on revenge trading, so you have to supply your own. A fixed shutdown time and a cap on trades per 24 hours do more here than any indicator."
+        },
+        {
+          "type": "activity",
+          "kind": "checklist",
+          "title": "Overnight readiness check",
+          "prompt": "Tick only what is true today, not what you plan to do later:",
+          "items": [
+            "I know which hours and symbols my broker supports overnight",
+            "I've confirmed whether my stop orders trigger outside regular hours",
+            "I check the live spread and convert it to a percentage of my risk",
+            "I have a written reason for trading this session, not just access to it",
+            "I use smaller size overnight than in regular hours",
+            "I have a hard shutdown time and a daily trade cap"
+          ],
+          "bands": [
+            {
+              "min": 0,
+              "text": "Stay in regular hours for now. You'd be taking on risks you haven't mapped yet, and nothing is lost by waiting."
+            },
+            {
+              "min": 3,
+              "text": "You have the basics. Close the gaps first, starting with how your stops behave, then test at minimum size."
+            },
+            {
+              "min": 5,
+              "text": "You're prepared to run a proper small-size test. Let the data decide whether it continues."
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Run a 20-trade test instead of guessing"
+        },
+        {
+          "type": "p",
+          "text": "Pick one setup and two or three liquid symbols. Cut size to a quarter or half of normal. Tag every trade with its session and log the spread at entry, the fill versus your intended price, and the result in R. After 20 trades you won't have statistical proof, but you will know your real costs, and costs show up far sooner than edge does. If friction is eating most of your average win, you can stop there."
+        },
+        {
+          "type": "p",
+          "text": "If you trade a funded stock account, read the firm's rules before the first overnight order. Permitted hours, holding rules and the time the daily loss limit resets all vary, and a new session is exactly where old wording gets ambiguous. Ask support and keep the written answer."
+        },
+        {
+          "type": "usecase",
+          "text": "Tag each trade in JournalX by session (overnight, pre-market, regular, after-hours) and compare average R, win rate and results side by side. If your regular-session trades make money and your overnight ones give it back, the split makes it obvious."
+        },
+        {
+          "type": "why",
+          "text": "A broker statement mixes every session into one P&L number. JournalX keeps the setup, the tags and your state of mind next to the result, so you can tell a planned overnight trade from one you took because you couldn't switch off."
+        }
+      ],
+      "faqs": [
+        {
+          "q": "What are the new overnight stock trading hours?",
+          "a": "Nasdaq and NYSE Arca overnight sessions start at 9 p.m. ET, Sunday through Thursday, and run until about 4 a.m. ET, when pre-market begins. Trading pauses between 8 and 9 p.m. ET. Your broker may offer different hours."
+        },
+        {
+          "q": "Can I use market orders in the overnight session?",
+          "a": "Generally no. The exchanges are reported to accept only orders with a limit price overnight, and many brokers apply the same restriction to all extended-hours trading."
+        },
+        {
+          "q": "Do stop losses work overnight?",
+          "a": "Often they don't. Many brokers trigger standard stop orders only during regular hours, 9:30 a.m. to 4 p.m. ET. Confirm how your broker handles stops before holding or opening a position overnight."
+        },
+        {
+          "q": "Is overnight stock trading a good idea for beginners?",
+          "a": "Usually not as a starting point. Lower liquidity, wider spreads and different order handling make mistakes more expensive. Build a record in regular hours first, then test overnight at small size if you have a specific reason."
+        }
+      ]
+    },
+    {
+      "slug": "trading-order-types-market-limit-stop-stop-limit-orders",
+      "title": "Trading Order Types Explained: Market, Limit, Stop and Stop-Limit (and Which One Fails You When)",
+      "metaTitle": "Trading Order Types: Market vs Limit vs Stop vs Stop-Limit Orders | JournalX",
+      "metaDescription": "Market, limit, stop or stop-limit? Learn what each order type guarantees, how each one fails in fast markets, and which to use for entries, exits and stops.",
+      "keywords": [
+        "trading order types",
+        "market order vs limit order",
+        "stop order vs stop limit order",
+        "stop limit order explained",
+        "types of orders in trading",
+        "when to use a limit order"
+      ],
+      "category": "Strategy",
+      "minutes": 8,
+      "cover": "/assets/JournalX_Banner.png",
+      "date": "2026-12-22",
+      "featured": false,
+      "excerpt": "Every order type makes one promise and breaks another. Know which promise you're buying before the market is moving fast, because that's when the difference costs money.",
+      "helpful": {
+        "up": 37,
+        "down": 1,
+        "saves": 42
+      },
+      "tags": [
+        "Order Types",
+        "Execution",
+        "Stop Loss",
+        "Trading Basics"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Most traders spend months on entries and about four minutes on the order ticket. Then a stop fills far below its price, or a limit order misses a winner by one tick, and it feels like the broker cheated. Usually the order did exactly what it was built to do. It just wasn't the order they needed."
+        },
+        {
+          "type": "p",
+          "text": "One idea sorts out nearly all of it: no order can guarantee both that you get filled and the price you get. Each type picks a side."
+        },
+        {
+          "type": "h2",
+          "text": "The four orders and what each one promises"
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Order",
+            "What it does",
+            "What you give up",
+            "Typical use"
+          ],
+          "rows": [
+            [
+              "Market",
+              "Fills now at the best available price",
+              "Control over price",
+              "Getting out when being out matters most"
+            ],
+            [
+              "Limit",
+              "Fills at your price or better",
+              "Certainty of a fill",
+              "Planned entries and profit targets"
+            ],
+            [
+              "Stop (stop-loss)",
+              "Becomes a market order when the stop price is reached",
+              "Control over price once triggered",
+              "Protective exits, breakout entries"
+            ],
+            [
+              "Stop-limit",
+              "Becomes a limit order when the stop price is reached",
+              "Certainty of getting out",
+              "Breakout entries where you refuse to chase"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The SEC's investor education material makes the same two points: a stop price is not a guaranteed execution price, and a stop-limit order may not execute at all. Almost every nasty surprise with orders is one of those two sentences happening to someone."
+        },
+        {
+          "type": "h2",
+          "text": "Market vs limit: paying for speed or for price"
+        },
+        {
+          "type": "p",
+          "text": "A market order in a liquid stock or major currency pair during active hours usually fills close to the quote. The same order in a thin small cap, just after a news release, or in a quiet session can walk through several price levels before it's done. The bigger your size relative to what's resting in the book, the worse it gets."
+        },
+        {
+          "type": "p",
+          "text": "A limit order fixes the price and adds a subtler cost: adverse selection. When a trade goes straight to target without you, your limit doesn't fill. When price slices through your level and keeps going, it always does. So limit entries can look cheap on fees while quietly skipping some of your best trades. You only see this if you record the missed ones."
+        },
+        {
+          "type": "p",
+          "text": "A useful middle ground is the marketable limit: a buy limit set slightly above the current offer. With the offer at $50.02, a buy limit at $50.06 will usually fill at once, but it can't fill at $50.40 if the book vanishes."
+        },
+        {
+          "type": "h2",
+          "text": "Stop vs stop-limit: the one that really matters"
+        },
+        {
+          "type": "p",
+          "text": "Say you own 100 shares from $50 with an exit planned at $48, a $200 risk. Bad news lands overnight and the stock opens at $45."
+        },
+        {
+          "type": "p",
+          "text": "With a regular stop at $48, the order triggers and sells near $45. You lose around $500, which is 2.5R instead of 1R. It hurts, but you're out."
+        },
+        {
+          "type": "p",
+          "text": "With a stop-limit (stop $48, limit $47.50), the order triggers and then sits there, because nobody is paying $47.50. You still own the shares. If price recovers, you look clever. If it slides to $38, your 1R trade is now a 6R loss."
+        },
+        {
+          "type": "quote",
+          "text": "A stop order can give you a bad price. A stop-limit order can give you no exit. For protection, a bad price is usually the smaller problem."
+        },
+        {
+          "type": "p",
+          "text": "That's why many traders use plain stops for protection and save stop-limits for entries, where not being filled only costs an opportunity. Neither one removes gap risk. Only smaller size, a defined-risk options position, or not holding through the event does that."
+        },
+        {
+          "type": "activity",
+          "kind": "quiz",
+          "title": "Which order fits?",
+          "prompt": "You want to buy a breakout above $100, but only if you can get in at $100.30 or better. If it jumps straight past that, you're happy to skip the trade. Which order fits?",
+          "options": [
+            "Market order placed as it nears $100",
+            "Buy limit at $100.30 placed while price is $98",
+            "Buy stop at $100",
+            "Buy stop-limit: stop $100, limit $100.30"
+          ],
+          "correct": 3,
+          "explain": "The stop-limit waits for the breakout and then caps your price. A buy limit at $100.30 placed with price at $98 would fill immediately near $98, before any breakout. A plain buy stop could fill well above $100.30."
+        },
+        {
+          "type": "h2",
+          "text": "Small print that changes your fill"
+        },
+        {
+          "type": "p",
+          "text": "Trigger price. Some firms trigger stops on the last trade, others on the bid or ask. In forex and CFDs, a short position's stop is typically triggered by the ask, so a spread that widens at rollover can take you out even though the chart never touched your level."
+        },
+        {
+          "type": "p",
+          "text": "Hours. Many brokers trigger stock stop orders only in the regular session. Schwab, for one, says its stop orders trigger only between 9:30 a.m. and 4 p.m. ET. A stop you placed at noon may do nothing at 7 p.m."
+        },
+        {
+          "type": "p",
+          "text": "Duration. A day order expires at the close. Good-til-cancelled orders stay live, but only up to a limit your broker sets. Forgotten GTC orders open positions you didn't mean to take, so review them weekly."
+        },
+        {
+          "type": "p",
+          "text": "Futures. Exchanges such as CME apply price protection to market and stop orders. As Interactive Brokers describes its version, a triggered stop fills only within a set range, and anything left over becomes a limit order at the edge of that range. In an extreme move, part of your position could stay open."
+        },
+        {
+          "type": "h2",
+          "text": "A default you can write into your plan"
+        },
+        {
+          "type": "p",
+          "text": "Decide by the job, not by mood. For planned entries at a level, use a limit. For breakout entries, use a stop-limit with a cap you chose in advance. For profit targets, use a limit. For protection, use a stop order that's live from the moment you're filled, ideally as part of a bracket (OCO) so that one exit cancels the other. For an emergency, use a market order or marketable limit and accept the price."
+        },
+        {
+          "type": "p",
+          "text": "Then check the defaults against your fills. For 30 trades, record the order type, intended price and actual price. If stop exits average 1.15R instead of 1R, use 1.15R when you size. If limit entries miss a third of your best setups, test a marketable limit on half your size."
+        },
+        {
+          "type": "usecase",
+          "text": "In JournalX, tag each trade with its entry and exit order type and note the price you intended. Filter by tag and you can compare average R for limit entries against market entries, and see how far your real stop-outs land from the planned 1R."
+        },
+        {
+          "type": "why",
+          "text": "Your broker shows what filled. It doesn't show what you planned. JournalX keeps the plan, the execution and the result in one place, so you can separate a bad idea from a good idea with the wrong order attached."
+        }
+      ],
+      "faqs": [
+        {
+          "q": "What is the difference between a market order and a limit order?",
+          "a": "A market order prioritises getting filled and accepts the best available price. A limit order prioritises price: it fills only at your limit or better, and may not fill at all."
+        },
+        {
+          "q": "Is a stop order or a stop-limit order better for a stop loss?",
+          "a": "For protection, many traders prefer a regular stop because it becomes a market order and is far more likely to get them out. A stop-limit controls price but can leave you holding the position if price gaps past your limit."
+        },
+        {
+          "q": "Why did my stop loss fill at a worse price?",
+          "a": "Because a stop price is a trigger, not a guaranteed price. Once triggered, it becomes a market order and fills at the best price available, which can be well away from your stop in a gap or fast market."
+        },
+        {
+          "q": "Which order type should beginners use?",
+          "a": "Limit orders for planned entries and targets, plus a regular stop order for protection on every trade, are a sensible starting point. Practise placing and cancelling them on a demo first so the ticket is familiar before money is involved."
+        }
+      ]
     }
   ]
 }
