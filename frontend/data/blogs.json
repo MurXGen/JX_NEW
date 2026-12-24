@@ -25279,6 +25279,543 @@
           "a": "Limit orders for planned entries and targets, plus a regular stop order for protection on every trade, are a sensible starting point. Practise placing and cancelling them on a demo first so the ticket is familiar before money is involved."
         }
       ]
+    },
+    {
+      "slug": "prop-firm-pass-rate-statistics-what-the-numbers-mean",
+      "title": "Prop Firm Pass Rates: What the Published Numbers Really Say About Your Odds",
+      "metaTitle": "Prop Firm Pass Rate Statistics: What the Numbers Mean | JournalX",
+      "metaDescription": "Prop firm pass rate statistics explained: what Topstep, Tradeify and industry data show, why 17% and 52% can both be true, and how to estimate your own odds.",
+      "keywords": [
+        "prop firm pass rate",
+        "prop firm pass rate statistics",
+        "what percentage of traders pass prop firm challenges",
+        "prop firm payout statistics",
+        "funded trader success rate",
+        "Topstep pass rate"
+      ],
+      "category": "Funded",
+      "cover": "/assets/JournalX_Banner.png",
+      "minutes": 8,
+      "date": "2026-12-24",
+      "featured": false,
+      "excerpt": "One firm's own disclosure supports both '17% pass' and '52% pass'. Here's how to read prop firm statistics properly, and how to work out the only pass rate that matters: yours.",
+      "helpful": {
+        "up": 44,
+        "down": 2,
+        "saves": 43
+      },
+      "tags": [
+        "Prop Firms",
+        "Pass Rate",
+        "Payouts",
+        "Statistics"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Search for prop firm pass rates and you'll find 5%, 14%, 17% and 52%, often stated with equal confidence. Some of those are rumours. Others are real figures measuring completely different things. If you're about to pay for a challenge, the difference matters, because the number you believe decides how many attempts you budget for."
+        },
+        {
+          "type": "p",
+          "text": "Below are the figures we could trace to a firm's own disclosure or a named dataset, what each one counts, and a way to estimate your own odds before you spend anything."
+        },
+        {
+          "type": "h2",
+          "text": "What the published figures say"
+        },
+        {
+          "type": "p",
+          "text": "Topstep and Tradeify both publish trader statistics in their disclosures. The most quoted industry-wide sample comes from FPFX Tech, reported by Finance Magnates in September 2024, covering over 300,000 accounts across 10 unnamed firms."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Measure",
+            "Topstep (Jan–Dec 2025)",
+            "Tradeify (Aug 2025–Jul 2026)",
+            "FPFX sample (reported 2024)"
+          ],
+          "rows": [
+            [
+              "Evaluations passed, per attempt",
+              "16.8%",
+              "17.2%",
+              "Not reported this way"
+            ],
+            [
+              "People who passed at least once",
+              "51.8%",
+              "40.3%",
+              "14%"
+            ],
+            [
+              "Funded traders who got a payout",
+              "33.3%",
+              "28.5%",
+              "About 45%"
+            ],
+            [
+              "Moved to a live account",
+              "0.71%",
+              "3.0%",
+              "Not reported"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "These columns aren't a league table. The products, periods and definitions differ, the firms' figures are self-reported, and many large firms publish nothing comparable. Read each column by itself and look at the shape: most attempts fail, and most people who get funded still don't reach a payout."
+        },
+        {
+          "type": "h2",
+          "text": "Why 17% and 52% are both true"
+        },
+        {
+          "type": "p",
+          "text": "The 16.8% counts attempts. The 51.8% counts people. Someone who fails four evaluations and passes the fifth is one pass out of five in the first figure and a full success in the second. Tradeify says its participants started a median of three evaluations each, which goes a long way towards explaining the gap."
+        },
+        {
+          "type": "p",
+          "text": "So when an advert or a forum post quotes a pass rate, ask three questions. Is it per attempt or per person? Over what period? And does 'success' mean passing, or being paid? A figure that can't answer those isn't much use for planning."
+        },
+        {
+          "type": "quote",
+          "text": "The per-person rate tells you persistence can work. The per-attempt rate tells you what persistence costs."
+        },
+        {
+          "type": "activity",
+          "kind": "quiz",
+          "title": "Read the statistic",
+          "prompt": "A firm says '50% of our traders get funded'. What do you most need to know before budgeting?",
+          "options": [
+            "How large the biggest account is",
+            "How many attempts those traders bought on average",
+            "How many countries it serves",
+            "What the profit split is"
+          ],
+          "correct": 1,
+          "explain": "A 50% per-person rate could mean one attempt each or five. Without the number of attempts, you can't estimate what getting funded is likely to cost you."
+        },
+        {
+          "type": "h2",
+          "text": "How much of a pass is luck?"
+        },
+        {
+          "type": "p",
+          "text": "There's an uncomfortable bit of maths here. Imagine a trader with no edge at all, trading with no costs, and an account with a fixed loss limit. The chance of hitting the target before the limit is roughly the loss limit divided by the limit plus the target."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Profit target",
+            "Fixed loss limit",
+            "Rough chance with zero edge"
+          ],
+          "rows": [
+            [
+              "6%",
+              "4%",
+              "40%"
+            ],
+            [
+              "8%",
+              "10%",
+              "56%"
+            ],
+            [
+              "10%",
+              "10%",
+              "50%"
+            ],
+            [
+              "10%",
+              "5%",
+              "33%"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Real challenges are harder than that simple model. Trailing drawdowns, daily limits, consistency rules, spreads and commissions all pull the odds down, and plenty of accounts end in a rule breach or get abandoned. Still, two lessons survive. Passing once doesn't prove you have an edge. And the ratio of target to drawdown tells you more about difficulty than the account size on the banner."
+        },
+        {
+          "type": "h2",
+          "text": "The drop-off after you pass"
+        },
+        {
+          "type": "p",
+          "text": "Passing gets the attention, but the payout line deserves more of it. In both firm disclosures, only around three in ten funded traders received a payout in the period. The figures don't say why. Common candidates are familiar ones: trading bigger once the target pressure is gone, tripping a payout condition, or running into a drawdown that was tuned for passing quickly."
+        },
+        {
+          "type": "p",
+          "text": "It's tempting to multiply the rows, say 51.8% by 33.3%, to get one overall number. Be careful with that. The groups and timing don't line up exactly, and the firms don't publish a combined figure. What you can safely conclude is that a plan ending at 'pass the challenge' is missing its hardest part."
+        },
+        {
+          "type": "h2",
+          "text": "Work out your own pass rate"
+        },
+        {
+          "type": "p",
+          "text": "Population averages include people who bought a challenge on impulse and blew it by lunch. They also include skilled traders. Your odds depend on your results, so estimate them:"
+        },
+        {
+          "type": "p",
+          "text": "Take your last 100 or so trades in R. Set your risk per trade, then convert the firm's target and drawdown into R. At 0.5% risk, an 8% target is 16R and a 10% limit is 20R. Now slide through your history: starting from each of many different points, would you have reached +16R before hitting −20R, without breaking a daily limit? The share of starts that succeed is a rough personal pass rate. Overlapping windows make it look more precise than it is, so round it down."
+        },
+        {
+          "type": "p",
+          "text": "Then price it. The average number of attempts to a first pass is about one divided by your pass rate. At 25%, that's four attempts, so a $150 fee is really a $600 plan before any reset or activation charges. If that total makes you wince, you've learned something useful for free."
+        },
+        {
+          "type": "activity",
+          "kind": "checklist",
+          "title": "Before you buy the next challenge",
+          "prompt": "Tick the ones you can honestly claim:",
+          "items": [
+            "I have at least 100 logged trades with the strategy I'll use",
+            "I've converted the target and drawdown into R at my risk size",
+            "I've estimated my pass rate from my own trades",
+            "I've set a total budget covering several attempts, and I can afford to lose it",
+            "I've read the payout conditions as carefully as the challenge rules",
+            "I have a written risk plan for after I pass"
+          ],
+          "bands": [
+            {
+              "min": 0,
+              "text": "You'd be paying to find out. Collect data on a demo or a small account first; it costs far less."
+            },
+            {
+              "min": 3,
+              "text": "A decent base. Finish the odds and budget steps before you check out."
+            },
+            {
+              "min": 5,
+              "text": "You're treating this as a business decision. Set your maximum number of attempts and stick to it."
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Using the numbers without being discouraged"
+        },
+        {
+          "type": "p",
+          "text": "Low averages don't mean you can't pass. They mean the default approach usually fails, so copying it is a poor plan. Traders who know their R distribution, size for the drawdown and prepare for the funded phase are making a different bet from someone clicking a discount code. If your own numbers say the odds are thin, waiting three months costs you nothing but patience."
+        },
+        {
+          "type": "usecase",
+          "text": "JournalX logs your trades with their R-multiple, so you have the history needed to test a firm's target and drawdown against your real results. Tag trades by challenge account and you can also see how your behaviour shifts between the evaluation and the funded stage."
+        },
+        {
+          "type": "why",
+          "text": "Industry statistics describe other people. JournalX shows you your own: which setups carry your results, how deep your losing runs go, and which habits show up right before a rule breach. That's the evidence worth having before you pay another fee."
+        }
+      ],
+      "faqs": [
+        {
+          "q": "What percentage of traders pass prop firm challenges?",
+          "a": "It depends on what is counted. Topstep reported 16.8% of evaluations passed in 2025, while 51.8% of participants passed at least one. A 2024 FPFX Tech sample across 10 firms put the share of traders who passed at 14%."
+        },
+        {
+          "q": "How many funded traders actually get a payout?",
+          "a": "Topstep reported 33.3% of funded-level participants received a payout in 2025, and Tradeify reported 28.5% for August 2025 to July 2026. The 2024 FPFX sample suggested about 45% of those funded, or 7% of all traders in it."
+        },
+        {
+          "q": "Why do prop firm pass rates vary so much between sources?",
+          "a": "Some count attempts and others count people, the time periods differ, and firms run different rules. Many firms publish no figures, so some widely shared numbers are estimates."
+        },
+        {
+          "q": "How can I estimate my own chance of passing?",
+          "a": "Convert the target and drawdown into R at your risk per trade, then check how often your past trades would have reached the target first. Use at least 100 trades and treat the result as a rough guide."
+        }
+      ]
+    },
+    {
+      "slug": "multiple-timeframe-analysis-how-to-use-it",
+      "title": "Multiple Timeframe Analysis: A Simple Three-Chart Method That Ends Conflicting Signals",
+      "metaTitle": "Multiple Timeframe Analysis: Simple Three-Chart Method | JournalX",
+      "metaDescription": "Learn multiple timeframe analysis with a simple three-chart method: pick your timeframes, handle conflicting signals, place stops and test it in your journal.",
+      "keywords": [
+        "multiple timeframe analysis",
+        "multi timeframe trading strategy",
+        "top down analysis trading",
+        "best timeframes for day trading",
+        "higher timeframe trend",
+        "best timeframe combination for trading"
+      ],
+      "category": "Strategy",
+      "cover": "/assets/JournalX_Banner.png",
+      "minutes": 8,
+      "date": "2026-12-24",
+      "featured": false,
+      "excerpt": "The daily says up, the hourly says down and the 5-minute says buy now. Give each chart one job and most of that conflict disappears.",
+      "helpful": {
+        "up": 43,
+        "down": 2,
+        "saves": 44
+      },
+      "tags": [
+        "Timeframes",
+        "Top-Down Analysis",
+        "Trend",
+        "Entries"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "You find a clean long on the 5-minute chart. You check the hourly and it's falling. The daily is rising, the 15-minute is flat, and by the time you've looked at all four the entry has gone. Or worse, you take the trade anyway and spend the next hour hunting for the chart that agrees with you."
+        },
+        {
+          "type": "p",
+          "text": "Multiple timeframe analysis is meant to prevent that. It goes wrong when every chart gets a vote. It works when each chart has a single job and they're read in a fixed order."
+        },
+        {
+          "type": "h2",
+          "text": "Three charts, three jobs"
+        },
+        {
+          "type": "p",
+          "text": "The higher timeframe sets direction. The middle one tells you where a trade makes sense. The lower one tells you when to act. Nothing on the lower chart can overrule the higher one, and that one rule settles most arguments."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Chart",
+            "Question it answers",
+            "What you mark",
+            "What it can't do"
+          ],
+          "rows": [
+            [
+              "Higher (context)",
+              "Which side am I on, if any?",
+              "Trend direction, major levels",
+              "Give you an entry"
+            ],
+            [
+              "Middle (setup)",
+              "Where would I want to trade?",
+              "The pullback, range edge or breakout level",
+              "Change the direction"
+            ],
+            [
+              "Lower (trigger)",
+              "Is it happening now?",
+              "The entry signal and the trigger candle",
+              "Create a trade the other two don't support"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Work from the top down every time. If you start on the lower chart you'll already have a trade in mind, and the higher timeframes turn into a search for permission."
+        },
+        {
+          "type": "h2",
+          "text": "Choosing timeframes that fit together"
+        },
+        {
+          "type": "p",
+          "text": "A common rule of thumb is to space charts by a factor of roughly four to six. Closer than that and they show you nearly the same information: a 5-minute and a 10-minute chart will rarely disagree in a useful way. Much further apart and the lower chart stops relating to the level you marked. It's a guideline, and plenty of traders stretch it."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Style",
+            "Higher",
+            "Middle",
+            "Lower"
+          ],
+          "rows": [
+            [
+              "Scalping",
+              "30-minute",
+              "5-minute",
+              "1-minute"
+            ],
+            [
+              "Day trading",
+              "1-hour",
+              "15-minute",
+              "3- or 5-minute"
+            ],
+            [
+              "Swing trading",
+              "Daily",
+              "4-hour",
+              "1-hour"
+            ],
+            [
+              "Position trading",
+              "Weekly",
+              "Daily",
+              "4-hour"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Pick your middle chart first, because that's where your setup lives and it should match how long you hold. Then step up once for context and down once for timing. After that, leave the set alone. Changing timeframes in the middle of a trade is usually a way of dodging what the original chart is telling you."
+        },
+        {
+          "type": "h2",
+          "text": "A worked example"
+        },
+        {
+          "type": "p",
+          "text": "Here's a made-up swing trade. On the daily, a stock has been making higher highs and higher lows and sits above a former resistance level at $98. So the direction is long only. On the 4-hour, price is pulling back from $108 towards that $98–$100 area. That's your zone, and you do nothing until price reaches it."
+        },
+        {
+          "type": "p",
+          "text": "Price trades down to $99. On the 1-hour, the selling stalls, a higher low forms, and price breaks back above the last small swing high at $101. That's the trigger. You enter at $101 with a stop at $97, below the zone, so 1R is $4. The prior high at $108 is $7 away, which is 1.75R."
+        },
+        {
+          "type": "p",
+          "text": "Now remove one piece. If the daily had been trending down, the same 1-hour pattern would be a bounce inside a decline, and you'd pass. The trigger looks identical in both cases. The context is what separates them."
+        },
+        {
+          "type": "quote",
+          "text": "The lower timeframe tells you when. It never gets to tell you whether."
+        },
+        {
+          "type": "h2",
+          "text": "What to do when timeframes conflict"
+        },
+        {
+          "type": "p",
+          "text": "They will conflict often, because a pullback on a higher chart is a downtrend on a lower one. That's normal. The daily being up while the hourly falls may be exactly the pullback you're waiting for. Decide your response in advance:"
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Higher",
+            "Middle",
+            "Sensible response"
+          ],
+          "rows": [
+            [
+              "Up",
+              "Pulling back into a level",
+              "Wait for a lower-timeframe trigger to go long"
+            ],
+            [
+              "Up",
+              "Extended, far from any level",
+              "Wait. Direction is right but the location is poor"
+            ],
+            [
+              "Up",
+              "Breaking its own key support",
+              "Stand aside until the structure is clear"
+            ],
+            [
+              "Sideways",
+              "At the edge of the range",
+              "Trade range rules with modest targets, or skip"
+            ],
+            [
+              "Unclear",
+              "Anything",
+              "No trade"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "That last row is worth more than it looks. If you can't state the higher-timeframe direction in one sentence within a few seconds, it's unclear, and staring longer won't help."
+        },
+        {
+          "type": "activity",
+          "kind": "quiz",
+          "title": "Which chart wins?",
+          "prompt": "The daily is in a clear downtrend. The 4-hour has rallied into old support that may now act as resistance. The 1-hour prints a strong bullish candle. Under the three-chart method, what do you do?",
+          "options": [
+            "Buy, because the 1-hour is the most recent signal",
+            "Buy at half size as a compromise",
+            "Wait for a bearish 1-hour trigger, or do nothing",
+            "Drop to the 5-minute to settle it"
+          ],
+          "correct": 2,
+          "explain": "The higher chart says short only and the middle chart shows price at a sensible area to sell. The bullish candle simply means the trigger hasn't arrived. If it never does, there's no trade."
+        },
+        {
+          "type": "h2",
+          "text": "The stop-loss mistake that ruins good reads"
+        },
+        {
+          "type": "p",
+          "text": "Many traders build the idea on the 4-hour chart and then put the stop on the 5-minute, because it's tighter and the reward-to-risk looks wonderful. The trouble is that normal 4-hour noise is far bigger than a 5-minute stop. You get taken out, and then price goes where you expected."
+        },
+        {
+          "type": "p",
+          "text": "Place the stop where the setup is wrong, which is normally a middle-timeframe level, and shrink your position to fit. In the example above, risking $200 with a $4 stop means 50 shares. A $1 stop would allow 200 shares, but it would sit at $100, inside the very zone you expected price to test."
+        },
+        {
+          "type": "p",
+          "text": "Targets follow the same logic. Take them from the middle or higher chart. If your target needs a daily-sized move, don't bail out because of one red 5-minute candle."
+        },
+        {
+          "type": "h2",
+          "text": "Prove it adds something"
+        },
+        {
+          "type": "p",
+          "text": "More charts feel like more certainty, but agreement between timeframes isn't independent evidence, since they're all drawn from the same price. So test it. For your next 30–50 trades, record the higher-timeframe direction before you enter and whether the trade went with it. Then compare average R for aligned and counter-trend trades. If there's no meaningful difference, your context filter needs work, or your setup simply doesn't depend on it."
+        },
+        {
+          "type": "activity",
+          "kind": "checklist",
+          "title": "Three-chart pre-trade check",
+          "prompt": "Run through this before your next entry:",
+          "items": [
+            "I read the higher timeframe first",
+            "I can state its direction in one sentence",
+            "Price is at a level I marked in advance on the middle chart",
+            "The lower-timeframe trigger has actually happened",
+            "My stop sits where the setup is invalid, and my size fits it"
+          ],
+          "bands": [
+            {
+              "min": 0,
+              "text": "This is an impulse more than a setup. Go back to the top chart and start again."
+            },
+            {
+              "min": 3,
+              "text": "The idea is forming. Find the missing piece and wait for it."
+            },
+            {
+              "min": 5,
+              "text": "All three charts have done their job. Take it at your planned size and log it."
+            }
+          ]
+        },
+        {
+          "type": "usecase",
+          "text": "In JournalX, tag each trade as with-trend or counter-trend and add a note on the three timeframes you used. After a few weeks, filter by tag and compare average R. You'll see whether your higher-timeframe read is helping, using trades you actually took."
+        },
+        {
+          "type": "why",
+          "text": "Screenshots of perfect setups are easy to collect and easy to misremember. JournalX ties your reasoning at entry to the R-multiple that followed, so your timeframe rules get judged on results and not on how tidy the chart looked afterwards."
+        }
+      ],
+      "faqs": [
+        {
+          "q": "What is multiple timeframe analysis?",
+          "a": "It means reading the same market on more than one chart timeframe before trading. Typically a higher chart sets direction, a middle chart locates the setup and a lower chart times the entry."
+        },
+        {
+          "q": "What is the best timeframe combination for day trading?",
+          "a": "There isn't one best set. A common starting point is the 1-hour for context, the 15-minute for the setup and the 3- or 5-minute for the entry. Test it on your own market and holding time."
+        },
+        {
+          "q": "How many timeframes should I use?",
+          "a": "Three is enough for most traders, and two can work. Beyond that, extra charts tend to add conflicting signals and hesitation more than useful information."
+        },
+        {
+          "q": "What if the higher and lower timeframes disagree?",
+          "a": "Let the higher timeframe set direction. A lower-timeframe move against it may just be a pullback, so wait for the lower chart to turn back in line or skip the trade."
+        }
+      ]
     }
   ]
 }
