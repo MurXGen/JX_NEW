@@ -25816,6 +25816,467 @@
           "a": "Let the higher timeframe set direction. A lower-timeframe move against it may just be a pullback, so wait for the lower chart to turn back in line or skip the trade."
         }
       ]
+    },
+    {
+      "slug": "perpetual-futures-funding-rates-explained",
+      "title": "Perpetual Futures Funding Rates Explained: The Cost Your P&L Hides",
+      "metaTitle": "Perpetual Futures Funding Rates Explained (With R Math) | JournalX",
+      "metaDescription": "Learn how perpetual futures funding rates work, what they cost at real position sizes, how to convert funding into R, and how to log it in your trading journal.",
+      "keywords": [
+        "perpetual futures funding rate",
+        "funding rate explained",
+        "how to calculate funding fees",
+        "crypto perps trading",
+        "funding rate trading cost",
+        "perps prop firm funding"
+      ],
+      "category": "Markets",
+      "cover": "/assets/JournalX_Banner.png",
+      "minutes": 8,
+      "date": "2026-12-25",
+      "featured": false,
+      "excerpt": "You got the direction right, held for nine days, and made less than the chart says you should have. Funding is usually where the difference went.",
+      "helpful": {
+        "up": 0,
+        "down": 0,
+        "saves": 0
+      },
+      "tags": [
+        "Perps",
+        "Crypto",
+        "Trading Costs",
+        "Funding"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "A perpetual future never expires. That is the appeal: no rollover, no contract months, just a position you can hold as long as your margin allows. But something has to keep a contract with no expiry close to the price of the thing it tracks. That something is funding, and if you hold perps for more than a few hours, it belongs in your trade plan next to your stop."
+        },
+        {
+          "type": "p",
+          "text": "It also matters to more traders than it used to. In May 2026 the CFTC approved a bitcoin perpetual on Kalshi and gave Coinbase's futures arm no-action relief to offer certain perps to US clients. In November it was reported to have opened a path for perpetuals on individual stocks, although no launch date was attached and legal challenges to the wider framework were still pending. The rules are evolving, so check what is actually available where you live. The mechanics below apply either way."
+        },
+        {
+          "type": "h2",
+          "text": "What a funding rate actually is"
+        },
+        {
+          "type": "p",
+          "text": "Funding is a periodic payment between traders. When the rate is positive, longs pay shorts. When it is negative, shorts pay longs. A positive rate usually means the perp is trading above its reference price, so the payment makes it more expensive to be on the crowded side and nudges the two prices back together."
+        },
+        {
+          "type": "p",
+          "text": "Details vary by venue. Binance, for example, documents a default interval of eight hours, a built-in interest component of 0.01% per interval on most contracts, and the option to switch a contract to one-hour or four-hour intervals in extreme volatility. You pay or receive only if you hold the position at the funding timestamp. Close a minute earlier and that payment never happens."
+        },
+        {
+          "type": "h2",
+          "text": "The mistake: thinking in margin instead of notional"
+        },
+        {
+          "type": "p",
+          "text": "Funding is charged on the full position value, not on the margin you posted. A 0.01% rate sounds like nothing. On 10x leverage, it is 0.1% of your margin every interval, or roughly 0.3% a day with three payments. Your leverage does not change the dollar amount for a given position, but it changes how much of your capital that amount eats."
+        },
+        {
+          "type": "p",
+          "text": "Here is what a $50,000 long pays at a few constant rates, assuming three payments a day. Real rates move every interval, so treat this as a scale, not a forecast."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Rate per 8 hours",
+            "Per payment",
+            "Per day",
+            "7 days",
+            "30 days"
+          ],
+          "rows": [
+            [
+              "0.01%",
+              "$5",
+              "$15",
+              "$105",
+              "$450"
+            ],
+            [
+              "0.03%",
+              "$15",
+              "$45",
+              "$315",
+              "$1,350"
+            ],
+            [
+              "0.05%",
+              "$25",
+              "$75",
+              "$525",
+              "$2,250"
+            ],
+            [
+              "0.10%",
+              "$50",
+              "$150",
+              "$1,050",
+              "$4,500"
+            ]
+          ]
+        },
+        {
+          "type": "activity",
+          "kind": "quiz",
+          "title": "Funding check",
+          "prompt": "You post $2,000 of margin at 10x and hold through one funding payment at a rate of +0.03%. You are long. What do you pay?",
+          "options": [
+            "$0.60",
+            "$6",
+            "$60",
+            "Nothing, longs receive funding when the rate is positive"
+          ],
+          "correct": 1,
+          "explain": "Funding applies to the $20,000 position, not the $2,000 margin. $20,000 x 0.03% = $6. That is 0.3% of your margin for a single payment."
+        },
+        {
+          "type": "h2",
+          "text": "Convert funding into R before you enter"
+        },
+        {
+          "type": "p",
+          "text": "Dollar amounts don't tell you whether funding matters for a particular trade. R does. The formula is short: funding cost in R = rate x number of payments / stop distance, with the rate and the stop both in percent."
+        },
+        {
+          "type": "p",
+          "text": "Say your stop is 1% away and you plan to hold a week, which is 21 payments. At 0.01%, funding costs 0.21R. At 0.05%, it costs 1.05R, so a trade targeting 2R is really a trade targeting less than 1R. Widen the stop to 4% and the same 0.05% rate costs about 0.26R."
+        },
+        {
+          "type": "quote",
+          "text": "The tighter your stop and the longer your hold, the more of your edge funding can take."
+        },
+        {
+          "type": "p",
+          "text": "That is why funding barely registers for scalpers and can quietly wreck a swing trader who uses tight stops and large size. If the expected cost is above roughly 0.2R, a sensible house rule is to write it into the target, cut the planned hold time, or skip the trade."
+        },
+        {
+          "type": "h2",
+          "text": "What an extreme rate is, and isn't, telling you"
+        },
+        {
+          "type": "p",
+          "text": "High positive funding says longs are paying up to stay long. Traders often read that as a sell signal. It is better treated as a crowding gauge. A strong trend can keep funding elevated for a long time, and shorting only because the rate is high means standing in front of that trend."
+        },
+        {
+          "type": "p",
+          "text": "The more useful question is what happens to you if the crowd unwinds. Crowded, leveraged positions can produce fast liquidation moves, so an extreme rate against your position is a good reason to check your size and your distance to liquidation. Being paid to hold is no protection either: a 0.05% credit does not help much if price moves 3% against you."
+        },
+        {
+          "type": "h2",
+          "text": "Funding inside a prop firm account"
+        },
+        {
+          "type": "p",
+          "text": "More firms now offer perps accounts, and they do not all treat funding the same way. Some may simulate it, some may not, and the terms can change. Before you hold a position overnight, get clear written answers to these questions:"
+        },
+        {
+          "type": "activity",
+          "kind": "checklist",
+          "title": "Perps account due diligence",
+          "prompt": "Tick what you can answer from your firm's or exchange's written rules:",
+          "items": [
+            "Whether funding is charged or credited on my account",
+            "How often funding is applied, and at what times",
+            "Whether funding payments count toward my daily loss limit",
+            "Whether funding reduces the balance my drawdown is measured from",
+            "The maximum leverage or notional size I can hold",
+            "Whether liquidation or my drawdown floor would hit first"
+          ],
+          "bands": [
+            {
+              "min": 0,
+              "text": "Too many unknowns to hold overnight. Stay intraday until you have the answers in writing."
+            },
+            {
+              "min": 3,
+              "text": "You know the basics. Close the remaining gaps before you size up."
+            },
+            {
+              "min": 5,
+              "text": "You understand the cost structure. Now make sure it shows up in your journal too."
+            }
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The last item catches people out. In a funded account the drawdown floor is often much closer than the exchange-style liquidation price, so plan around the floor. A slow funding drain on a position that is already near it can be the thing that ends the account."
+        },
+        {
+          "type": "h2",
+          "text": "How to journal funding so it stops hiding"
+        },
+        {
+          "type": "p",
+          "text": "Many traders record entry, exit and P&L, then wonder why the account balance disagrees. Give funding its own line. For each perp trade, log the rate at entry, the number of payments held through, and the net amount paid or received. After 30 trades, compare gross R with net R by holding time. If your trades held over two days look good gross and flat net, you have found a cost problem, not a strategy problem."
+        },
+        {
+          "type": "usecase",
+          "text": "In JournalX you can log each perp trade with its fees and tag it by holding period, such as intraday, overnight or multi-day. Review the tags side by side and you can see whether longer holds still pay once costs are counted."
+        },
+        {
+          "type": "why",
+          "text": "A spreadsheet will happily show you a profit that funding already took back. JournalX is built around reviewing trades by setup, risk and behaviour, so a recurring cost becomes a pattern you can act on, not a mystery gap in your balance."
+        },
+        {
+          "type": "p",
+          "text": "Before your next perp trade, do one calculation: current rate x expected payments / stop distance. It takes ten seconds. If the answer is 0.02R, forget about it. If it is 0.8R, you just avoided paying most of your edge to the other side of the trade."
+        }
+      ],
+      "faqs": [
+        {
+          "q": "How is a perpetual futures funding fee calculated?",
+          "a": "Multiply the position's notional value by the funding rate at the funding timestamp. A $20,000 position at a 0.03% rate pays or receives $6 for that interval, regardless of the margin posted."
+        },
+        {
+          "q": "Who pays the funding rate, longs or shorts?",
+          "a": "When the rate is positive, longs pay shorts. When it is negative, shorts pay longs. You are only affected if you hold the position at the funding time."
+        },
+        {
+          "q": "How often is funding charged?",
+          "a": "Eight-hour intervals are common, but some venues use shorter ones and some can shorten the interval during high volatility. Check the contract specifications on your platform."
+        },
+        {
+          "q": "Do prop firms charge funding on perps accounts?",
+          "a": "It depends on the firm. Some may simulate funding and others may not, so check the written rules, including whether funding counts toward your daily loss and drawdown limits."
+        }
+      ]
+    },
+    {
+      "slug": "rsi-divergence-trading-how-to-use-it-and-when-it-fails",
+      "title": "RSI Divergence Trading: How to Use It, and When It Fails",
+      "metaTitle": "RSI Divergence Trading: Rules, Examples & When It Fails | JournalX",
+      "metaDescription": "Learn regular vs hidden RSI divergence, why the signal fails in strong trends, what one published study found, and how to test it on 30 trades of your own.",
+      "keywords": [
+        "RSI divergence trading",
+        "RSI divergence strategy",
+        "bullish and bearish divergence",
+        "hidden divergence",
+        "does RSI divergence work",
+        "regular vs hidden divergence"
+      ],
+      "category": "Strategy",
+      "cover": "/assets/JournalX_Banner.png",
+      "minutes": 8,
+      "date": "2026-12-25",
+      "featured": false,
+      "excerpt": "Divergence looks perfect on every chart you scroll back through. Trading it live is another story. Here's how to define it, filter it, and find out if it earns a place in your plan.",
+      "helpful": {
+        "up": 0,
+        "down": 0,
+        "saves": 0
+      },
+      "tags": [
+        "RSI",
+        "Divergence",
+        "Indicators",
+        "Backtesting"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Scroll back through any chart and RSI divergence looks like a cheat code. Price makes a new high, RSI doesn't, and the market rolls over. What your eye skips are the three earlier divergences in the same trend that did nothing except stop out everyone who sold them."
+        },
+        {
+          "type": "p",
+          "text": "That doesn't make divergence useless. It makes it a context clue that needs a trigger, a stop and a track record. This guide covers what it measures, where it breaks down, and how to test it honestly on your own trades."
+        },
+        {
+          "type": "h2",
+          "text": "What RSI divergence is measuring"
+        },
+        {
+          "type": "p",
+          "text": "The Relative Strength Index, introduced by J. Welles Wilder in 1978, compares the size of recent gains with recent losses on a scale from 0 to 100, usually over 14 periods. Divergence means price and RSI disagree at two matching swing points."
+        },
+        {
+          "type": "p",
+          "text": "So when price prints a higher high and RSI prints a lower high, the second push had less momentum than the first. That is all it says. Slower is not the same as finished: a car easing from 90 to 70 is still moving forward."
+        },
+        {
+          "type": "h2",
+          "text": "The four types, in one table"
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Type",
+            "Price does",
+            "RSI does",
+            "What it suggests"
+          ],
+          "rows": [
+            [
+              "Regular bullish",
+              "Lower low",
+              "Higher low",
+              "Selling momentum is fading; possible bounce"
+            ],
+            [
+              "Regular bearish",
+              "Higher high",
+              "Lower high",
+              "Buying momentum is fading; possible pullback"
+            ],
+            [
+              "Hidden bullish",
+              "Higher low",
+              "Lower low",
+              "Pullback inside an uptrend; possible continuation"
+            ],
+            [
+              "Hidden bearish",
+              "Lower high",
+              "Higher high",
+              "Rally inside a downtrend; possible continuation"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Regular divergence bets against the current move. Hidden divergence bets with the larger trend. Many traders learn only the first kind, which means they learn only the kind that asks them to step in front of momentum."
+        },
+        {
+          "type": "activity",
+          "kind": "quiz",
+          "title": "Name that divergence",
+          "prompt": "A stock is in an uptrend. It pulls back to a higher low, but RSI drops to a lower low than on the previous pullback. What is this?",
+          "options": [
+            "Regular bullish divergence",
+            "Regular bearish divergence",
+            "Hidden bullish divergence",
+            "Hidden bearish divergence"
+          ],
+          "correct": 2,
+          "explain": "Price made a higher low while RSI made a lower low. That is hidden bullish divergence, which traders read as a possible continuation of the uptrend."
+        },
+        {
+          "type": "h2",
+          "text": "Why it fails, and what the research says"
+        },
+        {
+          "type": "p",
+          "text": "The biggest problem is strong trends. Momentum often peaks early and then settles while price keeps climbing, so a healthy trend can print one bearish divergence after another. Each looks like the top. Most aren't."
+        },
+        {
+          "type": "p",
+          "text": "The second problem is hindsight. A swing high is only confirmed after price has turned away from it. The clean divergence line on an old chart was not there in real time, because the second high was still forming."
+        },
+        {
+          "type": "p",
+          "text": "Published evidence should also lower your expectations. A 2023 study in the journal Sensors tested RSI signals on ten cryptocurrencies using daily data from 2018 to 2022. The authors found divergence ineffective and high risk, and its returns trailed simply holding. Using RSI to follow the trend did better in the same test. It is one market, one mostly bullish period, and a backtest without stop-losses, so it doesn't settle the question for your setup. But it does put the burden of proof on the signal."
+        },
+        {
+          "type": "quote",
+          "text": "Divergence tells you momentum has changed. It does not tell you when, or whether, price will care."
+        },
+        {
+          "type": "h2",
+          "text": "A stricter way to trade it"
+        },
+        {
+          "type": "p",
+          "text": "If you want to give divergence a fair trial, remove as much judgement as you can. Here is a rule set to start from:"
+        },
+        {
+          "type": "p",
+          "text": "1. Location first. Only consider divergence at a level you marked beforehand, such as a prior weekly high, a range edge or a major support zone. Divergence in the middle of nowhere is noise."
+        },
+        {
+          "type": "p",
+          "text": "2. Fix the settings. Pick one RSI length and one timeframe and leave them alone. If you adjust the length until a divergence appears, you are drawing, not trading."
+        },
+        {
+          "type": "p",
+          "text": "3. Wait for price to confirm. For a bearish setup, that might be a close below the most recent minor swing low. You will enter later and miss some moves. You will also skip many of the signals that never turned."
+        },
+        {
+          "type": "p",
+          "text": "4. Put the stop where the idea is wrong, usually beyond the swing extreme. If that makes the reward less than about 1.5 times the risk to the next level, pass."
+        },
+        {
+          "type": "p",
+          "text": "5. One attempt per level. Shorting the third, fourth and fifth divergence in a runaway trend is not persistence. It is averaging into being wrong."
+        },
+        {
+          "type": "activity",
+          "kind": "checklist",
+          "title": "Divergence trade filter",
+          "prompt": "Before you click, tick what is true for this setup:",
+          "items": [
+            "The level was on my chart before the divergence appeared",
+            "Both swing points are clear and confirmed",
+            "My RSI settings are the same as on every other trade",
+            "Price has given its own trigger, not just the indicator",
+            "My stop sits beyond the swing extreme",
+            "I have not already lost on this same idea today"
+          ],
+          "bands": [
+            {
+              "min": 0,
+              "text": "This is an indicator reading, not a trade. Leave it alone."
+            },
+            {
+              "min": 4,
+              "text": "Reasonable, but look hard at the box you left empty. It is often the reason the trade fails."
+            },
+            {
+              "min": 6,
+              "text": "This fits the plan. Take it at normal size and log it either way."
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Test it on 30 trades, including the ones you skip"
+        },
+        {
+          "type": "p",
+          "text": "Mark every divergence that meets your rules on one market and one timeframe, moving the chart forward bar by bar so you can't see what comes next. Record the type, whether the larger trend agreed, the result in R, and how far price went against you first. Log the failures with the same care as the winners."
+        },
+        {
+          "type": "p",
+          "text": "Then split the results. Compare regular with hidden, and with-trend with counter-trend. Finally, take the same levels and triggers and ignore RSI completely. If results barely change, the level was doing the work and you can drop the indicator. Thirty trades won't prove an edge, but they will usually expose a rule you can't follow consistently, and they tell you whether a bigger sample is worth your time."
+        },
+        {
+          "type": "usecase",
+          "text": "Tag each trade in JournalX as regular or hidden divergence, and as with-trend or counter-trend. Once you have a decent sample, filter by tag to compare win rate and average R, and see which version, if any, deserves your risk."
+        },
+        {
+          "type": "why",
+          "text": "Charting platforms can show you where divergence appeared. They can't show you how you trade it. JournalX connects the setup to your actual entries, risk and emotions, so you can tell a weak signal from a good signal you keep entering early."
+        },
+        {
+          "type": "h2",
+          "text": "The bottom line"
+        },
+        {
+          "type": "p",
+          "text": "Use divergence as a reason to pay attention, never as the whole reason to enter. In a range, at a level that matters, with price confirming, it can sharpen your timing. Against a strong trend with nothing else behind it, it is mostly an expensive way to guess the top. Your journal will tell you which one you have been trading."
+        }
+      ],
+      "faqs": [
+        {
+          "q": "Does RSI divergence actually work?",
+          "a": "Evidence is mixed at best. A 2023 study of ten cryptocurrencies found divergence ineffective and high risk as a standalone signal. It makes more sense as a context filter alongside key levels and price confirmation, tested on your own market."
+        },
+        {
+          "q": "What is the difference between regular and hidden divergence?",
+          "a": "Regular divergence hints at a possible reversal, such as price making a higher high while RSI makes a lower high. Hidden divergence hints at trend continuation, such as price making a higher low while RSI makes a lower low."
+        },
+        {
+          "q": "What RSI setting is best for divergence?",
+          "a": "The common default is 14 periods. No setting is best everywhere, and tuning it until past charts look perfect is a form of overfitting. Pick one, keep it fixed, and test it."
+        },
+        {
+          "q": "Which timeframe is best for RSI divergence?",
+          "a": "Lower timeframes produce more signals and more noise. Many traders look for divergence on the 1-hour chart or higher, then use a lower timeframe for entry. Test the combination you will actually trade."
+        }
+      ]
     }
   ]
 }
