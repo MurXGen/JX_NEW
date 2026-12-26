@@ -26277,6 +26277,455 @@
           "a": "Lower timeframes produce more signals and more noise. Many traders look for divergence on the 1-hour chart or higher, then use a lower timeframe for entry. Test the combination you will actually trade."
         }
       ]
+    },
+    {
+      "slug": "prop-firm-payout-buffer-safety-net-explained",
+      "title": "Prop Firm Payout Buffer Explained: How Much Can You Safely Withdraw?",
+      "metaTitle": "Prop Firm Payout Buffer & Safety Net Explained | JournalX",
+      "metaDescription": "How prop firm payout buffers, caps and drawdown floors work together, and how to size a withdrawal that doesn't leave your funded account one loss from over.",
+      "keywords": [
+        "prop firm payout buffer",
+        "prop firm safety net",
+        "funded account withdrawal",
+        "prop firm payout cap",
+        "drawdown after payout",
+        "how much to withdraw from funded account"
+      ],
+      "category": "Funded",
+      "cover": "/assets/JournalX_Banner.png",
+      "minutes": 8,
+      "date": "2026-12-26",
+      "featured": false,
+      "excerpt": "Your dashboard says you're up $3,000. That doesn't mean you can take $3,000, or that you should. Here's the math to run before you press withdraw.",
+      "helpful": {
+        "up": 0,
+        "down": 0,
+        "saves": 0
+      },
+      "tags": [
+        "Payouts",
+        "Buffer",
+        "Drawdown",
+        "Funded Accounts"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Plenty of funded accounts die in the week after a payout. The trader didn't get worse. The account got thinner, and they kept trading the same size on it."
+        },
+        {
+          "type": "p",
+          "text": "Three rules decide what a payout really costs you: the buffer, the cap, and what happens to your drawdown floor. Most firms explain each one on a separate help page. You need to see them together, because that's how they hit your account."
+        },
+        {
+          "type": "h2",
+          "text": "What a payout buffer is"
+        },
+        {
+          "type": "p",
+          "text": "A payout buffer is profit you have to build and leave in the account before you can withdraw. Firms use different names for it, including safety net, reserve and cushion. On many futures accounts it's roughly the maximum loss limit plus a small amount, so a $50K account with a $2,000 loss limit might need about $2,100 of profit left behind."
+        },
+        {
+          "type": "p",
+          "text": "Some firms raise the buffer as you go. Funded Futures Family's help page, for example, has listed a $2,500 buffer on the first $50K payout, climbing to $3,000 by the third. Others skip the buffer and limit you to a share of your balance. Topstep's policy page lists up to 50% of the balance per request on its Express Funded Account, with a dollar cap on top. Rules like these change often, so treat every figure here as an example and check your firm's current page."
+        },
+        {
+          "type": "h2",
+          "text": "Same profit, three different payouts"
+        },
+        {
+          "type": "p",
+          "text": "Here's a made-up $50K account under three common rule styles, each with a $2,000 cap per request. Amounts are before the profit split."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Rule style",
+            "Up $3,000: you can request",
+            "Up $6,000: you can request"
+          ],
+          "rows": [
+            [
+              "Keep a $2,100 buffer",
+              "$900",
+              "$2,000 (cap applies)"
+            ],
+            [
+              "Up to 50% of profit",
+              "$1,500",
+              "$2,000 (cap applies)"
+            ],
+            [
+              "No buffer, cap only",
+              "$2,000",
+              "$2,000 (cap applies)"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Early on, the buffer decides what you get paid. Once you're well ahead, the cap does. So a firm advertising a 90% or 100% split can still pay you less this month than one with a lower split and looser limits."
+        },
+        {
+          "type": "p",
+          "text": "Caps are also moving. One tracker, published on TalkMarkets, logged 58 rule changes at 19 futures firms between October 30 and December 21, 2026. It rated 14 of the 20 payout changes as worse for traders, while drawdown and daily-loss changes mostly got easier. The ratings are the publisher's own judgment, but the lesson holds: an easier drawdown rule can arrive alongside a tighter payout rule."
+        },
+        {
+          "type": "h2",
+          "text": "The part that catches people: your floor can jump"
+        },
+        {
+          "type": "p",
+          "text": "Your real account size is the distance between your balance and your drawdown floor. Call it room. A withdrawal always shrinks that room. At some firms it also moves the floor up, and then you lose room twice."
+        },
+        {
+          "type": "p",
+          "text": "Say your profit balance is $1,000 and the floor sits at -$1,000. You have $2,000 of room. You withdraw $500, and the firm's rule resets the floor to $0 after a payout. Your balance is now $500 and so is your room. A $500 withdrawal cost you $1,500 of room."
+        },
+        {
+          "type": "p",
+          "text": "Now suppose you wait until the balance is $2,000 and a trailing floor has already climbed to $0. You still have $2,000 of room. Take the same $500 and you're left with $1,500. The payout is identical, and the account has three times the space to survive an ordinary losing streak."
+        },
+        {
+          "type": "quote",
+          "text": "Room lost = the amount you withdraw + however far the floor moves up. Work it out before every request."
+        },
+        {
+          "type": "activity",
+          "kind": "quiz",
+          "title": "How much room is left?",
+          "prompt": "Your profit balance is $1,400 and your floor is at -$600. You withdraw $600, and the firm resets the floor to $0 after a payout. How much room do you have now?",
+          "options": [
+            "$2,000",
+            "$1,400",
+            "$800",
+            "$600"
+          ],
+          "correct": 2,
+          "explain": "$1,400 minus $600 leaves an $800 balance. With the floor at $0, that's $800 of room, down from $2,000 before the withdrawal."
+        },
+        {
+          "type": "h2",
+          "text": "Size the withdrawal from your losing streaks"
+        },
+        {
+          "type": "p",
+          "text": "Start with what the account needs, then withdraw what's left over. You need three numbers: your risk per trade, your worst losing streak in the journal, and a margin on top because your worst streak is probably still ahead of you."
+        },
+        {
+          "type": "p",
+          "text": "If you risk $100 a trade and your longest run of losses is seven, that's $700. Add half again and you want at least $1,050 of room after the payout. If the withdrawal would leave less than that, you have three honest choices: take less, wait, or cut your risk per trade to match the new room."
+        },
+        {
+          "type": "p",
+          "text": "The third option gets forgotten. Going from $3,000 of room to $1,500 while still risking $150 a trade means going from 20 full losses to 10. Your strategy didn't change, but your risk doubled."
+        },
+        {
+          "type": "h2",
+          "text": "When taking the money early makes sense"
+        },
+        {
+          "type": "p",
+          "text": "There's a real argument for withdrawing as soon as you're allowed. Money in your bank can't be lost to a bad Tuesday, a rule change or a firm that closes. If you've recovered your challenge fee, or you have doubts about the firm, a thinner account may be a fair trade."
+        },
+        {
+          "type": "p",
+          "text": "Just make it a decision. \"I'm taking the maximum because I want my fee back and I accept a higher chance of losing this account\" is a plan. Taking the maximum because the button lit up isn't."
+        },
+        {
+          "type": "activity",
+          "kind": "checklist",
+          "title": "Before you request a payout",
+          "prompt": "Tick what you've actually checked on your firm's current rules page:",
+          "items": [
+            "I know the buffer for this payout number, not just the first one",
+            "I know the cap per request for my account size",
+            "I know whether the floor moves when I withdraw",
+            "I've calculated my room after the payout",
+            "That room covers my worst losing streak plus a margin",
+            "I've set my risk per trade for the smaller account"
+          ],
+          "bands": [
+            {
+              "min": 0,
+              "text": "Hold off for ten minutes. You could be about to turn a healthy account into a fragile one."
+            },
+            {
+              "min": 3,
+              "text": "Good start. The unticked items are the ones that tend to cost accounts, so finish them first."
+            },
+            {
+              "min": 6,
+              "text": "You know what this payout costs and what you'll trade like afterwards. Go ahead."
+            }
+          ]
+        },
+        {
+          "type": "usecase",
+          "text": "Use your JournalX history to find your longest losing streak and your average risk per trade, the two inputs for the withdrawal math above. Then tag the trades you take in the two weeks after a payout and compare their average R with your normal results."
+        },
+        {
+          "type": "why",
+          "text": "A firm's dashboard shows your balance and your limits. It won't show that you tend to oversize after getting paid. JournalX keeps your trades, risk and emotions in one place, so habits like that become visible while you can still fix them."
+        },
+        {
+          "type": "h2",
+          "text": "The week after the payout"
+        },
+        {
+          "type": "p",
+          "text": "Treat the account as new. Write down the new balance, the new floor and the room between them, then set your size from that number. If your firm resets the winning-day count after each payout, resist the urge to rush the next cycle. The payout you just took is real. The next one only happens if the account is still open."
+        }
+      ],
+      "faqs": [
+        {
+          "q": "What is a payout buffer at a prop firm?",
+          "a": "It's profit you must build and leave in a funded account before you can withdraw. Depending on the firm it may be called a safety net, reserve or cushion, and it's often close to the account's maximum loss limit."
+        },
+        {
+          "q": "Does a payout reduce my drawdown room?",
+          "a": "Yes. Your room is your balance minus the drawdown floor, so it falls by at least the amount you withdraw. At firms that raise the floor after a payout, it can fall by much more."
+        },
+        {
+          "q": "Should I withdraw the maximum every time?",
+          "a": "Not automatically. Check that the room left afterwards covers your worst losing streak plus a margin. Taking the maximum can still be reasonable if you want your fee back or have doubts about the firm, as long as you accept the higher risk of losing the account."
+        },
+        {
+          "q": "What is a prop firm payout cap?",
+          "a": "It's the most you can withdraw in one request or cycle, however much profit you have. Caps usually depend on account size and sometimes rise with each payout. Firms change them, so confirm the current figure for your plan."
+        }
+      ]
+    },
+    {
+      "slug": "gap-trading-strategy-gap-fill-vs-gap-and-go",
+      "title": "Gap Trading Strategy: When Gaps Fill, When They Run, and How to Tell",
+      "metaTitle": "Gap Trading Strategy: Gap Fill vs Gap and Go | JournalX",
+      "metaDescription": "Do gaps always fill? See what the data says by gap size, how to choose between a gap fill and a gap and go, and why a 75% fill rate can still lose you money.",
+      "keywords": [
+        "gap trading strategy",
+        "gap fill strategy",
+        "gap and go strategy",
+        "do gaps always fill",
+        "opening gap trading",
+        "gap fill statistics"
+      ],
+      "category": "Strategy",
+      "cover": "/assets/JournalX_Banner.png",
+      "minutes": 8,
+      "date": "2026-12-26",
+      "featured": false,
+      "excerpt": "\"Gaps always fill\" is half true, and the wrong half is expensive. Gap size changes the odds completely, and the odds are only part of the trade.",
+      "helpful": {
+        "up": 0,
+        "down": 0,
+        "saves": 0
+      },
+      "tags": [
+        "Gaps",
+        "Day Trading",
+        "Market Open",
+        "Backtesting"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "A stock closes at $100 and opens at $103. One trader shorts it because gaps always fill. Another buys it because strength at the open brings more strength. Both have screenshots that prove their point."
+        },
+        {
+          "type": "p",
+          "text": "They're describing different gaps. Once you sort gaps by size, the argument mostly goes away, and what's left is a trade you can define and test."
+        },
+        {
+          "type": "h2",
+          "text": "What counts as a gap, and a fill"
+        },
+        {
+          "type": "p",
+          "text": "An opening gap is the distance between yesterday's regular-session close and today's 9:30 a.m. ET open. It's filled when price trades back to yesterday's close. A same-day fill is the version that matters to day traders. \"It filled eventually, three weeks later\" doesn't help anyone who was stopped out at 10:15."
+        },
+        {
+          "type": "p",
+          "text": "Measure the gap against how much the stock normally moves. A 2% gap is huge for an index ETF and routine for a volatile small cap. Dividing the gap by the 14-day ATR puts both on the same scale."
+        },
+        {
+          "type": "h2",
+          "text": "What the data says about gap fills"
+        },
+        {
+          "type": "p",
+          "text": "A study published by TradeScope looked at 12,306 gaps in 15 large US stocks and ETFs from January 2022 to May 2026. Same-day fill rates fell sharply as gaps got bigger:"
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Gap size (vs 14-day ATR)",
+            "Number of gaps",
+            "Filled the same day"
+          ],
+          "rows": [
+            [
+              "0.10 to 0.25",
+              "4,776",
+              "74.7%"
+            ],
+            [
+              "0.25 to 0.50",
+              "4,675",
+              "50.9%"
+            ],
+            [
+              "0.50 to 1.00",
+              "2,324",
+              "29.6%"
+            ],
+            [
+              "1.00 or more",
+              "531",
+              "12.4%"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Older work points the same way. In a 2006 post on S&P 500 gaps, Brett Steenbarger found that roughly 80 to 90% of relatively small gaps filled during the day, against about half of the large ones. The two studies measure size differently, so don't compare the percentages directly. The pattern is what they share."
+        },
+        {
+          "type": "p",
+          "text": "Neither one covers your watchlist. The newer sample is large, liquid US names, includes earnings gaps, and uses daily highs and lows to detect fills. Small caps and other markets may behave differently."
+        },
+        {
+          "type": "h2",
+          "text": "Why a 75% fill rate can still lose money"
+        },
+        {
+          "type": "p",
+          "text": "Small gaps fill about three times in four, so fading them sounds easy. Look at the payoff, though. The target is the prior close, and on a small gap that's very close. The average gap in that first group was 0.17 ATR."
+        },
+        {
+          "type": "p",
+          "text": "Suppose your stop is 0.51 ATR away, so normal opening noise doesn't take you out. You're risking three to make one, and you need to win 75% of the time just to break even before costs. The study's fill rate was 74.7%. Your edge is gone before you've paid the spread."
+        },
+        {
+          "type": "p",
+          "text": "It gets worse, because a fill rate isn't a win rate. Some of those gaps filled only after moving far enough the other way to hit your stop first. Tighten the stop and your payoff improves, but more of the eventual fills happen without you."
+        },
+        {
+          "type": "quote",
+          "text": "The fill rate tells you how often price came back. It doesn't tell you whether you were still in the trade."
+        },
+        {
+          "type": "activity",
+          "kind": "quiz",
+          "title": "Check the payoff",
+          "prompt": "You fade a gap with a $0.50 target and a $1.00 stop. Ignoring costs, what win rate do you need to break even?",
+          "options": [
+            "50%",
+            "About 60%",
+            "About 67%",
+            "75%"
+          ],
+          "correct": 2,
+          "explain": "Breakeven win rate is risk divided by risk plus reward: 1.00 / (1.00 + 0.50) = about 67%. Spread and commission push it higher."
+        },
+        {
+          "type": "h2",
+          "text": "Gap fill or gap and go: a simple way to choose"
+        },
+        {
+          "type": "p",
+          "text": "Use size to pick the starting idea, then make the first few minutes confirm it."
+        },
+        {
+          "type": "p",
+          "text": "Gap fill (fade). Look at small gaps with no fresh news. Wait for the opening push to stall, for example when price fails to hold beyond the first five-minute range. Enter back toward the prior close, put the stop beyond the opening extreme, and skip the trade if the distance to the close doesn't pay for the stop."
+        },
+        {
+          "type": "p",
+          "text": "Gap and go (continuation). Look at gaps above about half an ATR with a clear reason, such as earnings or guidance, and unusually heavy volume. Wait for a hold above the opening range or a shallow pullback that finds buyers. A drop back through the opening range low says the idea is wrong. For gaps down, flip the directions."
+        },
+        {
+          "type": "p",
+          "text": "The middle group, around 0.25 to 0.50 ATR, was close to a coin flip in that data. Passing on those is a legitimate strategy."
+        },
+        {
+          "type": "p",
+          "text": "One warning on the big gaps: a 12% fill rate doesn't mean the stock kept running 88% of the time. Many gaps that don't fill just chop sideways all day. You still need a trigger."
+        },
+        {
+          "type": "h2",
+          "text": "What near-24-hour trading changes"
+        },
+        {
+          "type": "p",
+          "text": "Since December 6, 2026, Nasdaq and NYSE Arca have run overnight sessions, so some US stocks now trade about 23 hours a day on major exchanges. Gaps haven't disappeared from the regular session. The 4 p.m. close and the 9:30 a.m. open are still separate reference points, and your chart will show a gap if it's set to regular hours only."
+        },
+        {
+          "type": "p",
+          "text": "What's new is that you can watch more of the move being built. If a stock did all its travelling at 10 p.m. on thin volume, that's a different situation from one repriced at 8 a.m. on earnings. It's also too early to know whether older fill statistics still hold, since nearly all of that history predates the change. That's a good reason to keep your own numbers."
+        },
+        {
+          "type": "activity",
+          "kind": "checklist",
+          "title": "Gap trade filter",
+          "prompt": "Before the first order after the open, tick what's true:",
+          "items": [
+            "I measured the gap against ATR, not just in percent",
+            "I know why it gapped, or I checked and found no news",
+            "I've chosen fade or continuation before the bell",
+            "I'm waiting for a trigger, not buying the first tick",
+            "My target pays enough for the stop I need",
+            "My size allows for a wider spread at the open"
+          ],
+          "bands": [
+            {
+              "min": 0,
+              "text": "You're reacting to a big candle. Sit this one out and log what it does."
+            },
+            {
+              "min": 4,
+              "text": "Close. If the empty box is the payoff one, skip the trade."
+            },
+            {
+              "min": 6,
+              "text": "That's a defined trade. Take it at normal size and record it, win or lose."
+            }
+          ]
+        },
+        {
+          "type": "usecase",
+          "text": "In JournalX, tag each gap trade by size group (small, middle, large) and by idea (fade or go). After 30 or more trades, compare average R across the tags. You may find that one combination carries your results and another quietly drains them."
+        },
+        {
+          "type": "why",
+          "text": "Published gap statistics describe the market. JournalX shows how you trade it: the entries you rush at 9:31, the setups you skip after a loss, and what each version earns in R. That's the part no public study can tell you."
+        },
+        {
+          "type": "h2",
+          "text": "Start with a two-week log"
+        },
+        {
+          "type": "p",
+          "text": "You can learn a lot before risking anything. Each morning, write down the gap size in ATR for five symbols, the reason for the gap, whether it filled, and how far it moved the wrong way first. Ten sessions gives you 50 rows. It won't prove an edge, but it will show you how far away a realistic stop has to be, and that one number settles whether most gap fades are worth taking."
+        }
+      ],
+      "faqs": [
+        {
+          "q": "Do gaps always fill?",
+          "a": "No. In one study of 15 large US stocks and ETFs from 2022 to 2026, about 75% of small gaps filled the same day, but only about 12% of gaps larger than one ATR did. Many gaps fill later, and some don't fill for a very long time."
+        },
+        {
+          "q": "What is a gap and go strategy?",
+          "a": "It's a continuation trade. You look for a stock that gaps on real news and strong volume, wait for it to hold its opening range or a shallow pullback, and trade in the direction of the gap."
+        },
+        {
+          "q": "What is the best way to trade a gap fill?",
+          "a": "Focus on small gaps with no fresh news, wait for the opening move to stall, and target the prior close. Check the payoff first, because small gaps often don't offer enough reward for the stop they need."
+        },
+        {
+          "q": "Will gaps disappear now that US stocks trade almost 24 hours?",
+          "a": "Not on a regular-hours chart. The 4 p.m. close and 9:30 a.m. open are still separate, so gaps between them still appear. How overnight trading affects fill rates isn't clear yet."
+        }
+      ]
     }
   ]
 }
