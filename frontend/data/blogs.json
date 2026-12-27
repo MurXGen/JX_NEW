@@ -26726,6 +26726,574 @@
           "a": "Not on a regular-hours chart. The 4 p.m. close and 9:30 a.m. open are still separate, so gaps between them still appear. How overnight trading affects fill rates isn't clear yet."
         }
       ]
+    },
+    {
+      "slug": "prop-firm-floating-loss-limit-explained",
+      "title": "Prop Firm Floating Loss Limits: How an Open Trade Can Cost You the Account Before Your Stop Is Hit",
+      "metaTitle": "Prop Firm Floating Loss Limit Explained: Rules & Sizing | JournalX",
+      "metaDescription": "Floating loss limits can cut your split or close a funded account while trades are still open. See how the rule works and how to size positions around it.",
+      "keywords": [
+        "prop firm floating loss limit",
+        "floating loss rule prop firm",
+        "maximum open loss funded account",
+        "risk per trade idea rule",
+        "1% floating loss limit"
+      ],
+      "category": "Funded",
+      "minutes": 8,
+      "cover": "/assets/JournalX_Banner.png",
+      "date": "2026-12-27",
+      "featured": false,
+      "excerpt": "Your stop was never hit, your daily limit was fine, and the account still closed. Here's how floating loss rules work, and how to size so they never reach you.",
+      "helpful": {
+        "up": 41,
+        "down": 1,
+        "saves": 38
+      },
+      "tags": [
+        "Prop Firms",
+        "Floating Loss",
+        "Funded Rules",
+        "Position Sizing"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Most funded traders know two numbers by heart: the daily loss limit and the maximum drawdown. A third number is catching people out, and it works differently from both. It's the floating loss limit, a cap on how far your open trades can be underwater at any moment, whether or not you ever close them at that price."
+        },
+        {
+          "type": "p",
+          "text": "It matters more now because some firms are tightening it. Goat Funded Trader's help pages, for example, list a lower threshold on several account types bought on or after 2 December 2026. If you learned a firm's rules a few months ago and then bought a new account, the number you remember may no longer apply."
+        },
+        {
+          "type": "h2",
+          "text": "What a floating loss limit actually measures"
+        },
+        {
+          "type": "p",
+          "text": "Floating loss is the unrealised loss on positions you still have open. A floating loss limit says that figure can't reach a set percentage, often 1% or 2%, of the account. Two details do most of the damage: it's usually measured in real time, and it's usually measured across all your open trades together."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Rule",
+            "What it counts",
+            "When it can trigger"
+          ],
+          "rows": [
+            [
+              "Daily loss limit",
+              "The day's losses, often including open trades",
+              "Any time during the trading day"
+            ],
+            [
+              "Maximum drawdown",
+              "The fall from a starting balance or a high-water mark",
+              "Any time in the life of the account"
+            ],
+            [
+              "Floating loss limit",
+              "Open, unrealised losses only",
+              "Any moment a trade is open"
+            ],
+            [
+              "Per-idea risk limit",
+              "Losses on one trade idea, sometimes open plus closed",
+              "While open, or after a quick re-entry"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "So you can be up on the week, nowhere near your daily limit, and still break this rule because two positions dipped at the same time for thirty seconds."
+        },
+        {
+          "type": "h2",
+          "text": "How firms are applying it right now"
+        },
+        {
+          "type": "p",
+          "text": "The details vary a lot between firms and even between account types at one firm. These examples come from Goat Funded Trader's published help pages and a third-party summary of FundingPips' rules, as they read in late December 2026. Treat them as illustrations, and check your own agreement before you trade."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Example",
+            "Reported threshold",
+            "Reported consequence"
+          ],
+          "rows": [
+            [
+              "Goat Guard (1 Step, 2 Step GOAT and 2-Step Premium bought from 2 Dec 2026)",
+              "1% combined floating loss",
+              "Split falls to 60%, then 40%, then 20%; the fourth trigger closes the account"
+            ],
+            [
+              "Goat Guard (earlier purchases and other covered accounts)",
+              "2% combined floating loss",
+              "Split falls to 50%; the second trigger closes the account"
+            ],
+            [
+              "Instant GOAT (bought from 2 Dec 2026)",
+              "1% combined floating loss",
+              "Account closed permanently"
+            ],
+            [
+              "FundingPips Zero (third-party summary)",
+              "1% across open losing trades",
+              "Account closed; winners reportedly don't offset losers"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Notice the split between soft and hard versions. A soft limit costs you part of your payout and gives you another chance. A hard limit ends the account on first touch. That one distinction should change how much you risk."
+        },
+        {
+          "type": "h2",
+          "text": "Why your stop loss doesn't protect you"
+        },
+        {
+          "type": "p",
+          "text": "Suppose you run a $100,000 account with a 1% floating limit and place one trade with a stop that loses exactly $1,000. On paper you're risking 1%. In practice you've put your stop on top of the breach line. Price only has to travel to your stop, and the rule is broken at the same moment the stop fills. Add spread or slippage and you may be through it first."
+        },
+        {
+          "type": "p",
+          "text": "Several positions make it worse. Two trades risking 0.5% each look conservative, but if both are long the US dollar they can go against you together. Neither stop is hit, neither trade is a disaster, and the combined figure still reaches 1%."
+        },
+        {
+          "type": "quote",
+          "text": "Your stop decides where a trade ends. The floating limit decides whether the account is still there when it does."
+        },
+        {
+          "type": "activity",
+          "kind": "quiz",
+          "title": "Is this account still alive?",
+          "prompt": "You have a $50,000 account with a hard 1% floating loss limit. Three open trades are down $180, $190 and $150. No stop has been hit and you've closed nothing today. What has happened?",
+          "options": [
+            "Nothing, because each trade is under 1%",
+            "Nothing, because the losses aren't realised",
+            "The limit has been breached",
+            "Only the daily loss limit matters here"
+          ],
+          "correct": 2,
+          "explain": "The limit is $500 and the combined open loss is $520. Under a combined floating rule, individual trade size and unhit stops don't matter. The total does."
+        },
+        {
+          "type": "h2",
+          "text": "Size from the limit, not from the account"
+        },
+        {
+          "type": "p",
+          "text": "The fix is to treat the floating limit as your total budget for everything open at once, then leave part of it unused. One workable approach is to plan with about 70% of the limit and keep the other 30% for spread, slippage and fast moves. The 70% is a rule of thumb, not a firm requirement, so go lower if you trade gold, indices or news."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Account size",
+            "1% floating limit",
+            "70% working budget",
+            "Per trade with 3 open"
+          ],
+          "rows": [
+            [
+              "$10,000",
+              "$100",
+              "$70",
+              "About $23"
+            ],
+            [
+              "$25,000",
+              "$250",
+              "$175",
+              "About $58"
+            ],
+            [
+              "$50,000",
+              "$500",
+              "$350",
+              "About $116"
+            ],
+            [
+              "$100,000",
+              "$1,000",
+              "$700",
+              "About $233"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Those per-trade numbers look small, and that's useful information. If your strategy needs three positions at 1% risk each, a 1% floating limit account is the wrong product for it, whatever the discount code says. It's cheaper to find that out before you pay."
+        },
+        {
+          "type": "p",
+          "text": "Also check what the percentage is based on. Goat Guard uses the initial account size, so the dollar figure stays fixed even as your balance grows. Another firm could use current balance or equity, which would move your limit as you trade."
+        },
+        {
+          "type": "h2",
+          "text": "Read these clauses before your next trade"
+        },
+        {
+          "type": "p",
+          "text": "Search your firm's help centre for \"floating\", \"open risk\", \"unrealised\" and \"trade idea\". The last one matters because of re-entries. In the FundingPips summary above, a same-direction trade opened within ten minutes of closing a loser counts as the same idea, so stopping out and jumping straight back in can stack both losses against one cap."
+        },
+        {
+          "type": "activity",
+          "kind": "checklist",
+          "title": "Floating loss readiness check",
+          "prompt": "Tick what you can answer for the account you trade today:",
+          "items": [
+            "I know whether my account has a floating loss limit",
+            "I know the exact dollar figure, not just the percentage",
+            "I know whether it applies per trade or to all open trades combined",
+            "I know if breaking it cuts my split or closes the account",
+            "I know how re-entries and scaled entries are grouped",
+            "My total open risk stays below the limit with room for slippage"
+          ],
+          "bands": [
+            {
+              "min": 0,
+              "text": "You're trading with a rule you can't see. Read the help pages before you open another position."
+            },
+            {
+              "min": 3,
+              "text": "You know the basics. Fill in the gaps, starting with the dollar figure and how trades are grouped."
+            },
+            {
+              "min": 6,
+              "text": "You're covered. Recheck whenever you buy a new account, because terms can depend on the purchase date."
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Use your past trades to test the fit"
+        },
+        {
+          "type": "p",
+          "text": "The best evidence is how far your trades normally go against you before they work. That's maximum adverse excursion, or MAE. Take your last 30 to 50 trades, note the worst open loss on each, and mark the times you had several positions on together. Then count how often the combined figure would have crossed the limit."
+        },
+        {
+          "type": "p",
+          "text": "If the answer is \"never\", the rule is background noise for you. If it's \"four times in two months\", you'd have lost the account or most of your split, even if those trades finished green. Cut size, hold fewer positions at once, or choose an account without the rule."
+        },
+        {
+          "type": "usecase",
+          "text": "Log your entry, stop, size and result for every funded trade in JournalX, and tag any trade that overlapped with another open position. When you review, filter by that tag and compare your combined planned risk with your firm's floating limit. You'll quickly see whether overlapping trades are your weak spot."
+        },
+        {
+          "type": "why",
+          "text": "A prop firm dashboard tells you how close you are to a rule right now. JournalX helps you see the habit that keeps taking you there, such as stacking correlated trades or re-entering straight after a loss, because your setups, risk and emotions sit next to your results."
+        },
+        {
+          "type": "p",
+          "text": "Floating loss limits aren't unfair by default, but they do punish traders who size by habit. Find the dollar figure, budget below it, and count everything you have open as one position. Do that and the rule mostly disappears from your day."
+        }
+      ],
+      "faqs": [
+        {
+          "q": "What is a floating loss limit at a prop firm?",
+          "a": "It's a cap on the unrealised loss of your open trades, usually set as a percentage of the account. Depending on the firm, reaching it can reduce your profit split or close the account, even if you never close the trades at a loss."
+        },
+        {
+          "q": "Is a floating loss limit the same as a daily loss limit?",
+          "a": "No. A daily loss limit covers the losses for a trading day, often including open trades. A floating loss limit looks only at what is open right now, so you can break it while your day is still within the daily limit."
+        },
+        {
+          "q": "Does a stop loss prevent a floating loss breach?",
+          "a": "Only if your total open risk sits comfortably below the limit. If your stop equals the limit, or several trades fall together, you can breach before or as the stop fills."
+        },
+        {
+          "q": "How much should I risk with a 1% floating loss limit?",
+          "a": "Many traders would want total open risk well under 1%. Planning around 0.7% across all open trades leaves room for spread and slippage. Check your firm's exact terms, and use a smaller figure in volatile markets."
+        }
+      ]
+    },
+    {
+      "slug": "how-to-use-an-economic-calendar-for-trading",
+      "title": "How to Use an Economic Calendar for Trading (With the Key January 2027 Dates)",
+      "metaTitle": "How to Use an Economic Calendar for Trading: 2027 Guide | JournalX",
+      "metaDescription": "Learn how to read an economic calendar, filter the events that move your market, set no-trade windows, and prepare for the key US data dates in January 2027.",
+      "keywords": [
+        "how to use an economic calendar",
+        "economic calendar for trading",
+        "how to read an economic calendar",
+        "January 2027 economic calendar",
+        "high impact news trading",
+        "forex economic calendar"
+      ],
+      "category": "Markets",
+      "minutes": 8,
+      "cover": "/assets/JournalX_Banner.png",
+      "date": "2026-12-27",
+      "featured": false,
+      "excerpt": "Most traders open the calendar after a candle has already hit them. Here's a ten-minute weekly routine that turns it into a plan, plus the January 2027 dates to mark now.",
+      "helpful": {
+        "up": 44,
+        "down": 2,
+        "saves": 43
+      },
+      "tags": [
+        "Economic Calendar",
+        "News Trading",
+        "Trading Plan",
+        "Macro"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "You've probably had this trade. The setup was clean, the entry was good, and then one candle went straight through your stop. You checked the news and found a data release that had been on the schedule for months."
+        },
+        {
+          "type": "p",
+          "text": "An economic calendar can't tell you which way price will go. It tells you when the normal rules of your setup are likely to stop working, and that's worth ten minutes a week. The timing is good, too: the Fed raised rates in December 2026, and Reuters reports that markets are pricing in more increases in 2027. January's data will feed directly into that debate."
+        },
+        {
+          "type": "h2",
+          "text": "What the columns really mean"
+        },
+        {
+          "type": "p",
+          "text": "Every calendar shows roughly the same fields. The trick is knowing which ones matter for your decision."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Field",
+            "What it tells you",
+            "How to use it"
+          ],
+          "rows": [
+            [
+              "Time",
+              "When the number is released",
+              "Set your calendar to your own time zone, then double-check one known event"
+            ],
+            [
+              "Impact",
+              "The site's opinion of how much it matters",
+              "A starting filter only, since ratings differ between sites"
+            ],
+            [
+              "Previous",
+              "The last reading, sometimes revised",
+              "Watch for revisions, which can move price on their own"
+            ],
+            [
+              "Forecast",
+              "The consensus estimate",
+              "The baseline that traders have already positioned around"
+            ],
+            [
+              "Actual",
+              "The number just released",
+              "Compare it with the forecast, not with the previous figure"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The gap between actual and forecast is the surprise, and surprise is what tends to move markets. A strong number that everyone expected can do very little. A mediocre number that beats a gloomy forecast can send price flying."
+        },
+        {
+          "type": "activity",
+          "kind": "quiz",
+          "title": "Spot the surprise",
+          "prompt": "Inflation was 3.2% last month. The forecast is 3.0% and the actual figure comes in at 3.1%. How is the market most likely to read it?",
+          "options": [
+            "As a drop, because it's below 3.2%",
+            "As hotter than expected, because it's above 3.0%",
+            "As neutral, because it moved only 0.1%",
+            "It can't be read without the impact rating"
+          ],
+          "correct": 1,
+          "explain": "Inflation fell from the previous month, but it came in above the forecast. Traders were positioned for 3.0%, so the surprise is on the hot side. Price can still react in either direction, which is why the first move isn't a signal by itself."
+        },
+        {
+          "type": "h2",
+          "text": "Filter hard: most events don't deserve your attention"
+        },
+        {
+          "type": "p",
+          "text": "A full calendar can list dozens of events a day. If everything is important, you'll ignore all of it. Start with the instruments you actually trade and keep only the events that move them."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "If you trade",
+            "Put these first",
+            "Usually safe to rank lower"
+          ],
+          "rows": [
+            [
+              "US index futures and stocks",
+              "FOMC decisions, CPI, jobs report, PCE, major earnings",
+              "Minor regional surveys"
+            ],
+            [
+              "Forex majors",
+              "Rate decisions and inflation for both currencies in the pair",
+              "Data from countries outside your pair"
+            ],
+            [
+              "Gold",
+              "FOMC, CPI, jobs report, and anything that shifts yields or the dollar",
+              "Most non-US data"
+            ],
+            [
+              "Crypto",
+              "FOMC and CPI, plus crypto-specific events a macro calendar may miss",
+              "Most second-tier data"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Aim for three to six marked events a week. In quiet weeks you may have one, and that's fine."
+        },
+        {
+          "type": "h2",
+          "text": "The January 2027 dates to mark now"
+        },
+        {
+          "type": "p",
+          "text": "These dates come from the Federal Reserve and Bureau of Labor Statistics schedules, or from sites citing them, as checked in late December 2026. Release dates can move, so confirm them the week before."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Date",
+            "Event",
+            "Time (ET)",
+            "Why it matters"
+          ],
+          "rows": [
+            [
+              "Wed 30 Dec 2026",
+              "Minutes of the 8-9 December Fed meeting",
+              "2:00 p.m.",
+              "Detail on the December hike, landing in a thin holiday week"
+            ],
+            [
+              "Fri 8 Jan 2027",
+              "US jobs report for December",
+              "8:30 a.m.",
+              "The first major data release of the year"
+            ],
+            [
+              "Wed 13 Jan 2027",
+              "US CPI for December",
+              "8:30 a.m.",
+              "The last CPI report before the January Fed meeting"
+            ],
+            [
+              "Wed 27 Jan 2027",
+              "Fed decision (26-27 January meeting)",
+              "2:00 p.m.",
+              "No new projections are scheduled, so the statement and press conference carry the weight"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "In January, 8:30 a.m. ET is 1:30 p.m. in London and 7:00 p.m. in India. A 2:00 p.m. ET Fed decision is 7:00 p.m. in London and 12:30 a.m. the next day in India. Those gaps shift when US clocks change in March, which is how people end up an hour late to their own plan. Bank earnings also start around mid-January, so add those if you trade stocks or indices."
+        },
+        {
+          "type": "h2",
+          "text": "Turn each event into a rule"
+        },
+        {
+          "type": "p",
+          "text": "A marked date is only useful if it changes what you do. Give every event on your list one of three labels before the week begins:"
+        },
+        {
+          "type": "p",
+          "text": "Avoid means you're flat and stay flat through a fixed window. Reduce means you can hold, but at smaller size and with a stop that allows for wider swings. Trade means you have a tested setup for the reaction, with an entry trigger written down in advance."
+        },
+        {
+          "type": "p",
+          "text": "Your window should start before the release, not at it. An ECB working paper by Kurov and co-authors looked at 21 market-moving US announcements and found that seven showed substantial price drift about 30 minutes before the official time. Whatever the cause, \"I'll get out just before the number\" is a weaker plan than it sounds. Spreads can also widen and stops can fill well past their price."
+        },
+        {
+          "type": "quote",
+          "text": "If you decide what to do about a release after it prints, you haven't used the calendar. You've just read the news."
+        },
+        {
+          "type": "p",
+          "text": "If you trade a funded account, your firm's news rules sit on top of your own. Some restrict opening or closing trades within a set number of minutes around listed events, so check which events count and use whichever window is stricter."
+        },
+        {
+          "type": "activity",
+          "kind": "checklist",
+          "title": "The 10-minute Sunday calendar routine",
+          "prompt": "Tick what you already do each week:",
+          "items": [
+            "Check that the calendar is set to my time zone",
+            "Filter to the currencies or markets I actually trade",
+            "Mark three to six events that matter",
+            "Label each one avoid, reduce or trade",
+            "Set an alert 30 to 45 minutes before each event",
+            "Check my open swing trades against the list"
+          ],
+          "bands": [
+            {
+              "min": 0,
+              "text": "News is still finding you by surprise. Start with the first three steps this Sunday."
+            },
+            {
+              "min": 3,
+              "text": "You know what's coming. Add labels and alerts so that knowing it changes your behaviour."
+            },
+            {
+              "min": 5,
+              "text": "That's a proper routine. Next, check your journal to see if your rules are the right ones."
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Let your own results set the rules"
+        },
+        {
+          "type": "p",
+          "text": "Some traders should never touch CPI day. Others make a good part of their year on it. You won't know which you are from a blog post, so tag every trade taken within an hour of a marked event and compare that group with the rest after 30 or more trades. Look at average R, win rate, and how often your fill was worse than planned."
+        },
+        {
+          "type": "p",
+          "text": "If event trades drag down your average, \"avoid\" becomes an easy rule to follow, because you've seen what breaking it costs. If they help, you've found a reason to prepare for them properly."
+        },
+        {
+          "type": "usecase",
+          "text": "Create a tag for each event type in JournalX, such as CPI, Jobs or Fed, and add it to any trade taken close to the release. After a couple of months, filter by tag to compare your event-day results with normal days, then set your avoid, reduce and trade labels from that evidence."
+        },
+        {
+          "type": "why",
+          "text": "A calendar shows everyone the same events. JournalX shows what those events do to you, by keeping your tags, R-multiples and emotions on the same trade. Your no-trade windows then come from your own history instead of somebody else's impact rating."
+        },
+        {
+          "type": "p",
+          "text": "Start small. Put the four dates above in your phone, give each one a label, and hold yourself to it through January. By the first Fed decision of the year, you'll have a routine and the first few data points to judge it by."
+        }
+      ],
+      "faqs": [
+        {
+          "q": "What is an economic calendar in trading?",
+          "a": "It's a schedule of upcoming data releases, central bank decisions and other events that can move markets. It usually shows the time, expected impact, previous reading, forecast and actual result."
+        },
+        {
+          "q": "Which economic events move the market most?",
+          "a": "For US-linked markets, traders usually focus on Fed rate decisions, CPI inflation, the monthly jobs report and PCE inflation. The size of the reaction depends heavily on how far the result differs from the forecast."
+        },
+        {
+          "q": "How long should I avoid trading around news?",
+          "a": "There's no universal window. Many traders stay flat from about 30 minutes before a major release until spreads settle afterwards. If you trade a funded account, follow your firm's rule if it is stricter."
+        },
+        {
+          "q": "When is the first Fed meeting of 2027?",
+          "a": "The Federal Reserve's calendar lists it for 26-27 January 2027, with the decision due on the second day. No new economic projections are scheduled for that meeting."
+        }
+      ]
     }
   ]
 }
