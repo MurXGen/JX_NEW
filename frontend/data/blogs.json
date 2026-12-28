@@ -27294,6 +27294,516 @@
           "a": "The Federal Reserve's calendar lists it for 26-27 January 2027, with the decision due on the second day. No new economic projections are scheduled for that meeting."
         }
       ]
+    },
+    {
+      "slug": "prop-firm-vpn-ip-address-rules-trading-while-traveling",
+      "title": "Prop Firm VPN and IP Address Rules: How to Trade While Traveling Without Losing Your Account",
+      "metaTitle": "Prop Firm VPN & IP Address Rules: Travel Guide | JournalX",
+      "metaDescription": "Can you use a VPN or travel with a funded account? See how prop firm VPN, VPS and IP address rules differ, plus a checklist to protect your next payout.",
+      "keywords": [
+        "prop firm vpn rules",
+        "prop firm ip address rules",
+        "trading funded account while traveling",
+        "can you use a vpn with a prop firm",
+        "prop firm vps allowed",
+        "prop firm same ip address"
+      ],
+      "category": "Funded",
+      "minutes": 8,
+      "cover": "/assets/JournalX_Banner.png",
+      "date": "2026-12-28",
+      "featured": false,
+      "excerpt": "You can trade a perfect month and still get stuck at the payout because of where you logged in. Here's how firms treat VPNs, shared Wi-Fi and travel, and what to do before you pack.",
+      "helpful": {
+        "up": 41,
+        "down": 1,
+        "saves": 44
+      },
+      "tags": [
+        "Prop Firms",
+        "VPN",
+        "Travel",
+        "Payouts"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Picture the end of a good month. You're over the profit target, inside every drawdown limit, and you've just requested a payout. Then an email arrives asking why your account logged in from two countries in one week."
+        },
+        {
+          "type": "p",
+          "text": "Most traders study the drawdown rules and never read the connection rules. That's a problem at this time of year, when people trade from a relative's house, a hotel or an airport. The rules also differ far more between firms than you might expect, and what's fine at one can cost you the account at another."
+        },
+        {
+          "type": "h2",
+          "text": "Why firms care where you log in from"
+        },
+        {
+          "type": "p",
+          "text": "An IP address is a rough signal of location and of who shares a connection. Firms generally use it to check three things: that you aren't in a country they can't serve, that the person trading is the person who passed identity checks, and that several \"different\" traders aren't really one person."
+        },
+        {
+          "type": "p",
+          "text": "The last one gets a lot of attention. In a December 2026 report, QuantSentry, which sells risk reviews to prop firms, said 66 of the 157 traders it investigated before payout at two firms were in breach of their firm's terms. Shared IPs and devices were among the patterns it described. Read that carefully: these were accounts the firms had already picked out for review, and the publisher has a product to sell, so it isn't a breach rate for all traders. It does show that connection data can be part of a payout review."
+        },
+        {
+          "type": "h2",
+          "text": "The same VPN, three different answers"
+        },
+        {
+          "type": "p",
+          "text": "Here is what several firms' own help pages said when we checked in late December 2026. Policies change often, so treat this as a picture of how varied the rules are, and confirm the current wording with your firm."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Firm",
+            "VPN",
+            "VPS or travel notes"
+          ],
+          "rows": [
+            [
+              "Topstep",
+              "Not allowed, along with proxies and other location masking",
+              "Getting around geographic restrictions is also prohibited"
+            ],
+            [
+              "TradeDay",
+              "Must be switched off for certain reviews, including some payouts and the move to a live account",
+              "VPS not allowed. The policy also names Apple's Private Relay and browser privacy extensions"
+            ],
+            [
+              "FTMO (CFD accounts)",
+              "Generally allowed",
+              "Travel is generally fine, but don't log in to MetaTrader, cTrader or TradingView from the US, or with a US VPN location"
+            ],
+            [
+              "FundedNext (CFD accounts)",
+              "Allowed, but not with an IP from a restricted country",
+              "VPS not permitted on accounts of $50,000 and above. Smaller accounts pay a fee and follow extra conditions"
+            ],
+            [
+              "AquaFutures",
+              "Allowed but not recommended, and never during KYC",
+              "Tell support before you travel or if you share a connection"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Two details are easy to miss. A privacy feature you never think about, like Private Relay, can count as IP masking. And a single firm can apply different rules to trading, to its dashboard, and to identity checks."
+        },
+        {
+          "type": "h2",
+          "text": "Four situations that get ordinary traders flagged"
+        },
+        {
+          "type": "p",
+          "text": "You don't have to be cheating to look odd in a log. These are the common innocent cases:"
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Situation",
+            "How it can look",
+            "What to do first"
+          ],
+          "rows": [
+            [
+              "Two traders in one home",
+              "One person running several accounts",
+              "Tell support before the second person trades, and never log in to each other's accounts"
+            ],
+            [
+              "Hotel or airport Wi-Fi with a VPN on",
+              "A sudden jump to another country",
+              "Use your phone's hotspot, or follow the firm's VPN rule exactly"
+            ],
+            [
+              "A cheap shared VPS or free VPN",
+              "Many unrelated accounts on one address",
+              "If your firm allows it, choose a private service with a dedicated IP"
+            ],
+            [
+              "Visiting a restricted country",
+              "Trading from a place the firm can't serve",
+              "Ask in writing. If the answer is no or unclear, don't trade there"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The household case deserves extra care. Separate people, separate payment methods and separate decisions are usually the minimum. If you and your partner take the same trade at the same moment every day, telling support about the shared Wi-Fi won't explain the matching trades."
+        },
+        {
+          "type": "activity",
+          "kind": "quiz",
+          "title": "Would you log in?",
+          "prompt": "You're visiting a country on your firm's restricted list. A friend suggests setting your VPN to your home country so nothing looks different. What's the best move?",
+          "options": [
+            "Use the VPN, since you're a genuine customer",
+            "Trade from your phone only, because it's less visible",
+            "Stay flat and ask support in writing before you log in",
+            "Ask a friend at home to place your trades"
+          ],
+          "correct": 2,
+          "explain": "Hiding your location is a bigger problem than being away. Several firms ban masking outright or treat it as a serious breach, and having someone else trade your account usually breaks a separate rule. A few missed sessions cost much less than a lost account."
+        },
+        {
+          "type": "h2",
+          "text": "Your before-you-travel plan"
+        },
+        {
+          "type": "p",
+          "text": "Do this a week before you leave, not at the gate. First, read three pages on your firm's site: restricted countries, VPN and VPS, and prohibited conduct. Then message support with your dates, the countries and the device you'll use, and ask a yes-or-no question: \"Can I trade my account from there on these dates?\""
+        },
+        {
+          "type": "p",
+          "text": "Save the reply as a screenshot or PDF, with the date showing. A written answer isn't a guarantee, but it's much better evidence than your memory of a chat. If you hold positions, also check whether you can still manage them if a login is blocked. Being locked out with an open trade is a risk problem as well as a rules problem."
+        },
+        {
+          "type": "p",
+          "text": "Finish identity checks and any payout request before you leave if you can. Some firms bar VPN or VPS use during KYC, or want it completed from your country of residence."
+        },
+        {
+          "type": "activity",
+          "kind": "checklist",
+          "title": "Travel-ready funded account check",
+          "prompt": "Tick everything you've already done:",
+          "items": [
+            "Checked my destination against the restricted-country list",
+            "Read my firm's current VPN and VPS rule",
+            "Turned off any privacy relay or extension my firm doesn't allow",
+            "Told support my dates and saved the written reply",
+            "Set up a mobile hotspot as a backup connection",
+            "Decided which days I simply won't trade"
+          ],
+          "bands": [
+            {
+              "min": 0,
+              "text": "Don't log in from the road yet. Start with the restricted-country list and the VPN rule."
+            },
+            {
+              "min": 3,
+              "text": "You know the rules. Now get a written answer from support and plan a backup connection."
+            },
+            {
+              "min": 5,
+              "text": "You're well prepared. Keep the evidence somewhere you can find it at payout time."
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "If you've already been flagged"
+        },
+        {
+          "type": "p",
+          "text": "Stay calm and stick to facts. Stop trading until you understand the question, then reply with a short timeline: where you were, which device you used and why the address changed. Attach tickets or hotel bookings if they help, with private details covered."
+        },
+        {
+          "type": "p",
+          "text": "If you did use a VPN, say so. A log that contradicts your story will hurt you more than the VPN did. Ask which rule applies and what the firm needs from you to close the review."
+        },
+        {
+          "type": "quote",
+          "text": "Your trading record shows how you made the money. Your login record helps show that it was you who made it."
+        },
+        {
+          "type": "p",
+          "text": "Then ask whether trading on the road is worth it at all. A small laptop screen, poor sleep and unfamiliar hours are a tough mix, and you may find your travel weeks were never your good ones."
+        },
+        {
+          "type": "usecase",
+          "text": "Tag any trade you take away from your usual desk with Travel in JournalX, and note the location and connection in the trade notes. You get a dated record to refer to if your firm asks questions, and after a few trips you can filter by the tag to see whether trading on the road actually pays."
+        },
+        {
+          "type": "why",
+          "text": "A platform statement lists your fills. JournalX keeps your reasons, tags, emotions and notes next to each one, so you can explain a trade weeks later in your own words. It also shows whether travel weeks help or hurt your results, which no firm's dashboard is likely to tell you."
+        }
+      ],
+      "faqs": [
+        {
+          "q": "Can I use a VPN with a prop firm?",
+          "a": "It depends on the firm. Some ban VPNs completely, some allow them as long as the location isn't a restricted country, and others allow them for trading but not for identity checks. Read your firm's current policy before you connect."
+        },
+        {
+          "q": "Can two people trade prop firm accounts from the same IP address?",
+          "a": "Some firms allow it if you tell them in advance and each person has their own account, payment method and trading decisions. Others don't allow overlapping IPs. Ask support before the second person starts trading."
+        },
+        {
+          "q": "Can I trade my funded account while on vacation?",
+          "a": "Often yes, but restricted countries and platform limits still apply. Check your destination, tell support your dates, and save the written reply. If the answer is unclear, don't trade until you're home."
+        },
+        {
+          "q": "Is a VPS the same as a VPN for prop firm rules?",
+          "a": "No. A VPN changes how your connection appears, while a VPS is a remote computer that runs your platform. Firms often have separate rules for each, so permission for one doesn't mean permission for the other."
+        }
+      ]
+    },
+    {
+      "slug": "overconfidence-bias-in-trading-after-a-winning-year",
+      "title": "Overconfidence Bias in Trading: Why a Great Year Can Set Up a Bad January",
+      "metaTitle": "Overconfidence Bias in Trading: Signs, Costs & Fixes | JournalX",
+      "metaDescription": "Overconfidence bias makes traders oversize and overtrade after a good run. Learn the warning signs, what the research says, and how to test your own confidence.",
+      "keywords": [
+        "overconfidence bias in trading",
+        "overconfidence in trading",
+        "overconfidence bias examples",
+        "trading psychology after a winning year",
+        "how to avoid overconfidence in trading",
+        "trader overconfidence"
+      ],
+      "category": "Psychology",
+      "minutes": 8,
+      "cover": "/assets/JournalX_Banner.png",
+      "date": "2026-12-28",
+      "featured": false,
+      "excerpt": "Losses make you question everything. Wins make you question nothing, and that's when size creeps up. Here's how to find out whether your confidence has been earned.",
+      "helpful": {
+        "up": 46,
+        "down": 2,
+        "saves": 39
+      },
+      "tags": [
+        "Overconfidence",
+        "Trading Psychology",
+        "Position Sizing",
+        "Year-End Review"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "After a bad year, traders do the work. They review every loss, cut their size and rewrite the plan. After a good year, most of them do one thing: they raise their risk."
+        },
+        {
+          "type": "p",
+          "text": "That can be the right decision. The trouble is that it usually rests on a feeling rather than a check. Overconfidence bias is the habit of rating your skill, your information or your accuracy higher than the evidence supports. It's hard to spot because, from the inside, it feels exactly like getting better."
+        },
+        {
+          "type": "h2",
+          "text": "What overconfidence costs, according to the research"
+        },
+        {
+          "type": "p",
+          "text": "The best-known evidence comes from Brad Barber and Terrance Odean, who studied 66,465 households at a large US discount broker from 1991 to 1996. The households that traded most earned about 11.4% a year, while the market returned 17.9%. The authors pointed to overconfidence as a likely reason people traded so much despite the cost."
+        },
+        {
+          "type": "p",
+          "text": "In a later study of more than 35,000 households, they found that men traded about 45% more than women and gave up more of their returns by doing so. These were stock investors in the 1990s, paying the commissions of that era, so don't apply the figures directly to your futures or forex account. The pattern is what carries over: feeling sure leads to more trades, and more trades mean more costs."
+        },
+        {
+          "type": "p",
+          "text": "The most useful paper for January is by Simon Gervais and Odean, called \"Learning to be overconfident.\" It's a theoretical model, not a survey of real accounts. In it, traders work out how good they are from their own results, but take too much credit for the wins. So confidence runs ahead of skill after success, and the effect is strongest early in a career."
+        },
+        {
+          "type": "h2",
+          "text": "Confidence or overconfidence? Look at what changes"
+        },
+        {
+          "type": "p",
+          "text": "Being confident isn't the problem. You need some to take the next valid setup after three losses. The difference shows up in what you do with it."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Situation",
+            "Earned confidence",
+            "Overconfidence"
+          ],
+          "rows": [
+            [
+              "After five wins",
+              "Takes the next setup at the same size",
+              "Doubles up because \"I'm seeing it well\""
+            ],
+            [
+              "A setup that's almost there",
+              "Passes",
+              "Takes it, because instinct has been right lately"
+            ],
+            [
+              "Explaining a win",
+              "Checks whether the plan was followed",
+              "Assumes skill, whatever the plan said"
+            ],
+            [
+              "Explaining a loss",
+              "Looks for a mistake and accepts variance",
+              "Blames manipulation, the news or the broker"
+            ],
+            [
+              "Stop placement",
+              "Set before entry",
+              "Loosened, because the idea is \"obviously right\""
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The last two rows matter most. If your wins are always skill and your losses are always bad luck, your results have stopped teaching you anything."
+        },
+        {
+          "type": "h2",
+          "text": "What a bigger size does to a normal losing run"
+        },
+        {
+          "type": "p",
+          "text": "Say you finished the year up, risking 0.5% per trade. You feel ready, so you begin January at 1.5%. Your strategy is the same as before. Then an ordinary run of eight losses arrives, the kind you've probably already lived through."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Risk per trade",
+            "Account after 8 straight losses",
+            "What it means"
+          ],
+          "rows": [
+            [
+              "0.5%",
+              "Down about 3.9%",
+              "Annoying, and recoverable at your normal pace"
+            ],
+            [
+              "1.0%",
+              "Down about 7.7%",
+              "Uncomfortable, and close to many traders' limit"
+            ],
+            [
+              "1.5%",
+              "Down about 11.4%",
+              "Past a 10% maximum loss limit, so a funded account with that rule is gone"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Nothing about the trader's skill changed between those rows. Only the size did. That's how a profitable strategy and a blown account can belong to the same person."
+        },
+        {
+          "type": "quote",
+          "text": "A good year tells you your process may be working. It doesn't tell you the next eight trades will win."
+        },
+        {
+          "type": "h2",
+          "text": "Was it skill, or was it the market?"
+        },
+        {
+          "type": "p",
+          "text": "Before you give yourself credit, ask three questions of last year's trades."
+        },
+        {
+          "type": "p",
+          "text": "First, where did the money come from? Remove your three best trades and look at the total again. If the year turns flat or negative, you had a few great trades. That's useful, but it's different from a steady edge."
+        },
+        {
+          "type": "p",
+          "text": "Second, did one market condition do the work? Split your results by long and short, or by trending and choppy months. A trader who only bought dips in a rising market hasn't yet learned what happens when dips keep falling."
+        },
+        {
+          "type": "p",
+          "text": "Third, is the sample big enough? If you won 55% of 40 trades, simple statistics put your true win rate at somewhere around 40% to 70%. That range includes both a losing strategy and an excellent one."
+        },
+        {
+          "type": "activity",
+          "kind": "checklist",
+          "title": "Is overconfidence creeping in?",
+          "prompt": "Tick anything that's been true in the last month:",
+          "items": [
+            "I raised my size without a written rule for doing it",
+            "I took trades that didn't fully meet my criteria",
+            "I skipped my journal because things were going well",
+            "I moved a stop because I was sure I was right",
+            "I spent profits in my head before closing the trade",
+            "I can't remember the last time I said \"I was wrong\""
+          ],
+          "bands": [
+            {
+              "min": 0,
+              "text": "Few signs right now. Check again after your next winning streak, because that's when it matters."
+            },
+            {
+              "min": 2,
+              "text": "Early signs. Go back to your baseline size until you've logged 20 trades that follow the plan."
+            },
+            {
+              "min": 4,
+              "text": "Your confidence is probably ahead of your evidence. Cut your size this week and review your last 30 trades before you raise it again."
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Test your confidence like you'd test a setup"
+        },
+        {
+          "type": "p",
+          "text": "The best tool here is a prediction log. Before each trade, write down how likely you think it is to hit the target before the stop, as a percentage. After 50 or more trades, group them and compare what you predicted with what happened."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "What you said",
+            "What happened (example)",
+            "What to do"
+          ],
+          "rows": [
+            [
+              "50% to 59%",
+              "52% hit target",
+              "Well judged, so keep going"
+            ],
+            [
+              "60% to 69%",
+              "55% hit target",
+              "Slightly high, so don't add size here"
+            ],
+            [
+              "70% or more",
+              "51% hit target",
+              "Your \"best\" trades aren't better, so stop sizing them up"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Those numbers are made up to show the method, but the last row is the one to look for in your own data. If your high-conviction trades win no more often than the rest, betting more on them only adds risk."
+        },
+        {
+          "type": "p",
+          "text": "Then put rules around size, so your mood doesn't get a vote:"
+        },
+        {
+          "type": "p",
+          "text": "Raise risk in small steps, such as 0.5% to 0.6%, and never straight to double. Require a minimum number of plan-following trades before each step. Decide in advance what sends you back down, like a 4% drawdown. And after your best week of the month, hold your size steady for the next one, because that's when you'll most want to raise it."
+        },
+        {
+          "type": "usecase",
+          "text": "Add your confidence score to the notes or tags on each trade in JournalX before you know the result. After 50 trades, filter by the tag and compare win rate and average R for each level. You'll see quickly whether your high-conviction trades have earned a bigger position."
+        },
+        {
+          "type": "why",
+          "text": "Memory keeps the wins and edits the rest. JournalX keeps your entry reasons, emotions and results together on every trade, so a good year can be broken down by setup, tag and R-multiple. Your decision to size up then rests on your record, not on how December felt."
+        }
+      ],
+      "faqs": [
+        {
+          "q": "What is overconfidence bias in trading?",
+          "a": "It's the tendency to rate your skill, information or accuracy higher than your results support. In practice it shows up as trading too often, sizing too large, loosening stops and taking setups that don't meet your rules."
+        },
+        {
+          "q": "How do I know if I'm overconfident or just confident?",
+          "a": "Look at your behaviour. Earned confidence keeps size and rules the same after a run of wins. Overconfidence changes them. Logging a predicted probability before each trade and comparing it with the outcome gives you a clear answer over time."
+        },
+        {
+          "q": "Should I increase my position size after a profitable year?",
+          "a": "It can make sense if the profits came from many trades that followed your plan, not from a few big winners. Go up in small steps, and set the drawdown level that sends you back down before you start."
+        },
+        {
+          "q": "Why do traders often lose after a winning streak?",
+          "a": "Often the strategy hasn't changed but the trader has. Larger size and looser entries mean an ordinary losing run does far more damage. Losing trades after a streak are also normal variance, so the aim is to keep them affordable."
+        }
+      ]
     }
   ]
 }
