@@ -27804,6 +27804,526 @@
           "a": "Often the strategy hasn't changed but the trader has. Larger size and looser entries mean an ordinary losing run does far more damage. Losing trades after a streak are also normal variance, so the aim is to keep them affordable."
         }
       ]
+    },
+    {
+      "slug": "prop-firm-winning-days-rule-how-long-until-payout",
+      "title": "Prop Firm Winning Days Rule: How Long Until You Actually Get Paid?",
+      "metaTitle": "Prop Firm Winning Days Rule: How Long Until a Payout? | JournalX",
+      "metaDescription": "Five winning days rarely means one week. Learn how prop firm winning day rules work and estimate your real payout timeline from your own journal numbers.",
+      "keywords": [
+        "prop firm winning days rule",
+        "how long to get a prop firm payout",
+        "qualifying winning days",
+        "5 winning days payout rule",
+        "funded account payout requirements"
+      ],
+      "category": "Funded",
+      "minutes": 7,
+      "cover": "/assets/JournalX_Banner.png",
+      "date": "2026-12-29",
+      "featured": false,
+      "excerpt": "\"Five winning days\" sounds like a week. For most traders it's two or three. Here's how to work out your own number before you plan around the money.",
+      "helpful": {
+        "up": 0,
+        "down": 0,
+        "saves": 0
+      },
+      "tags": [
+        "Prop Firms",
+        "Payouts",
+        "Winning Days",
+        "Funded"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "A lot of funded traders read \"five winning days\" and hear \"paid by Friday.\" Then Friday comes, two days were green but too small to count, one was red, and the payout button is still grey."
+        },
+        {
+          "type": "p",
+          "text": "The rule isn't complicated. The timeline is what surprises people, because it depends on a number almost nobody has looked up: how often you have a day big enough to qualify."
+        },
+        {
+          "type": "h2",
+          "text": "What counts as a winning day"
+        },
+        {
+          "type": "p",
+          "text": "On many futures accounts, a winning day is a session that closes above a set net profit. Finishing green isn't enough. If the threshold is $150 and you make $140, the day counts for nothing."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Published example",
+            "Winning days needed",
+            "Minimum net profit per day"
+          ],
+          "rows": [
+            [
+              "Topstep Express Funded (Standard)",
+              "5 per payout cycle",
+              "$150"
+            ],
+            [
+              "Earn2Trade TCP 50 / GM 50",
+              "5 per withdrawal",
+              "$150"
+            ],
+            [
+              "Earn2Trade TCP 100 / GM 100",
+              "5 per withdrawal",
+              "$200"
+            ],
+            [
+              "Earn2Trade TCP 200 / GM 200",
+              "5 per withdrawal",
+              "$400 (was $350 before Dec 3, 2026)"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Those figures come from the firms' help pages as of late December 2026. At both firms the days don't need to be consecutive, and days used for one payout don't carry over to the next. Terms change often, as the Earn2Trade increase shows, so check the current page for your exact account."
+        },
+        {
+          "type": "h2",
+          "text": "The math: five winning days is not five days"
+        },
+        {
+          "type": "p",
+          "text": "Call your qualifying rate the share of trading days that clear the threshold. To estimate the trading days you'll need on average, divide the required winning days by that rate."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Your qualifying rate",
+            "Average trading days for 5",
+            "9 times out of 10, done within"
+          ],
+          "rows": [
+            [
+              "60%",
+              "about 8",
+              "11 days"
+            ],
+            [
+              "50%",
+              "10",
+              "14 days"
+            ],
+            [
+              "40%",
+              "12 to 13",
+              "18 days"
+            ],
+            [
+              "30%",
+              "about 17",
+              "25 days"
+            ],
+            [
+              "25%",
+              "20",
+              "30 days"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "At a 40% rate, a typical cycle is two and a half trading weeks, and an unlucky one runs close to four. Nothing has gone wrong in that case. It's ordinary variance. The table assumes each day is independent and your rate stays steady, so treat it as a planning range."
+        },
+        {
+          "type": "activity",
+          "kind": "quiz",
+          "title": "Estimate the timeline",
+          "prompt": "Over your last 40 trading days, 24 were green, but only 16 cleared your firm's $150 threshold. You need 5 winning days. What's your average timeline?",
+          "options": [
+            "5 trading days",
+            "About 8 trading days",
+            "About 12 to 13 trading days",
+            "20 trading days"
+          ],
+          "correct": 2,
+          "explain": "Your qualifying rate is 16 out of 40, or 40%. Five divided by 0.40 is 12.5 trading days. Using all 24 green days would give you about 8, which is too optimistic because 8 of those days didn't count."
+        },
+        {
+          "type": "h2",
+          "text": "Your position size may not fit the threshold"
+        },
+        {
+          "type": "p",
+          "text": "Compare the threshold with what you risk. If you risk $75 a trade on an account with a $150 threshold, you need +2R on the day to qualify. If you risk $150, you need +1R. The same trading produces very different qualifying rates."
+        },
+        {
+          "type": "p",
+          "text": "That makes it tempting to size up until every good day counts. Be careful. Doubling your risk also halves the number of losses your drawdown limit can absorb. Set your size from the drawdown first, then see what qualifying rate that size gives you. If the timeline looks too slow, the account may be a poor match for your style, which is worth knowing before you pay for another one."
+        },
+        {
+          "type": "h2",
+          "text": "How the rule bends your trading"
+        },
+        {
+          "type": "p",
+          "text": "Any daily threshold puts a line on your P&L that the market knows nothing about. Two habits tend to form around it:"
+        },
+        {
+          "type": "p",
+          "text": "The first is stretching. You're up $120, your setups are finished, and you take one more trade to find the last $30. That trade exists because of the rule, and it can turn a good day red."
+        },
+        {
+          "type": "p",
+          "text": "The second is freezing. You reach $155, and you skip a valid setup or cut a winner because the day is \"safe.\" Stopping for the day can be a sensible rule, but decide it in advance and apply it every time. Otherwise you're trimming your best days without noticing."
+        },
+        {
+          "type": "quote",
+          "text": "If the only reason for the trade is the threshold, it isn't a setup."
+        },
+        {
+          "type": "h2",
+          "text": "Don't forget the other gates"
+        },
+        {
+          "type": "p",
+          "text": "Winning days are usually one condition among several. You may also face a consistency rule, a buffer, a payout cap or fixed processing days. Earn2Trade, for instance, processes withdrawals weekly on Wednesdays, with requests due the Friday before. Add that wait to your estimate."
+        },
+        {
+          "type": "p",
+          "text": "Some firms offer a choice. Topstep's Consistency option asks for three trading days instead of five winning ones, but your largest day can't exceed 40% of total net profit. If you win in lumps, the winning-days route may suit you better. If you make small, even gains that rarely clear a threshold, look at the consistency route."
+        },
+        {
+          "type": "activity",
+          "kind": "checklist",
+          "title": "Payout timeline check",
+          "prompt": "Tick what you know today, without looking it up.",
+          "items": [
+            "The exact net profit a day needs to count on my account",
+            "Whether my days reset after each payout",
+            "My qualifying rate over at least 30 trading days",
+            "How many R I need to clear the threshold at my normal size",
+            "My firm's request deadline and processing time"
+          ],
+          "bands": [
+            {
+              "min": 0,
+              "text": "You're guessing at your payout date. Start with the first and third items, since they drive the whole estimate."
+            },
+            {
+              "min": 3,
+              "text": "You have most of it. Fill the gaps before you count on a date."
+            },
+            {
+              "min": 5,
+              "text": "You can plan a payout cycle realistically. Recheck the rule before each one."
+            }
+          ]
+        },
+        {
+          "type": "usecase",
+          "text": "Log your funded trades in JournalX and look at your results by day. Count the days that beat your firm's threshold after fees, divide by the days you traded, and you have your qualifying rate. Tag any trade you took mainly to reach the threshold so you can see what those trades earn on their own."
+        },
+        {
+          "type": "why",
+          "text": "Your firm's dashboard tells you how many winning days you have. JournalX helps you see why the others missed: size too small, one trade too many, or a setup that rarely pays enough. Those are different problems with different fixes."
+        },
+        {
+          "type": "h2",
+          "text": "Plan around the slow version"
+        },
+        {
+          "type": "p",
+          "text": "Use the right-hand column of the table for anything involving real money. If you need the payout for a bill by a certain date, you're likely to trade for the date. Assume the slow timeline, keep your size where the drawdown wants it, and let the winning days arrive as a result of trading well."
+        }
+      ],
+      "faqs": [
+        {
+          "q": "What is a winning day in a prop firm?",
+          "a": "It's a trading day that closes above the firm's minimum net profit, such as $150 on some futures accounts. A smaller green day usually doesn't count toward the payout requirement."
+        },
+        {
+          "q": "Do winning days have to be consecutive?",
+          "a": "Often not. Topstep and Earn2Trade both state that the days don't need to be consecutive. Other firms may differ, so check your account's terms."
+        },
+        {
+          "q": "How long does it take to get five winning days?",
+          "a": "Divide five by the share of your trading days that clear the threshold. At a 50% rate that averages 10 trading days, and at 30% it's about 17. Processing time comes on top."
+        },
+        {
+          "q": "Do winning days reset after a payout?",
+          "a": "At many firms they do. Topstep restarts the count after a payout on its Standard path, and Earn2Trade doesn't let you reuse days from an earlier withdrawal."
+        }
+      ]
+    },
+    {
+      "slug": "trend-following-vs-mean-reversion-trading-strategy",
+      "title": "Trend Following vs Mean Reversion: Which Trading Style Fits You?",
+      "metaTitle": "Trend Following vs Mean Reversion: Which Strategy Fits You? | JournalX",
+      "metaDescription": "Trend following or mean reversion? Compare win rates, losing streaks, costs and market conditions, then use your own journal to find the style that fits you.",
+      "keywords": [
+        "trend following vs mean reversion",
+        "mean reversion trading strategy",
+        "trend following strategy",
+        "trading style for beginners",
+        "best trading strategy for ranging markets"
+      ],
+      "category": "Strategy",
+      "minutes": 7,
+      "cover": "/assets/JournalX_Banner.png",
+      "date": "2026-12-29",
+      "featured": false,
+      "excerpt": "One style loses often and wins big. The other wins often and occasionally gets hurt. The better choice depends on which kind of pain you can sit through.",
+      "helpful": {
+        "up": 0,
+        "down": 0,
+        "saves": 0
+      },
+      "tags": [
+        "Trend Following",
+        "Mean Reversion",
+        "Strategy",
+        "Expectancy"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Price breaks to a new high. One trader buys because it's strong. Another shorts because it's stretched. Both can make money over a year, and both can go broke if they borrow the other one's habits."
+        },
+        {
+          "type": "p",
+          "text": "Most strategies lean one way or the other. Trend following bets that a move will continue. Mean reversion bets that it has gone too far and will snap back. Knowing which one you trade tells you what your results should look like, including what a normal bad month looks like."
+        },
+        {
+          "type": "h2",
+          "text": "The two styles side by side"
+        },
+        {
+          "type": "table",
+          "headers": [
+            "",
+            "Trend following",
+            "Mean reversion"
+          ],
+          "rows": [
+            [
+              "Core bet",
+              "The move continues",
+              "The move snaps back"
+            ],
+            [
+              "Typical entry",
+              "Breakout, or pullback within a trend",
+              "Stretch away from an average or range edge"
+            ],
+            [
+              "Typical win rate",
+              "Lower",
+              "Higher"
+            ],
+            [
+              "Typical winner",
+              "Large compared with the loss",
+              "Small compared with the loss"
+            ],
+            [
+              "Works best in",
+              "Sustained directional markets",
+              "Ranges and overreactions"
+            ],
+            [
+              "How it usually hurts",
+              "Long runs of small losses",
+              "One loss that wipes out many wins"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "These are tendencies. A tight target on a breakout can win often, and a patient range trade can pay 3R. Your own numbers outrank the table."
+        },
+        {
+          "type": "h2",
+          "text": "What the research supports"
+        },
+        {
+          "type": "p",
+          "text": "Both effects have academic backing, on different time horizons. A well-known 2012 study by Moskowitz, Ooi and Pedersen looked at 58 liquid futures and forward markets. Returns tended to persist for roughly one to twelve months, then partly reverse over longer periods."
+        },
+        {
+          "type": "p",
+          "text": "At shorter horizons, researchers have documented reversals in individual stocks: recent losers tend to bounce and recent winners tend to fade. The catch is cost. A 2012 paper by de Groot, Huij and Zhou notes that earlier studies saw those profits shrink once trading costs were counted. The authors found that sticking to large caps and trading less kept more of the return."
+        },
+        {
+          "type": "p",
+          "text": "None of this proves that a five-minute chart setup works. It does show that \"trends persist\" and \"prices snap back\" can both be true, depending on the market and the holding period."
+        },
+        {
+          "type": "h2",
+          "text": "The same edge can feel completely different"
+        },
+        {
+          "type": "p",
+          "text": "Here are two made-up strategies. Losses are 1R in both."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "",
+            "Trend example",
+            "Reversion example"
+          ],
+          "rows": [
+            [
+              "Win rate",
+              "40%",
+              "70%"
+            ],
+            [
+              "Average winner",
+              "2R",
+              "0.6R"
+            ],
+            [
+              "Expectancy per trade",
+              "+0.20R",
+              "+0.12R"
+            ],
+            [
+              "Chance the next 5 trades all lose",
+              "about 1 in 13",
+              "about 1 in 400"
+            ],
+            [
+              "Edge left after 0.05R in costs",
+              "+0.15R",
+              "+0.07R"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The reversion trader feels better almost every day, yet earns less per trade. Costs also take a bigger bite: 0.05R is a quarter of the trend trader's edge and over 40% of the reversion trader's. If you fade small moves, spreads and commissions deserve as much attention as your entries."
+        },
+        {
+          "type": "p",
+          "text": "The trend trader has the opposite problem. The math is better in this example, but five straight losses will be a regular event. Plenty of people abandon a working trend system in the middle of a streak that was always coming."
+        },
+        {
+          "type": "quote",
+          "text": "Trend followers have to survive being wrong often. Mean reversion traders have to survive being wrong big."
+        },
+        {
+          "type": "activity",
+          "kind": "poll",
+          "title": "Which would bother you more?",
+          "prompt": "Be honest. Which of these would make you break your rules first?",
+          "options": [
+            {
+              "label": "Eight small losses in a row",
+              "response": "Pure trend following may be hard to stick with. If you trade it, keep risk per trade small enough that a long streak is boring."
+            },
+            {
+              "label": "One loss that erases two weeks of wins",
+              "response": "Mean reversion will test you. A hard stop and a fixed maximum loss per trade matter more than any entry signal."
+            },
+            {
+              "label": "Watching a winner run after I took profit",
+              "response": "That's a classic reversion frustration. Holding a small part of the position for a trend move may suit you, as long as you test it."
+            },
+            {
+              "label": "Giving back open profit",
+              "response": "That's a normal cost of trend following. Decide on your trailing rule in advance and measure how much you give back on average."
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "The expensive mistake: switching styles mid-trade"
+        },
+        {
+          "type": "p",
+          "text": "Trouble often starts when a trade opens as one style and gets managed as the other. You buy a breakout, it falls back, and you add because it's \"cheap now.\" That's a trend trade managed as mean reversion, and its stop has just disappeared."
+        },
+        {
+          "type": "p",
+          "text": "The reverse happens too. You fade a stretch, price returns to the average, and you hold for a bigger move because it feels strong. Sometimes it pays. Over many trades, you're giving back the small, frequent wins the strategy depends on."
+        },
+        {
+          "type": "p",
+          "text": "The fix is to write one word before you enter: trend or reversion. It tells you what would prove you wrong and where you're supposed to get out."
+        },
+        {
+          "type": "h2",
+          "text": "Read the market before you pick the tool"
+        },
+        {
+          "type": "p",
+          "text": "You don't need a perfect regime filter. On your higher timeframe, ask whether price is making clear higher highs and higher lows (or the reverse), or crossing the same average again and again. The first favours trend setups. The second favours fades at the edges. If you can't tell, trade smaller or wait."
+        },
+        {
+          "type": "p",
+          "text": "Be wary of flipping every time conditions wobble. If you change style after each losing week, you'll often leave a method just before its market returns."
+        },
+        {
+          "type": "activity",
+          "kind": "checklist",
+          "title": "Do you know which style you trade?",
+          "prompt": "Tick what's true for your last 30 trades.",
+          "items": [
+            "I can label every trade as trend or reversion",
+            "My stop was set before entry and never widened",
+            "My targets matched the style I entered with",
+            "I know my win rate and average R for each style",
+            "I know my average cost per trade in R"
+          ],
+          "bands": [
+            {
+              "min": 0,
+              "text": "Your results are probably a mix of two strategies. Label the last 30 trades first and see what separates."
+            },
+            {
+              "min": 3,
+              "text": "Good base. Splitting your stats by style is the next step."
+            },
+            {
+              "min": 5,
+              "text": "You know what you trade. Now compare how each style does in different conditions."
+            }
+          ]
+        },
+        {
+          "type": "usecase",
+          "text": "In JournalX, tag each trade as trend or reversion, then filter by tag to compare win rate, average R and total result. Add a second tag for market condition, trending or ranging. After 30 or more trades per style, you'll have a first read on where your money comes from."
+        },
+        {
+          "type": "why",
+          "text": "A blended win rate hides everything that matters here. JournalX keeps setups, R-multiples and emotions together, so you can see whether a style is losing money or whether you only abandon it at the worst time."
+        },
+        {
+          "type": "h2",
+          "text": "So which one should you trade?"
+        },
+        {
+          "type": "p",
+          "text": "Start with the one whose losses you can take without changing your rules. If long losing streaks shake you, begin with reversion and a strict stop. If one big loss would shake you more, begin with trend and small size. Trade it for a meaningful sample, label everything, and add the second style only once the first has numbers you trust."
+        }
+      ],
+      "faqs": [
+        {
+          "q": "Is trend following better than mean reversion?",
+          "a": "Neither is better in every market. Trend following tends to do well in sustained directional moves, and mean reversion tends to do well in ranges. Your costs, timeframe and temperament decide which suits you."
+        },
+        {
+          "q": "Which has a higher win rate, trend following or mean reversion?",
+          "a": "Mean reversion usually wins more often, with smaller winners. Trend following usually wins less often, with larger ones. Win rate alone doesn't tell you which is more profitable."
+        },
+        {
+          "q": "Can I trade both strategies?",
+          "a": "Yes, as long as you keep them separate. Label each trade before entry, use the exit rules that belong to that style, and track the statistics for each one on its own."
+        },
+        {
+          "q": "Is mean reversion risky?",
+          "a": "It can be, because a stretched market can keep stretching. Without a hard stop, one trade can erase many small wins. Avoid averaging down unless it's a tested part of the plan with a fixed maximum loss."
+        }
+      ]
     }
   ]
 }
