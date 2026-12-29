@@ -5,3 +5,4 @@ import { MARKET_PAGES } from "@/data/marketPages";
 export default function PropFirmTradingJournal() {
   return <MarketLanding cfg={MARKET_PAGES["prop-firm-trading-journal"]} />;
 }
+PropFirmTradingJournal.site = true;

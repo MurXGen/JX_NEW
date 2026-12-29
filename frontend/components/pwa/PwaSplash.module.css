@@ -1,0 +1,6 @@
+.splash.splash { position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center; padding-bottom: env(safe-area-inset-bottom); background: var(--bg); animation: out 0.5s 1.6s ease-in-out both; }
+.word { font-family: var(--font-display), var(--font-sans), sans-serif; font-size: clamp(34px, 9vw, 52px); font-weight: 700; line-height: 1; letter-spacing: -0.03em; color: var(--ink); animation: in 0.4s ease-out both; }
+.word em { margin-left: 3px; padding: 0 0.18em; border-radius: 0.2em; background: var(--gold); color: var(--on-gold); font-style: normal; }
+@keyframes in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes out { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .word { animation: none; } }

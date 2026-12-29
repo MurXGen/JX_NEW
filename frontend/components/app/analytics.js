@@ -5,6 +5,7 @@ import { ruleBreakdown, ruleStatusOf } from "@/utils/tradeRules";
 
 const DAY = 864e5;
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const LONG_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export const tradeTime = (t) => new Date(t.closeTime || t.openTime || 0).getTime();
 const pnlOf = (t) => Number(t.pnl) || 0;
@@ -148,7 +149,8 @@ export function streaks(trades) {
 /* ------------------------------------------------------------------
    Profit insights: concrete "do more of this / cut this" findings,
    ranked by money impact. Each: { id, kind: keep|cut|fix|info, title,
-   detail, impact (money, signed), metric }.
+   detail, impact (money, used for ranking), amount (money to show when it
+   differs from impact), of: (trade) => is it one of the trades behind this }.
    ------------------------------------------------------------------ */
 export function insights(trades, fmt) {
   const out = [];
@@ -166,6 +168,7 @@ export function insights(trades, fmt) {
         title: `${best.key} is your money maker`,
         detail: `${fmt(best.net, true)} across ${best.count} trades at a ${Math.round(best.winRate)}% win rate. Size up here before anywhere else.`,
         impact: best.net,
+        of: (t) => (t.symbol || "").toUpperCase() === best.key,
       });
     }
     if (worst.net < 0) {
@@ -174,6 +177,7 @@ export function insights(trades, fmt) {
         title: `${worst.key} is costing you`,
         detail: `${fmt(worst.net, true)} over ${worst.count} trades. Skipping it would have lifted your net to ${fmt(s.net - worst.net, true)}.`,
         impact: -worst.net,
+        of: (t) => (t.symbol || "").toUpperCase() === worst.key,
       });
     }
   }
@@ -185,16 +189,19 @@ export function insights(trades, fmt) {
   if (worstDay && worstDay.net < 0) {
     out.push({
       id: "day-worst", kind: "cut",
-      title: `${worstDay.label}s are your weakest day`,
-      detail: `${fmt(worstDay.net, true)} from ${worstDay.count} trades. Trade smaller on ${worstDay.label}s, or sit them out.`,
+      title: `${LONG_DAYS[worstDay.key]} is your weakest day`,
+      detail: `${fmt(worstDay.net, true)} from ${worstDay.count} trades. Trade smaller on ${LONG_DAYS[worstDay.key]}s, or sit them out.`,
       impact: -worstDay.net,
+      of: (t) => new Date(tradeTime(t)).getDay() === worstDay.key,
     });
   } else if (bestDay && bestDay.net > 0 && days.length >= 3) {
     out.push({
       id: "day-best", kind: "keep",
-      title: `${bestDay.label}s pay you best`,
+      title: `${LONG_DAYS[bestDay.key]} pays you best`,
       detail: `${fmt(bestDay.net, true)} from ${bestDay.count} trades, ${Math.round(bestDay.winRate)}% win rate.`,
       impact: bestDay.net * 0.5,
+      amount: bestDay.net,
+      of: (t) => new Date(tradeTime(t)).getDay() === bestDay.key,
     });
   }
 
@@ -208,6 +215,7 @@ export function insights(trades, fmt) {
         title: `Your ${b.key.toLowerCase()}s lose money`,
         detail: `${a.key}s made ${fmt(a.net, true)}, ${b.key.toLowerCase()}s lost ${fmt(b.net, true)}. Focus on the side that works for you.`,
         impact: -b.net,
+        of: (t) => ((t.direction || "").toLowerCase() === "short") === (b.key === "Short"),
       });
     }
   }
@@ -220,6 +228,7 @@ export function insights(trades, fmt) {
       title: "Your losses run bigger than your wins",
       detail: `Average loss ${fmt(-s.avgLoss, true)} vs average win ${fmt(s.avgWin, true)}. Cutting losers at your average win size would have saved about ${fmt(gap)}.`,
       impact: gap,
+      of: (t) => pnlOf(t) < -s.avgWin,
     });
   } else if (s.payoff >= 1.5 && s.winRate < 50) {
     out.push({
@@ -245,6 +254,7 @@ export function insights(trades, fmt) {
           title: "Following your plan pays",
           detail: `On-plan trades average ${fmt(ay, true)}, off-plan ${fmt(an, true)}. Every off-plan trade costs you about ${fmt(ay - an)}.`,
           impact: (ay - an) * no.length,
+          of: (t) => ["no", "partial"].includes(ruleStatusOf(t)),
         });
       }
     }
@@ -260,6 +270,7 @@ export function insights(trades, fmt) {
         title: `Breaking “${worst.text}” costs you`,
         detail: `You skipped it on ${worst.broken} of ${worst.total} trades. Those averaged ${fmt(worst.avgBroken, true)} vs ${fmt(worst.avgKept, true)} when you kept it.`,
         impact: worst.gap * worst.broken,
+        of: (t) => Array.isArray(t.ruleChecks) && t.ruleChecks.some((c) => (c.ruleId || c.text) === worst.key && !c.checked),
       });
     }
   }
@@ -272,6 +283,8 @@ export function insights(trades, fmt) {
       title: `“${strat[0].key}” is your best setup`,
       detail: `${fmt(strat[0].net, true)} over ${strat[0].count} trades, ${Math.round(strat[0].winRate)}% win rate.`,
       impact: strat[0].net * 0.5,
+      amount: strat[0].net,
+      of: (t) => t.strategy === strat[0].key,
     });
   }
 

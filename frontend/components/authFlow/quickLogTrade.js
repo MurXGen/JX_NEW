@@ -9,10 +9,11 @@ import { canAddTrade, getPlanRules } from "@/utils/planRestrictions";
 import { getFromIndexedDB, saveToIndexedDB } from "@/utils/indexedDB";
 import { logTradeToSheet, tradeToSheetPayload } from "@/utils/tradeSheetLog";
 import { scheduleAutoBackup } from "@/utils/driveBackup";
+import { pushRecentSymbol } from "@/utils/recentSymbols";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL;
 
-export async function quickLogTrade({ accountId, symbol, direction = "long", pnl }) {
+export async function quickLogTrade({ accountId, symbol, direction = "long", pnl, day }) {
   if (!accountId) throw new Error("Select a journal to log into first");
 
   // plan limit, same check the modal runs before saving
@@ -31,7 +32,8 @@ export async function quickLogTrade({ accountId, symbol, direction = "long", pnl
   Cookies.set("accountId", accountId, { expires: 365 });
   try { localStorage.setItem("jx-account-id", accountId); } catch {}
 
-  const now = new Date().toISOString();
+  // `day` (YYYY-MM-DD) is for a trade that closed earlier; noon keeps it on that day
+  const now = (day ? new Date(`${day}T12:00:00`) : new Date()).toISOString();
   const value = Number(pnl) || 0;
   const fd = new FormData();
   fd.append("accountId", accountId);
@@ -63,7 +65,7 @@ export async function quickLogTrade({ accountId, symbol, direction = "long", pnl
   fd.append("duration", 0);
   fd.append("reason", "[]");
   fd.append("learnings", "");
-  fd.append("rulesFollowed", false);
+  fd.append("rulesFollowed", ""); // not answered: `false` would count as a broken rule
   fd.append("strategy", "");
   fd.append("marketCondition", "");
   fd.append("timeframe", "");
@@ -85,6 +87,7 @@ export async function quickLogTrade({ accountId, symbol, direction = "long", pnl
   const trade = res.data?.trade;
 
   if (trade) {
+    pushRecentSymbol(trade.symbol);
     try { logTradeToSheet(tradeToSheetPayload(trade, "manual")); } catch {}
     try {
       const userData = (await getFromIndexedDB("user-data")) || {};

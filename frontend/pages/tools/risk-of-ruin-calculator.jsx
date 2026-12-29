@@ -1,7 +1,5 @@
-"use client";
-
 import { useMemo, useState } from "react";
-import ToolPage, { toolCard, toolInput, toolLabel, TC, WorkedExample, Glossary } from "@/components/tools/ToolPage";
+import ToolPage, { Calc, Big, Say, Facts, Warn, Field, WorkedExample, Glossary } from "@/components/tools/ToolPage";
 
 const RELATED = [
   { href: "/tools/position-size-calculator", label: "Position Size Calculator" },
@@ -63,7 +61,6 @@ export default function RiskOfRuinCalculator() {
   const ror = useMemo(() => simulateRoR(inputs), [inputs.winRate, inputs.payoff, inputs.riskPct, inputs.ruinDrawdown, inputs.trades]);
   const p = inputs.winRate / 100;
   const expectancyR = p * inputs.payoff - (1 - p);
-  const rorColor = ror < 5 ? TC.green : ror < 25 ? TC.yellow : TC.red;
   const verdict = ror < 5 ? "Low risk, survivable" : ror < 25 ? "Caution, consider smaller size" : "Dangerous, reduce risk per trade";
   const fmt = (n) => n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
@@ -93,46 +90,27 @@ export default function RiskOfRuinCalculator() {
       ]}
       related={RELATED}
     >
-      <div style={{ ...toolCard }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 14 }}>
-          <div>
-            <label style={toolLabel} htmlFor="rr-win">Win rate (%)</label>
-            <input id="rr-win" style={toolInput} inputMode="decimal" value={winRate} onChange={(e) => setWinRate(e.target.value)} />
-          </div>
-          <div>
-            <label style={toolLabel} htmlFor="rr-payoff">Reward : risk (R)</label>
-            <input id="rr-payoff" style={toolInput} inputMode="decimal" value={payoff} onChange={(e) => setPayoff(e.target.value)} />
-          </div>
-          <div>
-            <label style={toolLabel} htmlFor="rr-risk">Risk per trade (%)</label>
-            <input id="rr-risk" style={toolInput} inputMode="decimal" value={riskPct} onChange={(e) => setRiskPct(e.target.value)} />
-          </div>
-          <div>
-            <label style={toolLabel} htmlFor="rr-dd">Ruin = drawdown of (%)</label>
-            <input id="rr-dd" style={toolInput} inputMode="decimal" value={ruinDrawdown} onChange={(e) => setRuinDrawdown(e.target.value)} />
-          </div>
-          <div>
-            <label style={toolLabel} htmlFor="rr-trades">Over how many trades</label>
-            <input id="rr-trades" style={toolInput} inputMode="decimal" value={trades} onChange={(e) => setTrades(e.target.value)} />
-          </div>
-        </div>
+      <Calc
+        tone={ror < 5 ? "win" : ror < 25 ? "gold" : "loss"}
+        inputs={<>
+          <Field id="rr-win" label="Win rate" value={winRate} onChange={setWinRate} unit="%" end />
+          <Field id="rr-payoff" label="Reward : risk" value={payoff} onChange={setPayoff} unit="R" end />
+          <Field id="rr-risk" label="Risk per trade" value={riskPct} onChange={setRiskPct} unit="%" end />
+          <Field id="rr-dd" label="Ruin = drawdown of" value={ruinDrawdown} onChange={setRuinDrawdown} unit="%" end />
+          <Field id="rr-trades" label="Over how many trades" value={trades} onChange={setTrades} />
+        </>}
+      >
+        <Big label="Estimated risk of ruin" value={`${ror.toFixed(1)}%`} />
+        <Say><b>{verdict}</b></Say>
+        <Facts rows={[
+          ["Expectancy", `${expectancyR >= 0 ? "+" : ""}${expectancyR.toFixed(2)}R`, { tone: expectancyR >= 0 ? "up" : "down", sub: "per trade" }],
+          ["Trades in each run", inputs.trades],
+          ["Simulated runs", "5,000"],
+        ]} />
+        {expectancyR < 0 && <Warn>Your edge is negative, so no position size makes this safe long-term. Fix the strategy first.</Warn>}
+      </Calc>
 
-        <div style={{ ...toolCard, marginTop: 18, textAlign: "center", background: "rgba(13,17,23,0.6)" }}>
-          <div style={{ font: "400 12px Poppins", color: TC.dim, marginBottom: 6 }}>Estimated risk of ruin</div>
-          <div style={{ font: "800 44px Poppins", color: rorColor, letterSpacing: "-1.5px" }}>{ror.toFixed(1)}%</div>
-          <div style={{ font: "600 14px Poppins", color: rorColor, marginTop: 4 }}>{verdict}</div>
-          <div style={{ font: "400 12px Poppins", color: TC.dim, marginTop: 8 }}>
-            Per-trade expectancy: {expectancyR >= 0 ? "+" : ""}{expectancyR.toFixed(2)}R · {inputs.trades} trades · Monte Carlo (5,000 runs)
-          </div>
-          {expectancyR < 0 && (
-            <div style={{ font: "400 12px Poppins", color: TC.red, marginTop: 8 }}>
-              Your edge is negative, no position size makes this safe long-term. Fix the strategy first.
-            </div>
-          )}
-        </div>
-
-        <WorkedExample lines={worked} />
-      </div>
+      <WorkedExample lines={worked} />
 
       <Glossary
         items={[
@@ -146,3 +124,4 @@ export default function RiskOfRuinCalculator() {
     </ToolPage>
   );
 }
+RiskOfRuinCalculator.site = true;

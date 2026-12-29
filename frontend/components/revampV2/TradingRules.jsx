@@ -9,7 +9,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
-import { ArrowDown, ArrowUp, Check, ListChecks, Loader2, Plus, Settings2, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Trash2 } from "lucide-react";
+import c from "@/components/app/Settings.module.css";
 import { getFromIndexedDB, saveToIndexedDB } from "@/utils/indexedDB";
 import { MAX_RULES, MAX_RULE_TEXT, RULE_SUGGESTIONS, STATUS_META, newRuleId, statusFromChecks } from "@/utils/tradeRules";
 import r from "./TradingRules.module.css";
@@ -86,102 +87,54 @@ export default function TradingRules({ onToast }) {
     }
   };
 
+  if (saved === null) return <p>Loading your rules</p>;
   return (
-    <div className="jx-card jx-sub">
-      <div className="jx-card__title jx-sub__dup">Trading rules</div>
-      <div className="jx-sub__hero">
-        <span className="jx-sub__heroIco" aria-hidden="true"><ListChecks size={20} /></span>
-        <div>
-          <h3>Your trading rules</h3>
-          <p>Tick these on every trade you log. JournalX tracks how often you stick to them and what breaking them costs you.</p>
+    <div className={c.sec}>
+      <div className={r.legend}>
+        <span data-tone="win"><b>Followed</b> all ticked</span>
+        <span data-tone="gold"><b>Partly</b> some ticked</span>
+        <span data-tone="loss"><b>Broken</b> none ticked</span>
+      </div>
+
+      {list.length > 0 && (
+        <ol className={r.list}>
+          {list.map((x, i) => (
+            <li key={x.id}>
+              <span aria-hidden="true">{i + 1}</span>
+              <textarea rows={1} value={x.text} maxLength={MAX_RULE_TEXT} onChange={(e) => edit(x.id, e.target.value)} aria-label={`Rule ${i + 1}`} placeholder="Write the rule" />
+              <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move rule ${i + 1} up`}><ArrowUp size={18} /></button>
+              <button type="button" onClick={() => move(i, 1)} disabled={i === list.length - 1} aria-label={`Move rule ${i + 1} down`}><ArrowDown size={18} /></button>
+              <button type="button" data-del="" onClick={() => remove(x.id)} aria-label={`Delete rule ${i + 1}`}><Trash2 size={18} /></button>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {full ? <p>That is the most you can have: {MAX_RULES} rules.</p> : (
+        <form className={c.inline} onSubmit={(e) => { e.preventDefault(); add(draft); setDraft(""); addRef.current?.focus(); }}>
+          <div className={c.group}>
+            <label htmlFor="jx-new-rule">{list.length ? "Add another" : "Write your first rule"}</label>
+            <input id="jx-new-rule" ref={addRef} className={r.input} value={draft} onChange={(e) => { setDraft(e.target.value); setError(""); }} maxLength={MAX_RULE_TEXT} placeholder="Only trade A+ setups" />
+          </div>
+          <button type="submit" className="st-btn st-btn--sm" disabled={!draft.trim()}>Add</button>
+        </form>
+      )}
+
+      {unused.length > 0 && !full && (
+        <div className={c.group}>
+          <span>Or pick one</span>
+          <div className={c.chips}>{unused.map((x) => <button key={x} type="button" data-tone="plan" onClick={() => add(x)}>{x}</button>)}</div>
         </div>
-      </div>
+      )}
 
-      {/* how a trade is scored */}
-      <div className={r.legend} aria-label="How each trade is scored">
-        <span><i data-tone="pos" aria-hidden="true" /> All ticked: <b>Followed</b></span>
-        <span><i data-tone="mid" aria-hidden="true" /> Some ticked: <b>Partial</b></span>
-        <span><i data-tone="neg" aria-hidden="true" /> None ticked: <b>Broken</b></span>
-      </div>
-
-      {saved === null ? (
-        <div className={r.loading}><Loader2 size={16} className={r.spin} aria-hidden="true" /> Loading your rules…</div>
-      ) : (
-        <>
-          <div className={r.listHead}>
-            <span>Your rules</span>
-            <span className={r.count} aria-live="polite">{list.length} / {MAX_RULES}</span>
-          </div>
-
-          {list.length === 0 ? (
-            <div className={r.empty}>
-              <span className={r.emptyIco} aria-hidden="true"><ListChecks size={20} /></span>
-              <b>No rules yet</b>
-              <span>Write the rules you trade by, or start from a suggestion below.</span>
-            </div>
-          ) : (
-            <ol className={r.list}>
-              {list.map((x, i) => (
-                <li key={x.id} className={r.item}>
-                  <span className={r.num} aria-hidden="true">{i + 1}</span>
-                  <input
-                    className={r.text}
-                    value={x.text}
-                    maxLength={MAX_RULE_TEXT}
-                    onChange={(e) => edit(x.id, e.target.value)}
-                    aria-label={`Rule ${i + 1}`}
-                    placeholder="Describe the rule"
-                  />
-                  <div className={r.tools}>
-                    <button type="button" className={r.tool} onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move rule ${i + 1} up`}><ArrowUp size={15} /></button>
-                    <button type="button" className={r.tool} onClick={() => move(i, 1)} disabled={i === list.length - 1} aria-label={`Move rule ${i + 1} down`}><ArrowDown size={15} /></button>
-                    <button type="button" className={`${r.tool} ${r.del}`} onClick={() => remove(x.id)} aria-label={`Delete rule ${i + 1}`}><Trash2 size={15} /></button>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-
-          <form
-            className={r.add}
-            onSubmit={(e) => { e.preventDefault(); add(draft); setDraft(""); addRef.current?.focus(); }}
-          >
-            <input
-              ref={addRef}
-              className={r.addInput}
-              value={draft}
-              onChange={(e) => { setDraft(e.target.value); setError(""); }}
-              maxLength={MAX_RULE_TEXT}
-              placeholder={full ? `You've reached ${MAX_RULES} rules` : "Add a rule, e.g. Only trade A+ setups"}
-              aria-label="New rule"
-              disabled={full}
-            />
-            <button type="submit" className={r.addBtn} disabled={full || !draft.trim()}><Plus size={16} aria-hidden="true" /> Add</button>
-          </form>
-
-          {unused.length > 0 && !full && (
-            <div className={r.suggest}>
-              <span>Suggestions</span>
-              <div>
-                {unused.map((s) => (
-                  <button key={s} type="button" className={r.chip} onClick={() => add(s)}><Plus size={13} aria-hidden="true" /> {s}</button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {error && <p className={r.err} role="alert">{error}</p>}
-
-          <div className={r.foot}>
-            <span className={r.hint}>{dirty ? "You have unsaved changes" : "Changes apply to new trades. Past trades keep the rules they were logged with."}</span>
-            <div className={r.footBtns}>
-              {dirty && <button type="button" className={r.ghost} onClick={() => { setList((saved || []).map((x) => ({ ...x }))); setError(""); }} disabled={saving}>Discard</button>}
-              <button type="button" className={r.save} onClick={save} disabled={!dirty || saving}>
-                {saving ? <><Loader2 size={15} className={r.spin} aria-hidden="true" /> Saving…</> : "Save rules"}
-              </button>
-            </div>
-          </div>
-        </>
+      {error && <p className={c.bad} role="alert">{error}</p>}
+      <p className={c.hint}>Changes count for new trades. Past trades keep the rules they were logged with.</p>
+      {dirty && (
+        <div className={r.foot}>
+          <span>Not saved yet</span>
+          <button type="button" className={`st-link ${c.plain}`} onClick={() => { setList((saved || []).map((x) => ({ ...x }))); setError(""); }} disabled={saving}>Undo</button>
+          <button type="button" className="st-btn st-btn--sm st-btn--gold" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save rules"}</button>
+        </div>
       )}
     </div>
   );
@@ -201,6 +154,7 @@ export function RulesChecklist({ rules = [], value, onChange, onManage, defaultC
   const n = rows.filter((x) => x.checked).length;
   const status = touched ? statusFromChecks(rows) : "";
   const meta = STATUS_META[status];
+  const look = { pos: "win", mid: "gold", neg: "loss" }[meta.tone] || "none";
 
   const toggle = (i) => onChange(rows.map((x, j) => (j === i ? { ...x, checked: !x.checked } : x)));
   const all = () => onChange(rows.map((x) => ({ ...x, checked: n !== rows.length })));
@@ -210,21 +164,19 @@ export function RulesChecklist({ rules = [], value, onChange, onManage, defaultC
       <div className={r.checkHead}>
         <span className={r.checkTitle}>
           <b id="jx-rules-q">Did you follow your rules?</b>
-          <small>Tick each rule you stuck to on this trade</small>
+          <small>Tick each one you kept on this trade.</small>
         </span>
-        <span className={r.pill} data-tone={meta.tone} aria-live="polite">
-          {touched ? <>{meta.label} · {n}/{rows.length}</> : `0/${rows.length}`}
+        <span className={c.pill} data-tone={look} aria-live="polite">
+          {touched ? `${meta.label}, ${n} of ${rows.length}` : `0 of ${rows.length}`}
         </span>
       </div>
-
-      <div className={r.bar} aria-hidden="true"><i data-tone={meta.tone} style={{ width: `${rows.length ? (n / rows.length) * 100 : 0}%` }} /></div>
 
       <ul className={r.rows}>
         {rows.map((x, i) => (
           <li key={x.ruleId || x.text}>
             <label className={r.row} data-on={x.checked || undefined}>
               <input type="checkbox" className={r.cbx} checked={!!x.checked} onChange={() => toggle(i)} />
-              <span className={r.box} aria-hidden="true"><Check size={13} strokeWidth={3} /></span>
+              <span className={r.box} aria-hidden="true"><Check size={16} strokeWidth={3} /></span>
               <span className={r.rowText}>{x.text}</span>
             </label>
           </li>
@@ -232,9 +184,10 @@ export function RulesChecklist({ rules = [], value, onChange, onManage, defaultC
       </ul>
 
       <div className={r.checkFoot}>
-        <button type="button" className={r.link} onClick={all}>{n === rows.length && touched ? "Clear all" : "Tick all"}</button>
-        {!touched && <span className={r.unanswered}>Unticked rules count as not followed.</span>}
-        {onManage && <button type="button" className={r.link} onClick={onManage}><Settings2 size={13} aria-hidden="true" /> Edit rules</button>}
+        <button type="button" className="st-link" onClick={all}>{n === rows.length && touched ? "Clear all" : "Tick all"}</button>
+        {!touched && <button type="button" className="st-link" onClick={() => onChange(rows.map((x) => ({ ...x, checked: false })))}>None of them</button>}
+        {!touched && <span className={r.unanswered}>Skip this and the trade stays out of your rules score.</span>}
+        {onManage && <button type="button" className="st-link" onClick={onManage}>Edit rules</button>}
       </div>
     </div>
   );

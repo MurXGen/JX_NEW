@@ -1,0 +1,181 @@
+/* JournalX white design system: tokens + primitives.
+   Everything is scoped to .st so it never touches screens that have not been
+   moved over yet (see docs/UI_REVAMP_PHASES.md). */
+
+.st {
+  --ink: #17191d;
+  --text: #484d56;
+  --mute: #646a74;
+  --line: #e4e5e7;
+  --line-2: #c8cacd;
+  --soft: #f7f7f5;
+  --bg: #fff;
+  --card: #fff;
+  --on-gold: #17191d;
+
+  --gold: #fcd535;
+  --gold-deep: #f3c614;
+  --gold-soft: #fdeba8;
+
+  --up: #0c7a4c;
+  --up-mark: #1fa56b;
+  --up-soft: #c4ebd4;
+  --down: #c0283a;
+  --down-mark: #e4485a;
+  --down-soft: #ffd6d0;
+  --plan-soft: #cddffb;
+  --violet-soft: #e2d7fb;
+  --peach-soft: #ffdfc0;
+
+  --r: 12px;
+  --r-lg: 26px;
+  --shadow: 0 1px 2px rgba(23, 25, 29, 0.06), 0 22px 44px -24px rgba(23, 25, 29, 0.28);
+
+  background: var(--bg);
+  color: var(--text);
+  color-scheme: light;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 18px;
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+body { background: #fff; }
+
+/* windows that sit over a page which may still be on the old design */
+.st-over.st-over { min-height: 0; background: none; }
+
+/* Dark: warm charcoal, same layout and gold. White is the default; this only
+   applies once the visitor has chosen dark (attribute set in _document). */
+[data-site-theme="dark"] .st {
+  --ink: #faf9f5;
+  --text: #c9c6bc;
+  --mute: #a8a499;
+  --line: #3e3d39;
+  --line-2: #5a5852;
+  --soft: #1f1e1d;
+  --bg: #262624;
+  --card: #30302e;
+
+  --gold-deep: #ffe066;
+  --gold-soft: #4b4123;
+  --up: #74d3a2;
+  --up-mark: #3fae7b;
+  --up-soft: #274535;
+  --down: #ff9c94;
+  --down-mark: #e5675f;
+  --down-soft: #55322e;
+  --plan-soft: #2f4059;
+  --violet-soft: #443b5e;
+  --peach-soft: #573f2b;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 22px 44px -24px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+[data-site-theme="dark"] body { background: #262624; }
+
+.st *, .st *::before, .st *::after { box-sizing: border-box; }
+:where(.st) :is(div, main) h1, :where(.st) :is(div, main) h2, :where(.st) :is(div, main) h3, :where(.st) :is(div, main) h4 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display), system-ui, sans-serif;
+  text-wrap: balance;
+}
+:where(.st) :is(div, main) h1 { font-size: clamp(32px, min(9.6vw, 26px + 3.6vw), 78px); line-height: 1; letter-spacing: -0.04em; font-weight: 700; }
+:where(.st) :is(div, main) h2 { font-size: clamp(30px, 3.5vw, 46px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 650; }
+:where(.st) :is(div, main) h3 { font-size: clamp(21px, 2vw, 26px); line-height: 1.22; letter-spacing: -0.015em; font-weight: 650; }
+/* element strength on purpose: beats the legacy `section h2 {}` rules by order,
+   while any class can still override it */
+:where(.st) :is(div, main) p { margin: 0; font-size: inherit; line-height: inherit; color: inherit; text-wrap: pretty; }
+:where(.st) ul, :where(.st) ol, :where(.st) dl, :where(.st) dd { margin: 0; padding: 0; list-style: none; }
+:where(.st) :is(div, main) a { color: inherit; }
+:where(.st) b, :where(.st) strong { color: var(--ink); font-weight: 600; }
+.st :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+/* text boxes: one ring only, never an outline plus a border */
+.st :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):focus-visible { outline: 2px solid var(--ink); outline-offset: -1px; }
+
+/* the legacy sheet restyles bare buttons and squares them on hover */
+.st button { font-family: inherit; color: inherit; cursor: pointer; border-radius: var(--br, var(--r)); }
+.st button:hover { border-radius: var(--br, var(--r)); }
+
+.st-wrap { width: 100%; max-width: 1248px; margin: 0 auto; padding: 0 24px; }
+.st-sec { padding: clamp(64px, 8vw, 112px) 0; scroll-margin-top: 72px; }
+.st-soft { background: var(--soft); }
+.st-lead { font-size: clamp(17px, 1.5vw, 20px); line-height: 1.6; }
+
+/* section heading; add st-axis for the left-aligned "price axis" version */
+.st-head { max-width: 760px; margin: 0 auto clamp(32px, 4vw, 52px); text-align: center; }
+.st-head p { margin-top: 14px; }
+.st-axis { margin-left: 0; padding-left: 26px; border-left: 3px solid var(--gold); text-align: left; }
+
+/* highlighter: ink on a light marker in both themes */
+.st-hl { color: var(--on-gold); position: relative; display: inline-block; padding: 0 0.12em; isolation: isolate; }
+.st-hl::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0.04em 0 -0.02em;
+  background: var(--hl, var(--gold));
+  clip-path: polygon(0.8% 5%, 100% 0, 98.8% 96%, 0 100%);
+  transform-origin: 0 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    :root:not([data-site-theme="dark"]) :where(.st) h2 .st-hl::before {
+      animation: st-mark linear both;
+      animation-timeline: view();
+      animation-range: entry 60% cover 32%;
+    }
+  }
+}
+@keyframes st-mark { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* buttons */
+.st .st-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 54px;
+  padding: 8px 26px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.st .st-btn:hover { border-color: var(--ink); }
+.st .st-btn--gold { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+.st .st-btn--gold:hover { background: var(--gold-deep); border-color: var(--gold-deep); }
+.st .st-btn:disabled { opacity: 0.5; cursor: default; }
+.st .st-btn--sm { min-height: 46px; padding: 6px 18px; font-size: 17px; }
+.st-actions { display: flex; flex-wrap: wrap; gap: 14px; }
+.st-link { font-weight: 600; color: var(--ink) !important; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.st-link:hover { text-decoration-color: var(--gold-deep); }
+
+/* tones: green worked, rose leaked, blue plan, gold journal */
+.st [data-tone="win"] { --tone: var(--up-soft); }
+.st [data-tone="loss"] { --tone: var(--down-soft); }
+.st [data-tone="plan"] { --tone: var(--plan-soft); }
+.st [data-tone="gold"] { --tone: var(--gold-soft); }
+.st [data-tone="violet"] { --tone: var(--violet-soft); }
+.st [data-tone="peach"] { --tone: var(--peach-soft); }
+.st [data-tone="none"] { --tone: var(--soft); }
+
+/* money */
+.st .up { color: var(--up); }
+.st .down { color: var(--down); }
+.st-num { font-variant-numeric: tabular-nums; }
+
+.st-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 640px) {
+  .st { font-size: 17px; }
+  .st-wrap { padding: 0 16px; }
+  .st-axis { padding-left: 18px; }
+}

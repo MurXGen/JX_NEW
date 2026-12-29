@@ -1,285 +1,31 @@
 "use client";
 
-/* Overview: the dashboard home. Answers, in order:
-   how am I doing (KPIs) → how has my account moved (equity) → what should I
-   do more / less of to make more (profit insights) → where it comes from
-   (symbol, weekday, side, session) → day by day (calendar) → latest trades.
-   Shows a seeded sample journal until the user has real trades. */
+/* Overview: the dashboard home. The headline says how the period went; the
+   first tab says what to change and lets you add a trade; the other tabs go
+   deeper. Shows a seeded sample journal until the user has real trades. */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
-import {
-  ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, CircleCheck, CircleSlash, FlaskConical,
-  Plus, Upload, Wrench, TrendingDown, TrendingUp,
-} from "lucide-react";
+import dynamic from "next/dynamic";
+import { ChevronLeft, ChevronRight, ChevronsUpDown } from "lucide-react";
 import { convertTrade } from "@/utils/fx";
-import OverviewPanel from "@/components/revampV2/OverviewPanel";
 import { ruleBreakdown, ruleStatusOf } from "@/utils/tradeRules";
 import {
   RANGES, sliceRange, summary, equity, bySymbol, bySide, byWeekday, bySession, daily, insights, tradeTime,
 } from "./analytics";
 import { buildSampleTrades } from "./sampleTrades";
+import { dayMonth, tone, toneId, useMoney } from "./overviewParts";
+import { Balance, Facts, Insights, Recent, Results, Today } from "./OverviewSummary";
+import { Candles } from "@/components/ui/FullPageLoader";
+import u from "./OverviewSummary.module.css";
 import o from "./Overview.module.css";
 
-const tone = (n) => (n > 0 ? o.up : n < 0 ? o.down : "");
-const toneId = (n) => (n > 0 ? "up" : n < 0 ? "down" : "flat");
-
-function useMoney(sym) {
-  return useMemo(() => {
-    const full = (v, signed = false) => {
-      const n = Number(v) || 0;
-      const abs = Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      const sign = n < 0 ? "−" : signed && n > 0 ? "+" : "";
-      return `${sign}${sym}${abs}`;
-    };
-    const short = (v, signed = false) => {
-      const n = Number(v) || 0;
-      const a = Math.abs(n);
-      const body = a >= 1e6 ? `${(a / 1e6).toFixed(2)}M` : a >= 1e4 ? `${(a / 1e3).toFixed(1)}k` : a.toLocaleString(undefined, { maximumFractionDigits: 0 });
-      const sign = n < 0 ? "−" : signed && n > 0 ? "+" : "";
-      return `${sign}${sym}${body}`;
-    };
-    return { full, short };
-  }, [sym]);
-}
-
-const ago = (ts) => {
-  const s = Math.max(0, (Date.now() - ts) / 1000);
-  if (s < 3600) return `${Math.max(1, Math.round(s / 60))}m ago`;
-  if (s < 86400) return `${Math.round(s / 3600)}h ago`;
-  if (s < 86400 * 30) return `${Math.round(s / 86400)}d ago`;
-  return new Date(ts).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-};
-
-/* ---------------- KPI strip ---------------- */
-function Delta({ now, prev, invert = false, fmt }) {
-  if (prev == null || !Number.isFinite(prev) || !Number.isFinite(now)) return null;
-  const d = now - prev;
-  if (Math.abs(d) < 1e-9) return <span>No change</span>;
-  const good = invert ? d < 0 : d > 0;
-  return (
-    <span className={`${o.delta} ${good ? o.up : o.down}`}>
-      {d > 0 ? <ArrowUpRight size={13} aria-hidden="true" /> : <ArrowDownRight size={13} aria-hidden="true" />}
-      {fmt(Math.abs(d))}
-    </span>
-  );
-}
-
-function Kpis({ s, prev, money, hasPrev, range }) {
-  const period = range === "ALL" ? "all time" : `last ${String(range).replace("D", "")} days`;
-  const pf = Number.isFinite(s.profitFactor) ? s.profitFactor.toFixed(2) : "∞";
-  return (
-    <section className={o.kpis} aria-label="Key numbers">
-      <div className={o.kpi}>
-        <div className={o.kpiLabel}>Net P&amp;L <span className={o.kpiPeriod}>· {period}</span></div>
-        <div className={`${o.kpiValue} ${tone(s.net)}`}>{money.full(s.net, true)}</div>
-        <div className={o.kpiFoot}>
-          {hasPrev ? <><Delta now={s.net} prev={prev.net} fmt={(x) => money.short(x)} /> vs previous period</> : `${s.count} trades`}
-        </div>
-      </div>
-      <div className={o.kpi}>
-        <div className={o.kpiLabel}>Win rate</div>
-        <div className={o.kpiValue}>{Math.round(s.winRate)}%</div>
-        <div className={o.meter} aria-hidden="true">
-          <span style={{ width: `${s.winRate}%`, background: "var(--green)" }} />
-          <span style={{ width: `${100 - s.winRate}%`, background: s.count ? "var(--red)" : "transparent", opacity: 0.7 }} />
-        </div>
-        <div className={o.kpiFoot}>{s.wins} wins · {s.losses} losses</div>
-      </div>
-      <div className={o.kpi}>
-        <div className={o.kpiLabel}>Profit factor</div>
-        <div className={o.kpiValue}>{s.count ? pf : "—"}</div>
-        <div className={o.kpiFoot}>
-          {s.count ? (s.profitFactor >= 1.5 ? "Healthy edge" : s.profitFactor >= 1 ? "Thin edge, protect it" : "Losing more than you make") : "Gross wins ÷ gross losses"}
-        </div>
-      </div>
-      <div className={o.kpi}>
-        <div className={o.kpiLabel}>Avg per trade</div>
-        <div className={`${o.kpiValue} ${tone(s.expectancy)}`}>{money.full(s.expectancy, true)}</div>
-        <div className={o.kpiFoot}>
-          Win {money.short(s.avgWin)} · Loss {money.short(-s.avgLoss)}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ---------------- equity chart ---------------- */
-function EquityCard({ eq, startBalance, money }) {
-  const reduce = useReducedMotion();
-  const wrapRef = useRef(null);
-  const [hover, setHover] = useState(null);
-  const W = 1000;
-  const H = 220;
-  const pts = eq.points;
-  const vals = pts.map((p) => p.v);
-  const min = Math.min(...vals);
-  const max = Math.max(...vals);
-  const pad = (max - min) * 0.12 || Math.max(1, Math.abs(max) * 0.05);
-  const lo = min - pad;
-  const hi = max + pad;
-  const x = (i) => (pts.length < 2 ? 0 : (i / (pts.length - 1)) * W);
-  const y = (v) => H - ((v - lo) / (hi - lo)) * H;
-  const line = pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p.v).toFixed(1)}`).join(" ");
-  const up = eq.end >= startBalance;
-  const stroke = up ? "var(--green)" : "var(--red)";
-  const baseY = y(startBalance);
-
-  const onMove = (e) => {
-    const r = wrapRef.current?.getBoundingClientRect();
-    if (!r || pts.length < 2) return;
-    const i = Math.round(((e.clientX - r.left) / r.width) * (pts.length - 1));
-    setHover(Math.max(0, Math.min(pts.length - 1, i)));
-  };
-  const hp = hover != null ? pts[hover] : null;
-  const first = pts[1] || pts[0];
-  const last = pts[pts.length - 1];
-
-  return (
-    <section className={o.card} aria-labelledby="eq-title">
-      <div className={o.equityHead}>
-        <div>
-          <h2 id="eq-title" className={o.cardTitle}>Account balance</h2>
-          <div className={o.equityVal}>{money.full(eq.end)}</div>
-        </div>
-        <div className={o.equityStats}>
-          <div><small>Change</small><b className={tone(eq.end - startBalance)}>{money.full(eq.end - startBalance, true)}</b></div>
-          <div><small>Peak</small><b>{money.full(eq.peak)}</b></div>
-          <div><small>Max drawdown</small><b className={eq.maxDD ? o.down : ""}>{eq.maxDD ? `${money.full(-eq.maxDD)}${eq.maxDDPct ? ` (${eq.maxDDPct.toFixed(1)}%)` : ""}` : "None"}</b></div>
-        </div>
-      </div>
-      <div
-        ref={wrapRef}
-        className={o.chartWrap}
-        onPointerMove={onMove}
-        onPointerLeave={() => setHover(null)}
-      >
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ height: 220 }} role="img"
-          aria-label={`Balance moved from ${money.full(startBalance)} to ${money.full(eq.end)}, max drawdown ${money.full(eq.maxDD)}`}>
-          <defs>
-            <linearGradient id="ov-eq" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor={up ? "#2ebd85" : "#f6465d"} stopOpacity="0.22" />
-              <stop offset="100%" stopColor={up ? "#2ebd85" : "#f6465d"} stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          {[0.25, 0.5, 0.75].map((g) => (
-            <line key={g} x1="0" x2={W} y1={H * g} y2={H * g} stroke="var(--line)" vectorEffect="non-scaling-stroke" />
-          ))}
-          <line x1="0" x2={W} y1={baseY} y2={baseY} stroke="var(--line-2)" strokeDasharray="4 6" vectorEffect="non-scaling-stroke" />
-          {pts.length > 1 && <path d={`${line} L ${W} ${H} L 0 ${H} Z`} fill="url(#ov-eq)" />}
-          {pts.length > 1 && (
-            <motion.path
-              key={line.length}
-              d={line}
-              fill="none"
-              stroke={stroke}
-              strokeWidth="2"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-              vectorEffect="non-scaling-stroke"
-              initial={reduce ? false : { pathLength: 0 }}
-              animate={{ pathLength: 1 }}
-              transition={{ duration: 0.8, ease: "easeOut" }}
-            />
-          )}
-          {hp && (
-            <>
-              <line x1={x(hover)} x2={x(hover)} y1="0" y2={H} stroke="var(--line-2)" vectorEffect="non-scaling-stroke" />
-              <circle cx={x(hover)} cy={y(hp.v)} r="4" fill={stroke} stroke="var(--surface)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-            </>
-          )}
-        </svg>
-        {hp && hp.trade && (
-          <div className={o.tip} style={{ left: `${(hover / (pts.length - 1)) * 100}%` }}>
-            <small>{new Date(hp.t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</small>
-            <b>{money.full(hp.v)}</b>
-            <span className={tone(Number(hp.trade.pnl))}>{hp.trade.symbol} {money.full(hp.trade.pnl, true)}</span>
-          </div>
-        )}
-      </div>
-      <div className={o.axis} aria-hidden="true">
-        <span>{first?.trade ? new Date(first.t).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : ""}</span>
-        <span>{last?.trade ? new Date(last.t).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : ""}</span>
-      </div>
-    </section>
-  );
-}
-
-/* ---------------- profit insights ---------------- */
-const KIND = {
-  keep: { icon: CircleCheck, label: "Keep doing" },
-  cut: { icon: CircleSlash, label: "Cut" },
-  fix: { icon: Wrench, label: "Fix" },
-};
-function InsightsCard({ items, money }) {
-  return (
-    <section className={o.card} aria-labelledby="ins-title">
-      <div className={o.cardHead}>
-        <div>
-          <h2 id="ins-title" className={o.cardTitle}>How to make more from your trading</h2>
-          <p className={o.cardSub}>Ranked by how much money each one is worth</p>
-        </div>
-      </div>
-      {items.length ? (
-        <ul className={o.insights}>
-          {items.map((it) => {
-            const K = KIND[it.kind] || KIND.fix;
-            return (
-              <li key={it.id} className={o.insight}>
-                <span className={o.insightIcon} data-kind={it.kind} aria-hidden="true"><K.icon size={17} /></span>
-                <div className={o.insightBody}>
-                  <b><span className={o.srOnly}>{K.label}: </span>{it.title}</b>
-                  <p>{it.detail}</p>
-                </div>
-                {it.impact > 0 && (
-                  <div className={o.insightImpact}>
-                    <span className={it.kind === "keep" ? o.up : ""}>{money.short(it.impact)}</span>
-                    <small>{it.kind === "keep" ? "made" : "on the table"}</small>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <p className={o.empty}>Log a few more trades and this fills with what to keep and what to cut.</p>
-      )}
-    </section>
-  );
-}
+/* the deeper charts are large, so they load when their tab opens */
+const OverviewPanel = dynamic(() => import("@/components/revampV2/OverviewPanel"), {
+  ssr: false,
+  loading: () => <div className="jx-panel__wait"><Candles /></div>,
+});
 
 /* ---------------- breakdowns ---------------- */
-function SymbolCard({ groups, money }) {
-  const top = groups.slice(0, 6);
-  const maxAbs = Math.max(1, ...top.map((g) => Math.abs(g.net)));
-  return (
-    <section className={o.card} aria-labelledby="sym-title">
-      <div className={o.cardHead}>
-        <div>
-          <h2 id="sym-title" className={o.cardTitle}>By symbol</h2>
-          <p className={o.cardSub}>Where your P&amp;L comes from</p>
-        </div>
-      </div>
-      {top.length ? (
-        <div className={o.bars}>
-          {top.map((g) => {
-            const w = (Math.abs(g.net) / maxAbs) * 50;
-            return (
-              <div key={g.key} className={o.barRow}>
-                <span className={o.lbl}>{g.key}<small>{g.count} trades · {Math.round(g.winRate)}%</small></span>
-                <span className={o.track} aria-hidden="true">
-                  <span style={g.net >= 0 ? { left: "50%", width: `${w}%`, background: "var(--green)" } : { right: "50%", width: `${w}%`, background: "var(--red)" }} />
-                </span>
-                <span className={`${o.val} ${tone(g.net)}`}>{money.short(g.net, true)}</span>
-              </div>
-            );
-          })}
-        </div>
-      ) : <p className={o.empty}>No trades in this period.</p>}
-    </section>
-  );
-}
-
 function WeekdayCard({ days: all, money }) {
   // weekends only when something was traded on them
   const days = all.filter((d) => d.count > 0 || (d.key !== 0 && d.key !== 6));
@@ -388,7 +134,7 @@ function RulesCard({ trades, money, onSetup }) {
       {tracked === 0 ? (
         <div className={o.ruleEmpty}>
           <p>Set up your trading rules, then tick them on every trade. You&apos;ll see which ones you break and what they cost you.</p>
-          {onSetup && <button type="button" className={o.ruleCta} onClick={onSetup}>Set up trading rules</button>}
+          {onSetup && <button type="button" className="st-btn st-btn--sm" onClick={onSetup}>Set up trading rules</button>}
         </div>
       ) : (
         <>
@@ -397,7 +143,7 @@ function RulesCard({ trades, money, onSetup }) {
           </div>
           <div className={o.ruleTiles}>
             {groups.map((g) => (
-              <div key={g.key} className={o.ruleTile}>
+              <div key={g.key} className={o.ruleTile} data-tone={{ partial: "gold", no: "loss" }[g.key] || "win"}>
                 <span className={o.ruleLbl}><i style={{ background: g.color }} aria-hidden="true" />{g.label}<small>{g.hint}</small></span>
                 <b>{g.n} <small>{g.n === 1 ? "trade" : "trades"} · {Math.round((g.n / tracked) * 100)}%</small></b>
                 <span className={`${o.ruleAvg} ${g.n ? tone(g.avg) : ""}`}>{g.n ? `${money.short(g.avg, true)} avg` : "—"}</span>
@@ -469,10 +215,10 @@ function CalendarCard({ trades, money }) {
   const dayName = (d) => new Date(y, m, d).toLocaleDateString(undefined, { weekday: "short", day: "numeric" });
   const mStats = [
     { l: "Month P&L", v: money.short(monthNet, true), c: tone(monthNet), s: `${tradesN} trade${tradesN === 1 ? "" : "s"}` },
-    { l: "Green days", v: `${green} / ${traded.length || 0}`, s: traded.length ? `${Math.round((green / traded.length) * 100)}% of trading days` : "No trading days" },
+    { l: "Green days", t: "gold", v: `${green} / ${traded.length || 0}`, s: traded.length ? `${Math.round((green / traded.length) * 100)}% of trading days` : "No trading days" },
     { l: "Avg per day", v: traded.length ? money.short(monthNet / traded.length, true) : "—", c: tone(monthNet), s: `${red} red day${red === 1 ? "" : "s"}` },
-    { l: "Best day", v: best && best.net > 0 ? money.short(best.net, true) : "—", c: best && best.net > 0 ? o.up : "", s: best && best.net > 0 ? dayName(best.d) : "No green day yet" },
-    { l: "Worst day", v: worst && worst.net < 0 ? money.short(worst.net, true) : "—", c: worst && worst.net < 0 ? o.down : "", s: worst && worst.net < 0 ? dayName(worst.d) : "No red day" },
+    { l: "Best day", v: best && best.net > 0 ? money.short(best.net, true) : "—", c: best && best.net > 0 ? "up" : "", s: best && best.net > 0 ? dayName(best.d) : "No green day yet" },
+    { l: "Worst day", v: worst && worst.net < 0 ? money.short(worst.net, true) : "—", c: worst && worst.net < 0 ? "down" : "", s: worst && worst.net < 0 ? dayName(worst.d) : "No red day" },
   ];
 
   return (
@@ -489,7 +235,7 @@ function CalendarCard({ trades, money }) {
       </div>
       <div className={o.calStats}>
         {mStats.map((x) => (
-          <div key={x.l} className={o.calStat}>
+          <div key={x.l} className={o.calStat} data-tone={x.c === "up" ? "win" : x.c === "down" ? "loss" : x.t || "none"}>
             <span>{x.l}</span>
             <b className={x.c}>{x.v}</b>
             <small>{x.s}</small>
@@ -501,17 +247,17 @@ function CalendarCard({ trades, money }) {
         <div className={`${o.calDow} ${o.weekHead}`} aria-hidden="true">Week</div>
         {cells.flatMap((c, ci) => {
           const out = [c.empty ? <div key={c.k} className={o.day} data-empty="true" aria-hidden="true" /> : (
-          <div key={c.k} className={o.day} data-tone={c.v ? toneId(c.v.net) : undefined} data-today={c.today || undefined}
+          <div key={c.k} className={o.day} data-tone={c.v ? toneId(c.v.net) : undefined} data-today={c.today || undefined} role="img"
             aria-label={c.v ? `${c.d}: ${money.full(c.v.net, true)}, ${c.v.count} trades` : `${c.d}: no trades`}>
             <span aria-hidden="true">{c.d}</span>
-            {c.v && <><b className={tone(c.v.net)} aria-hidden="true">{money.short(c.v.net, true)}</b><i aria-hidden="true">{c.v.count} trade{c.v.count === 1 ? "" : "s"}</i></>}
+            {c.v && <><b className={tone(c.v.net)} aria-hidden="true"><span>{money.short(c.v.net, true)}</span><span>{tiny(c.v.net)}</span></b><i aria-hidden="true">{c.v.count} trade{c.v.count === 1 ? "" : "s"}</i></>}
           </div>
           )];
           if (ci % 7 === 6) {
             const w = weeks[(ci - 6) / 7];
             const i = (ci - 6) / 7;
             out.push(
-              <div key={`w${i}`} className={o.week} data-tone={w.n ? toneId(w.net) : undefined} aria-label={`Week ${i + 1}: ${w.n ? money.full(w.net, true) : "no trades"}`}>
+              <div key={`w${i}`} className={o.week} data-tone={w.n ? toneId(w.net) : undefined} role="img" aria-label={`Week ${i + 1}: ${w.n ? money.full(w.net, true) : "no trades"}`}>
                 <span aria-hidden="true">Week {i + 1}</span>
                 <b className={w.n ? tone(w.net) : undefined} aria-hidden="true">{w.n ? money.short(w.net, true) : "—"}</b>
                 <i aria-hidden="true">{w.n ? `${w.n} trade${w.n === 1 ? "" : "s"}` : "No trades"}</i>
@@ -573,6 +319,11 @@ function MonthsCard({ trades, money }) {
   );
 }
 
+// phone calendar: seven narrow columns, so the colour carries the sign
+const tiny = (v) => { const a = Math.abs(v); return a >= 1000 ? `${(a / 1000).toFixed(a >= 1e4 ? 0 : 1)}k` : String(Math.round(a)); };
+
+const mix = (name, a) => `color-mix(in srgb, var(${name}) ${Math.round(a * 100)}%, transparent)`;
+
 /* ---------------- activity heatmap (last 26 weeks, GitHub style) ---------------- */
 function HeatmapCard({ trades, money }) {
   const [metric, setMetric] = useState("pnl");
@@ -597,9 +348,8 @@ function HeatmapCard({ trades, money }) {
   const months = cols.map((c, i) => (i === 0 || c[0].d.getMonth() !== cols[i - 1][0].d.getMonth() ? c[0].d.toLocaleDateString(undefined, { month: "short" }) : ""));
   const shade = (v) => {
     if (!v || !v.count) return undefined;
-    if (metric === "count") return `rgba(233, 235, 238, ${0.18 + (v.count / maxN) * 0.62})`;
-    const a = 0.22 + (Math.abs(v.net) / maxAbs) * 0.68;
-    return v.net >= 0 ? `rgba(46, 189, 133, ${a})` : `rgba(246, 70, 93, ${a})`;
+    if (metric === "count") return mix("--ink", 0.2 + (v.count / maxN) * 0.65);
+    return mix(v.net >= 0 ? "--up-mark" : "--down-mark", 0.28 + (Math.abs(v.net) / maxAbs) * 0.72);
   };
   return (
     <section className={o.card} aria-labelledby="hm-title">
@@ -613,7 +363,7 @@ function HeatmapCard({ trades, money }) {
           <button type="button" aria-pressed={metric === "count"} onClick={() => setMetric("count")}>Trades</button>
         </div>
       </div>
-      <div className={o.hmScroll}>
+      <div className={o.hmScroll} tabIndex={0} role="group" aria-label="Activity by day, scrolls sideways">
         <div className={o.hm} style={{ gridTemplateColumns: `28px repeat(${WEEKS}, minmax(11px, 1fr))` }}>
           <div className={o.hmRows} aria-hidden="true">
             <span />{["Mon", "", "Wed", "", "Fri", "", "Sun"].map((d, i) => <span key={i}>{d}</span>)}
@@ -623,7 +373,7 @@ function HeatmapCard({ trades, money }) {
               <span className={o.hmMonth} aria-hidden="true">{months[w]}</span>
               {col.map(({ d, v }) => {
                 const label = `${d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}: ${v && v.count ? `${money.full(v.net, true)}, ${v.count} trade${v.count === 1 ? "" : "s"}` : "no trades"}`;
-                return <span key={d.getTime()} className={o.hmCell} data-future={!v || undefined} style={{ background: shade(v) }} title={v ? label : undefined} aria-label={v ? label : undefined} />;
+                return <span key={d.getTime()} className={o.hmCell} data-future={!v || undefined} style={{ background: shade(v) }} title={v ? label : undefined} role={v ? "img" : undefined} aria-label={v ? label : undefined} />;
               })}
             </div>
           ))}
@@ -631,61 +381,10 @@ function HeatmapCard({ trades, money }) {
       </div>
       <div className={o.hmLegend} aria-hidden="true">
         <span>Less</span>
-        {[0.25, 0.45, 0.65, 0.9].map((a) => <i key={a} style={{ background: metric === "count" ? `rgba(233,235,238,${a})` : `rgba(46,189,133,${a})` }} />)}
+        {[0.25, 0.45, 0.65, 0.9].map((a) => <i key={a} style={{ background: mix(metric === "count" ? "--ink" : "--up-mark", a) }} />)}
         <span>More</span>
-        {metric === "pnl" && <><span className={o.hmGap} /><i style={{ background: "rgba(246,70,93,0.7)" }} /><span>Losing day</span></>}
+        {metric === "pnl" && <><span className={o.hmGap} /><i style={{ background: mix("--down-mark", 0.8) }} /><span>Losing day</span></>}
       </div>
-    </section>
-  );
-}
-
-/* ---------------- recent trades ---------------- */
-function RecentCard({ trades, money, onViewAll }) {
-  const rows = [...trades].sort((a, b) => tradeTime(b) - tradeTime(a)).slice(0, 8);
-  return (
-    <section className={o.card} aria-labelledby="rec-title">
-      <div className={o.cardHead}>
-        <div>
-          <h2 id="rec-title" className={o.cardTitle}>Recent trades</h2>
-        </div>
-        {onViewAll && <button type="button" className={o.link} onClick={onViewAll}>View all <ChevronRight size={14} aria-hidden="true" /></button>}
-      </div>
-      {rows.length ? (
-        <div style={{ overflowX: "auto" }}>
-          <table className={o.table}>
-            <thead>
-              <tr>
-                <th scope="col">Symbol</th>
-                <th scope="col">Result</th>
-                <th scope="col" className={o.hideSm}>Side</th>
-                <th scope="col">P&amp;L</th>
-                <th scope="col">Closed</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((t) => {
-                const p = Number(t.pnl) || 0;
-                const tid = toneId(p);
-                return (
-                  <tr key={t._id} className={o.row} tabIndex={onViewAll ? 0 : undefined} onClick={onViewAll}
-                    onKeyDown={(e) => { if (onViewAll && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onViewAll(); } }}>
-                    <td>
-                      <span className={o.symCell}>
-                        <span className={o.symIcon} data-tone={tid} aria-hidden="true">{p < 0 ? <TrendingDown size={14} /> : <TrendingUp size={14} />}</span>
-                        {t.symbol || "—"}
-                      </span>
-                    </td>
-                    <td><span className={o.status} data-tone={tid}>{p > 0 ? "Win" : p < 0 ? "Loss" : "Flat"}</span></td>
-                    <td className={`${o.sideTxt} ${o.hideSm}`}>{(t.direction || "long").toLowerCase()}</td>
-                    <td className={`${o.num} ${tone(p)}`} style={{ fontWeight: 600 }}>{money.full(p, true)}</td>
-                    <td>{ago(tradeTime(t))}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      ) : <p className={o.empty}>No trades yet.</p>}
     </section>
   );
 }
@@ -695,7 +394,7 @@ function EmptyRange({ sorted, onAll }) {
     <section className={o.card}>
       <p className={o.empty}>
         No trades in this period.{" "}
-        {sorted.length ? <button type="button" className={o.link} onClick={onAll}>Show all time</button> : null}
+        {sorted.length ? <button type="button" className="st-link" onClick={onAll}>Show all time</button> : null}
       </p>
     </section>
   );
@@ -719,22 +418,55 @@ const LEGACY = {
 };
 const RANGED = ["summary", "breakdown"];
 
+/* ---------------- headline ---------------- */
+function Headline({ sum, prev, range, current, previous, sample, money }) {
+  const days = RANGES.find((r) => r.id === range)?.days;
+  const last = current.length ? tradeTime(current[current.length - 1]) : null;
+  // an idle journal shows its last active stretch, so say which one it is
+  const old = days && last && last < Date.now() - days * 864e5;
+  const when = !days ? (sample ? "in all" : "since you started") : old ? `in the ${days} days to ${dayMonth(last)}` : `in the last ${days} days`;
+  const who = sample ? "This sample trader" : "You";
+  if (!current.length) return <><h1>No trades {days ? when : "yet"}</h1><p>Pick a longer period, or add a trade below.</p></>;
+  const diff = sum.net - prev.net;
+  return (
+    <>
+      <h1>
+        {sum.net === 0 ? `${who} broke even ` : <>{who} {sum.net > 0 ? "made" : "lost"} <span className={`st-num ${tone(sum.net)}`}>{money.full(Math.abs(sum.net))}</span> </>}
+        {when}
+      </h1>
+      <p>
+        {sum.count} trade{sum.count === 1 ? "" : "s"}
+        {previous.length > 0 && Math.abs(diff) >= 0.01 && <>, <b className="st-num">{money.full(Math.abs(diff))}</b> {diff > 0 ? "better" : "worse"} than the {days} days before</>}.
+      </p>
+    </>
+  );
+}
+
 /* ---------------- main ---------------- */
 export default function Overview({
   trades: tradesProp = [],
   usingDummy = false,
   currencySymbol = "$",
+  journalSymbol = currencySymbol,
   fxRate = 1,
   userName,
+  accountId,
+  accountName,
   startingBalance = 0,
+  onSwitchJournal,
   onLogTrade,
+  onTradeLogged,
+  onLimit,
+  onNoJournal,
+  onOpenTrade,
   onImport,
   onOpenRules,
   onViewTrades,
   banner = null,
+  badge = null,
 }) {
   const [range, setRange] = useState("30D");
-  const [tab, setTabState] = useState("performance"); // default; the user's last pick is restored below
+  const [tab, setTabState] = useState("summary"); // the user's last pick is restored below
   useEffect(() => {
     try { const v = localStorage.getItem("jx-overview-tab"); if (TABS.some((x) => x.id === v)) setTabState(v); } catch {}
   }, []);
@@ -751,11 +483,7 @@ export default function Overview({
   }, [tab]);
   const onTabKey = (e) => {
     const i = TABS.findIndex((x) => x.id === tab);
-    let n = null;
-    if (e.key === "ArrowRight") n = (i + 1) % TABS.length;
-    else if (e.key === "ArrowLeft") n = (i - 1 + TABS.length) % TABS.length;
-    else if (e.key === "Home") n = 0;
-    else if (e.key === "End") n = TABS.length - 1;
+    const n = { ArrowRight: (i + 1) % TABS.length, ArrowLeft: (i - 1 + TABS.length) % TABS.length, Home: 0, End: TABS.length - 1 }[e.key];
     if (n == null) return;
     e.preventDefault();
     setTab(TABS[n].id);
@@ -763,17 +491,19 @@ export default function Overview({
   };
   const money = useMoney(currencySymbol);
 
-  // sample journal until real trades exist; real trades converted to display currency
+  // sample journal until real trades exist; everything converts to the display currency
   const sample = useMemo(() => (usingDummy ? buildSampleTrades() : null), [usingDummy]);
   const all = useMemo(() => {
     const src = sample || tradesProp;
-    // sample data converts too, so Overview and Trades log always agree
     return fxRate === 1 ? src : src.map((t) => convertTrade(t, fxRate));
   }, [sample, tradesProp, fxRate]);
   const startBal = (usingDummy ? 25000 : Number(startingBalance) || 0) * fxRate;
-
   const sorted = useMemo(() => [...all].filter((t) => !Number.isNaN(tradeTime(t))).sort((a, b) => tradeTime(a) - tradeTime(b)), [all]);
-  const { current, previous } = useMemo(() => sliceRange(sorted, range), [sorted, range]);
+
+  // only two tabs follow the period buttons; the rest always cover everything
+  const ranged = RANGED.includes(tab);
+  const shown = ranged ? range : "ALL";
+  const { current, previous } = useMemo(() => sliceRange(sorted, shown), [sorted, shown]);
 
   // balance before the window = start + everything earlier
   const before = useMemo(() => {
@@ -782,62 +512,46 @@ export default function Overview({
     return startBal + sorted.filter((t) => tradeTime(t) < t0).reduce((a, t) => a + (Number(t.pnl) || 0), 0);
   }, [sorted, current, startBal]);
 
-  const s = useMemo(() => summary(current), [current]);
+  const sum = useMemo(() => summary(current), [current]);
   const prev = useMemo(() => summary(previous), [previous]);
   const eq = useMemo(() => equity(current, before), [current, before]);
-  const ins = useMemo(() => insights(current.length >= 6 ? current : sorted, money.full), [current, sorted, money]);
-  const syms = useMemo(() => bySymbol(current), [current]);
-  const days = useMemo(() => byWeekday(current), [current]);
-  const sides = useMemo(() => bySide(current), [current]);
-  const sessions = useMemo(() => bySession(current), [current]);
-
-  const hour = new Date().getHours();
-  const greet = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  const first = userName?.trim()?.split(" ")[0];
+  // too few trades in the period to compare: look at everything instead
+  const basis = current.length >= 6 ? current : sorted;
+  const ins = useMemo(() => insights(basis, money.full), [basis, money]);
+  const showAll = () => setRange("ALL");
 
   return (
-    <div className={o.root}>
-      <header className={o.head}>
-        <div>
-          <h1 className={o.title}>Overview</h1>
-          <p className={o.sub}>{greet}{first ? `, ${first}` : ""}.</p>
-        </div>
-        <div className={o.headActions}>
-          {RANGED.includes(tab) && <div className={o.seg} role="group" aria-label="Period">
-            {RANGES.map((r) => (
-              <button key={r.id} type="button" aria-pressed={range === r.id} onClick={() => setRange(r.id)}>{r.label}</button>
-            ))}
-          </div>}
-          {onLogTrade && (
-            <button type="button" className={`${o.btn} ${o.gold} ${o.headLog}`} onClick={onLogTrade}>
-              <Plus size={15} aria-hidden="true" /> Log trade
-            </button>
-          )}
-        </div>
+    <div className={`st st-over ${o.root}`}>
+      <div className={o.phoneBar}>
+        {onSwitchJournal && (
+          <button type="button" className={o.journal} onClick={onSwitchJournal} aria-label={`Journal: ${accountName || "Select journal"}. Switch journal`}>
+            <span>{accountName || "Select journal"}</span><ChevronsUpDown size={17} aria-hidden="true" />
+          </button>
+        )}
+        {badge}
+      </div>
+      <header className={o.top}>
+        <div><Headline sum={sum} prev={prev} range={shown} current={current} previous={previous} sample={usingDummy} money={money} /></div>
+        {ranged && (
+          <div className={o.seg} role="group" aria-label="Period">
+            {RANGES.map((r) => <button key={r.id} type="button" aria-pressed={range === r.id} onClick={() => setRange(r.id)}>{r.label}</button>)}
+          </div>
+        )}
       </header>
 
-      {banner}
-
       {usingDummy && (
-        <div className={o.notice} role="note">
-          <span className={o.noticeIcon} aria-hidden="true"><FlaskConical size={17} /></span>
-          <div className={o.noticeText}>
-            <b><span className={o.hideSm}>You&apos;re exploring a </span><span className={o.showSm}>Viewing a </span>sample journal</b>
-            <span>These are example trades so you can see what JournalX shows. Log your first trade or import your history and it switches to your own numbers.</span>
-          </div>
-          {onImport && (
-            <button type="button" className={`${o.btn} ${o.ghost}`} onClick={onImport}>
-              <Upload size={14} aria-hidden="true" /> Import<span className={o.hideSm}> trades</span>
-            </button>
-          )}
-        </div>
+        <p className={o.notice}>
+          <span><b>Sample journal.</b> These are not your trades. Add your first one and this page switches to your own numbers.</span>
+          {onImport && <button type="button" className="st-link" onClick={onImport}>Import my trades</button>}
+        </p>
       )}
+      {banner}
 
       <div className={o.tabs} role="tablist" aria-label="Overview sections" onKeyDown={onTabKey}>
         {TABS.map((x) => (
           <button
             key={x.id}
-            ref={(el) => (tabRefs.current[x.id] = el)}
+            ref={(el) => { tabRefs.current[x.id] = el; }}
             type="button"
             role="tab"
             id={`ov-tab-${x.id}`}
@@ -854,29 +568,35 @@ export default function Overview({
       <div id="ov-panel" role="tabpanel" aria-labelledby={`ov-tab-${tab}`} className={o.panel}>
         {tab === "summary" && (
           <>
-            <Kpis s={s} prev={prev} money={money} hasPrev={previous.length > 0} range={range} />
-            {current.length ? (
+            {current.length > 0 ? (
               <>
-                <EquityCard eq={eq} startBalance={before} money={money} />
-                <InsightsCard items={ins} money={money} />
-                <RecentCard trades={current} money={money} onViewAll={onViewTrades} />
+                <Facts sum={sum} eq={eq} money={money} />
+                <div className={u.charts}>
+                  <Balance eq={eq} start={before} money={money} />
+                  <Results trades={current} money={money} />
+                </div>
               </>
-            ) : <EmptyRange sorted={sorted} onAll={() => setRange("ALL")} />}
+            ) : <EmptyRange sorted={sorted} onAll={showAll} />}
+            <div className={u.cols}>
+              <div>
+                <Insights items={ins} trades={basis} money={money} from={basis === current && range !== "ALL" ? "this period" : "all your trades"} onOpen={onOpenTrade} />
+                {current.length > 0 && <Recent trades={current} money={money} onOpen={onOpenTrade} onAll={onViewTrades} />}
+              </div>
+              <div>
+                <Today trades={sorted} sample={usingDummy} accountId={accountId} symbol={journalSymbol} money={money} onSaved={onTradeLogged} onLimit={onLimit} onNoJournal={onNoJournal} onFull={onLogTrade} />
+              </div>
+            </div>
           </>
         )}
 
         {tab === "breakdown" && (current.length ? (
-          <>
-            <div className={o.grid2}>
-              <SymbolCard groups={syms} money={money} />
-              <WeekdayCard days={days} money={money} />
-            </div>
-            <div className={o.grid2even}>
-              <SplitCard id="side-title" title="Long vs short" sub="Which side pays" rows={sides} money={money} />
-              <SplitCard id="ses-title" title="By session" sub="UTC market hours" rows={sessions} money={money} />
-            </div>
-          </>
-        ) : <EmptyRange sorted={sorted} onAll={() => setRange("ALL")} />)}
+          <div className={o.grid2even}>
+            <SplitCard id="sym-title" title="By symbol" sub="Where the money comes from" rows={bySymbol(current).slice(0, 6)} money={money} />
+            <WeekdayCard days={byWeekday(current)} money={money} />
+            <SplitCard id="side-title" title="Long and short" sub="Which side pays" rows={bySide(current)} money={money} />
+            <SplitCard id="ses-title" title="By session" sub="Market hours in UTC" rows={bySession(current)} money={money} />
+          </div>
+        ) : <EmptyRange sorted={sorted} onAll={showAll} />)}
 
         {tab === "calendar" && (
           <>
@@ -890,26 +610,24 @@ export default function Overview({
 
         {tab === "risk" && <RulesCard trades={sorted} money={money} onSetup={onOpenRules} />}
 
-        {/* the original deeper analytics (capital growth with candles, timeframes,
-            payoff, drawdown, hold time, revenge cost, streaks, donuts, columns…),
-            restyled with these tokens; each tab shows its group. Always mounted so
-            the Customize sheet (opened from the sidebar) keeps working. */}
-        <div className={o.legacy} hidden={!LEGACY[tab]} data-tab={tab}>
-          <OverviewPanel
-            embedded
-            showHead={false}
-            only={LEGACY[tab]?.only || []}
-            showStrip={!!LEGACY[tab]?.strip}
-            trades={sample || tradesProp}
-            fxRate={fxRate}
-            currencySymbol={currencySymbol}
-            userName={userName}
-            usingDummy={usingDummy}
-            startingBalance={usingDummy ? 25000 : startingBalance}
-            onLogTrade={onLogTrade}
-            onImport={onImport}
-          />
-        </div>
+        {/* capital growth, timeframes, payoff, drawdown, hold time, streaks */}
+        {LEGACY[tab] && (
+          <div className={o.legacy} data-tab={tab}>
+            <OverviewPanel
+              key={tab}
+              only={LEGACY[tab].only}
+              showStrip={LEGACY[tab].strip}
+              trades={sample || tradesProp}
+              fxRate={fxRate}
+              currencySymbol={currencySymbol}
+              userName={userName}
+              usingDummy={usingDummy}
+              startingBalance={usingDummy ? 25000 : startingBalance}
+              onLogTrade={onLogTrade}
+              onImport={onImport}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

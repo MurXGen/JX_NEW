@@ -29,6 +29,7 @@ export default function QuickFillChips({
   storageKey,
   prefix = "",
   allowNegative = false,
+  tone = "plan",
 }) {
   const [custom, setCustom] = useState([]);
   const [adding, setAdding] = useState(false);
@@ -66,79 +67,28 @@ export default function QuickFillChips({
   };
 
   return (
-    <div style={{ display: "flex", flexWrap: "nowrap", gap: "var(--space-2)", alignItems: "center", overflowX: "auto", paddingBottom: 2, WebkitOverflowScrolling: "touch" }}>
-      {/* Custom first, typed values persist to localStorage and appear after */}
+    <div className="jx-quick" data-tone={tone} role="group" aria-label="Quick amounts">
+      {all.map((v) => (
+        <span key={v} style={{ display: "inline-flex", flex: "none" }}>
+          <button type="button" className={`jx-chip ${String(value) === v ? "jx-chip--selected" : ""}`} aria-pressed={String(value) === v} onClick={() => onPick(v)}>{label(v)}</button>
+          {isCustom(v) && <button type="button" className="jx-quick__x" aria-label={`Remove ${label(v)}`} onClick={() => remove(v)}><X size={16} aria-hidden="true" /></button>}
+        </span>
+      ))}
       {adding ? (
-        <span className="jx-input" style={{ height: 32, width: 124, flexShrink: 0 }}>
+        <span className="jx-input" style={{ width: 124, flex: "none", minHeight: 38 }}>
           <input
-            autoFocus
-            type="number"
-            step="any"
-            placeholder={allowNegative ? "e.g. -250" : "e.g. 1.5"}
-            value={text}
+            autoFocus type="number" step="any" inputMode="decimal" aria-label="Your own amount" value={text}
             onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), commit())}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") { e.preventDefault(); commit(); }
+              if (e.key === "Escape") { e.preventDefault(); setText(""); setAdding(false); }
+            }}
             onBlur={commit}
           />
         </span>
       ) : (
-        <button
-          type="button"
-          className="jx-chip"
-          style={{ borderStyle: "dashed", flexShrink: 0 }}
-          onClick={() => setAdding(true)}
-        >
-          <Plus size={13} /> Custom
-        </button>
+        <button type="button" className="jx-chip" data-add="" style={{ borderStyle: "dashed", flex: "none" }} onClick={() => setAdding(true)}><Plus size={16} aria-hidden="true" /> Your own</button>
       )}
-      {all.map((v) => {
-        const selected = String(value) === v;
-        const removable = isCustom(v);
-        return (
-          <span
-            key={v}
-            role="button"
-            tabIndex={0}
-            className={`jx-chip ${selected ? "jx-chip--selected" : ""}`}
-            style={{ cursor: "pointer", flexShrink: 0, paddingRight: removable ? 6 : undefined }}
-            onClick={() => onPick(v)}
-            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onPick(v))}
-          >
-            {label(v)}
-            {removable && (
-              <span
-                role="button"
-                aria-label={`Remove ${label(v)}`}
-                title="Remove"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  remove(v);
-                }}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  marginLeft: 4,
-                  width: 18,
-                  height: 18,
-                  borderRadius: 5,
-                  color: "var(--color-text-muted)",
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = "var(--color-bg-muted)";
-                  e.currentTarget.style.color = "var(--color-danger)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = "transparent";
-                  e.currentTarget.style.color = "var(--color-text-muted)";
-                }}
-              >
-                <X size={12} />
-              </span>
-            )}
-          </span>
-        );
-      })}
     </div>
   );
 }

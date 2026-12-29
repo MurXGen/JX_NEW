@@ -6,25 +6,28 @@
      crypto        → /cryptobillingpage
    After Paddle's checkout.completed the window shows the success screen:
      phase "activating" → waiting for the server to apply the plan
-     phase "active"     → plan confirmed; counts down, then opens the dashboard
-     phase "slow"       → not confirmed yet after 45s; offers a manual refresh
+     phase "active"     → plan confirmed; the trader picks what to do next
+     phase "slow"       → not confirmed yet after 45s; the dashboard keeps asking
+   Someone on the free week already has an active Pro plan, so "active" alone
+   proves nothing: the plan has to differ from what it was before paying.
    `receipt` carries the price breakdown Paddle reported (incl. coupon).
-   PaymentModal keeps its own copy for the public pricing pages. */
+   Drawn by CheckoutWindow. */
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import { saveToIndexedDB } from "@/utils/indexedDB";
 import { markJustUpgraded } from "@/components/app/celebrate";
+import { planSig } from "@/components/app/planState";
+import { clearPlanPending, fetchPlanUser, markPlanPending, planApplied } from "@/components/app/planWatch";
 
 const API = process.env.NEXT_PUBLIC_API_URL;
-const COUNTDOWN = 6;
 
 export function paymentMethods(currency) {
   const inr = currency === "INR";
   return [
-    { id: "card", title: inr ? "UPI & Cards" : "Card", desc: inr ? "UPI autopay, Visa, Mastercard, Amex" : "Visa, Mastercard, Amex & more" },
-    { id: "paypal", title: "PayPal", desc: "Pay with your PayPal balance" },
-    { id: "crypto", title: "Crypto (USDT)", desc: "USDT on ETH, TRON, BSC, SOL" },
+    { id: "card", title: inr ? "UPI and cards" : "Card", desc: inr ? "UPI autopay, Visa, Mastercard, Amex" : "Visa, Mastercard, Amex and more" },
+    { id: "paypal", title: "PayPal", desc: "Pay from your PayPal account" },
+    { id: "crypto", title: "Crypto (USDT)", desc: "Tron, BNB, Solana, TON and more" },
   ];
 }
 
@@ -60,9 +63,9 @@ export default function useCheckout({ open, plans, planKey, loginRedirect = "/da
   const [args, setArgs] = useState(null);
   const [phase, setPhaseState] = useState("activating"); // activating | active | slow
   const [receipt, setReceipt] = useState(null);
-  const [countdown, setCountdown] = useState(COUNTDOWN);
   const phaseRef = useRef("activating");
   const metaRef = useRef(null);
+  const sigRef = useRef(null); // the plan as it was before paying
   const pollRef = useRef(null);
   const timersRef = useRef([]);
   const openedRef = useRef(false);
@@ -78,7 +81,7 @@ export default function useCheckout({ open, plans, planKey, loginRedirect = "/da
   useEffect(() => {
     if (!open) return;
     setView("select"); setMethod("card"); setPromoOpen(false); setPromo("");
-    setError(""); setBusy(false); setArgs(null); setPhase("activating"); setReceipt(null); setCountdown(COUNTDOWN);
+    setError(""); setBusy(false); setArgs(null); setPhase("activating"); setReceipt(null);
     openedRef.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -100,34 +103,21 @@ export default function useCheckout({ open, plans, planKey, loginRedirect = "/da
   // nothing when the window is already open ON /dashboard, so reload there.
   const goDashboard = () => {
     clearTimers();
-    markJustUpgraded(upgradedPlan());
+    if (phaseRef.current === "active") markJustUpgraded(upgradedPlan()); // otherwise the dashboard waits for it
     if (router.pathname === "/dashboard") window.location.reload();
     else router.push("/dashboard");
   };
 
-  // plan confirmed on the server: show it, then continue automatically
+  // plan confirmed on the server
   const activate = async (userData) => {
     if (phaseRef.current === "active") return;
     setPhase("active");
+    clearPlanPending();
     if (pollRef.current) clearInterval(pollRef.current);
     try {
       if (userData) await saveToIndexedDB("user-data", userData);
       window.dispatchEvent(new CustomEvent("jx-sub-changed"));
     } catch {}
-    let n = COUNTDOWN;
-    setCountdown(n);
-    const id = setInterval(() => {
-      n -= 1;
-      setCountdown(Math.max(0, n));
-      if (n <= 0) { clearInterval(id); goDashboard(); }
-    }, 1000);
-    timersRef.current.push(id);
-  };
-
-  const fetchUser = async () => {
-    const res = await fetch(`${API}/api/auth/user-info`, { credentials: "include" });
-    const json = await res.json();
-    return { json, userData: json?.userData || json };
   };
 
   const startPolling = () => {
@@ -136,13 +126,8 @@ export default function useCheckout({ open, plans, planKey, loginRedirect = "/da
     pollRef.current = setInterval(async () => {
       attempts++;
       try {
-        const { json, userData } = await fetchUser();
-        const status = userData?.subscription?.status ?? json?.subscription?.status ?? userData?.subscriptionStatus;
-        const p = (userData?.subscription?.plan || "").toLowerCase();
-        if (status === "active" && (p.includes("pro") || p.includes("lifetime"))) {
-          activate(userData);
-          return;
-        }
+        const userData = await fetchPlanUser();
+        if (planApplied(userData?.subscription, sigRef.current)) { activate(userData); return; }
       } catch {}
       if (attempts >= 24) {
         clearInterval(pollRef.current);
@@ -160,6 +145,7 @@ export default function useCheckout({ open, plans, planKey, loginRedirect = "/da
       setReceipt(toReceipt(e.detail.data, metaRef.current));
       setView("success");
       setPhase("activating");
+      markPlanPending(upgradedPlan(), sigRef.current); // survives closing the window
       startPolling();
       const t = setTimeout(() => { if (phaseRef.current === "activating") setPhase("slow"); }, 45000);
       timersRef.current.push(t);
@@ -167,7 +153,7 @@ export default function useCheckout({ open, plans, planKey, loginRedirect = "/da
     const onVerified = async (e) => {
       if (!e?.detail?.ok) { if (phaseRef.current !== "active") setPhase("slow"); return; }
       let userData = null;
-      try { ({ userData } = await fetchUser()); } catch {}
+      try { userData = await fetchPlanUser(); } catch {}
       activate(userData);
     };
     window.addEventListener("jx-paddle", onPaddle);
@@ -206,12 +192,12 @@ export default function useCheckout({ open, plans, planKey, loginRedirect = "/da
           });
         } catch (err) {
           console.error("Paddle inline open failed:", err);
-          setError("Couldn't open checkout. Please try again.");
+          setError("Checkout did not open. Try again.");
           setView("select");
         }
       } else if (tries > 60) {
         clearInterval(id);
-        setError("Payment system is still loading, please try again.");
+        setError("The payment form is still loading. Try again in a moment.");
         setView("select");
       }
     }, 50);
@@ -220,12 +206,9 @@ export default function useCheckout({ open, plans, planKey, loginRedirect = "/da
 
   const resolveUser = async () => {
     try {
-      const res = await fetch(`${API}/api/auth/user-info`, { credentials: "include" });
-      const json = await res.json();
-      return {
-        userId: json?.userData?.userId || json?.userData?._id || json?.userId,
-        email: json?.userData?.email || json?.email,
-      };
+      const user = await fetchPlanUser();
+      sigRef.current = planSig(user?.subscription);
+      return { userId: user?.userId || user?._id, email: user?.email };
     } catch {
       return { userId: null, email: null };
     }
@@ -241,8 +224,8 @@ export default function useCheckout({ open, plans, planKey, loginRedirect = "/da
       router.push({ pathname: "/cryptobillingpage", query: { planName: plan.planName, period: plan.period, amount: plan.amount } });
       return;
     }
-    if (!plan?.paddlePriceId) { setError("This plan isn't available for card payment right now. Try crypto or contact support."); return; }
-    if (!window?.Paddle?.Checkout) { setError("Payment system is still loading, please try again in a moment."); return; }
+    if (!plan?.paddlePriceId) { setError("Card payment is not available for this plan right now. Try crypto, or contact us."); return; }
+    if (!window?.Paddle?.Checkout) { setError("The payment form is still loading. Try again in a moment."); return; }
     setBusy(true);
     const { userId, email } = await resolveUser();
     if (!userId) { router.push(`/login?redirect=${encodeURIComponent(loginRedirect)}`); return; }
@@ -260,5 +243,5 @@ export default function useCheckout({ open, plans, planKey, loginRedirect = "/da
     setView("select");
   };
 
-  return { view, phase, slow: phase === "slow", receipt, countdown, goDashboard, method, setMethod, promoOpen, setPromoOpen, promo, setPromo, busy, error, start, back };
+  return { view, phase, slow: phase === "slow", receipt, goDashboard, method, setMethod, promoOpen, setPromoOpen, promo, setPromo, busy, error, start, back };
 }

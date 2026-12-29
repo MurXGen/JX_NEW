@@ -2,82 +2,90 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/router";
+import dynamic from "next/dynamic";
+import Head from "next/head";
 import axios from "axios";
 import Cookies from "js-cookie";
-import {
-  ArrowRightLeft,
-  ArrowUpDown,
-  BookOpen,
-  Moon,
-  Sun,
-  Globe,
-  History,
-  LayoutGrid,
-  Share2,
-  Calculator,
-  ChevronLeft,
-} from "lucide-react";
+import { ArrowUpDown, BookOpen, Calculator, ChevronLeft, Globe, History, LayoutGrid, Share2 } from "lucide-react";
 
-import {
-  Button,
-  BottomBar,
-  AnimatedPanel,
-  LogTradeModal,
-  SettingsModal,
-  ImportExportPanel,
-  BlogsPanel,
-  ActivitiesPanel,
-  TradesLogPanel,
-  JournalsModal,
-  SupportModal,
-  PlanBanner,
-  UpgradePanel,
-  MarketsPanel,
-  SharePanel,
-  SettingsPanel,
-  ToolsPanel,
-} from "@/components/revampV2";
-
-import FullPageLoader from "@/components/ui/FullPageLoader";
-import FirstRunFlow from "@/components/authFlow/FirstRunFlow";
+import FullPageLoader, { Candles } from "@/components/ui/FullPageLoader";
+import { siteFonts } from "@/components/site/fonts";
+import { takeNext } from "@/components/site/auth/next";
 import AppSidebar from "@/components/app/AppSidebar";
 import Overview from "@/components/app/Overview";
+import BottomBar from "@/components/revampV2/BottomBar";
+import ToastCard from "@/components/ui/ToastCard";
 import { buildSampleTrades } from "@/components/app/sampleTrades";
-import { MobileInstallBanner } from "@/components/pwa/InstallPwa";
-import ShortcutsHelp from "@/components/revampV2/ShortcutsHelp";
 
 import { fetchAccountsAndTrades } from "@/utils/fetchAccountAndTrades";
 import { getFromIndexedDB, saveToIndexedDB } from "@/utils/indexedDB";
 import { getCurrencySymbol } from "@/utils/currencySymbol";
 import { convertTrade, getConversionFactor } from "@/utils/fx";
-import UpgradeModal, { PlanBanner as UpgradeBanner, UpgradedToast, planState } from "@/components/app/UpgradeModal";
+import { planIsOn, planState } from "@/components/app/planState";
+import usePlanWatch from "@/components/app/planWatch";
+import PlanNotice, { PendingNotice, UpgradeBadge } from "@/components/app/PlanNotice";
 import { celebrate, takeJustUpgraded } from "@/components/app/celebrate";
 import { getPlanRules } from "@/utils/planRestrictions";
 import { connectDrive, warmDriveConnection, isDriveConnected, isDriveConfigured } from "@/utils/driveBackup";
-import { fetchUserInfo } from "@/utils/userInfo";
+import { EARLY_USER_INFO, fetchUserInfo } from "@/utils/userInfo";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL;
+
+/* Only the Overview ships with the page. Everything else loads when it is
+   opened, and the ones used most are fetched once the page is idle. */
+const Wait = () => <div className="jx-panel__wait"><Candles /></div>;
+const tab = (load) => dynamic(load, { ssr: false, loading: Wait });
+const win = (load) => dynamic(load, { ssr: false });
+
+const loadTrades = () => import("@/components/revampV2/TradesLogPanel");
+const loadLog = () => import("@/components/revampV2/LogTradeModal");
+const TradesLogPanel = tab(loadTrades);
+const ActivitiesPanel = tab(() => import("@/components/revampV2/ActivitiesPanel"));
+const MarketsPanel = tab(() => import("@/components/revampV2/MarketsPanel"));
+const ToolsPanel = tab(() => import("@/components/revampV2/ToolsPanel"));
+const SharePanel = tab(() => import("@/components/revampV2/SharePanel"));
+const ImportExportPanel = tab(() => import("@/components/revampV2/ImportExportPanel"));
+const SettingsPanel = tab(() => import("@/components/revampV2/SettingsPanel"));
+const LogTradeModal = win(loadLog);
+const SettingsModal = win(() => import("@/components/revampV2/SettingsModal"));
+const JournalsModal = win(() => import("@/components/revampV2/JournalsModal"));
+const SupportModal = win(() => import("@/components/revampV2/SupportModal"));
+const ShortcutsHelp = win(() => import("@/components/revampV2/ShortcutsHelp"));
+const UpgradeModal = win(() => import("@/components/app/UpgradeModal"));
+const UpgradedToast = win(() => import("@/components/app/UpgradeModal").then((m) => m.UpgradedToast));
+const MobileInstallBanner = win(() => import("@/components/pwa/InstallPwa").then((m) => m.MobileInstallBanner));
+const FirstRunFlow = win(() => import("@/components/authFlow/FirstRunFlow"));
+
+/* a window is added the first time it opens, then stays so it can close itself */
+function useOpened(open) {
+  const seen = useRef(false);
+  if (open) seen.current = true;
+  return seen.current;
+}
 
 /* Sample journal shown until real data is connected / when journal is empty
    (same seeded data the Overview uses, so every tab tells one story) */
 const DUMMY_TRADES = buildSampleTrades();
+const NO_TRADES = []; // the upgrade window must not call sample trades "yours"
 
 const NAV_ITEMS = [
   { id: "overview", label: "Overview", icon: LayoutGrid },
   { id: "trades", label: "Trades log", icon: History },
-  { id: "blogs", label: "Learn & Focus", icon: BookOpen },
+  { id: "blogs", label: "Learn", icon: BookOpen },
   { id: "markets", label: "Markets", icon: Globe },
-  { id: "tools", label: "Tools", icon: Calculator },
-  { id: "share", label: "Share logs", icon: Share2 },
-  { id: "importexport", label: "Import / Export", icon: ArrowUpDown },
+  { id: "tools", label: "Calculators", icon: Calculator },
+  { id: "share", label: "Share", icon: Share2 },
+  { id: "importexport", label: "Import and export", icon: ArrowUpDown },
 ];
 
 const SETTINGS_SUBPAGES = {
-  tools: "Trading calculators",
-  blogs: "Learn & Focus",
-  share: "Share logs",
-  importexport: "Import & Export",
+  tools: "Calculators",
+  blogs: "Learn",
+  share: "Share",
+  importexport: "Import and export",
 };
+
+const signedCash = (v, sym) => `${v < 0 ? "\u2212" : v > 0 ? "+" : ""}${sym}${Math.abs(Number(v)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export default function Dashboard() {
   const router = useRouter();
@@ -167,7 +175,6 @@ export default function Dashboard() {
   const [showLogTrade, setShowLogTrade] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [importSignal, setImportSignal] = useState(0);
-  const [, setThemeTick] = useState(0); // re-render the mobile theme icon
 
   /* ---------- global keyboard shortcuts ----------
      ? → help · L → log trade · G then O/T/M → navigate.
@@ -180,7 +187,7 @@ export default function Dashboard() {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (isTyping(e.target)) return;
       if (e.key === "?") { e.preventDefault(); setShowShortcuts((v) => !v); return; }
-      if (typeof document !== "undefined" && document.querySelector(".jx-modal-overlay")) return;
+      if (typeof document !== "undefined" && document.querySelector('.jx-modal-overlay, [aria-modal="true"]')) return;
       const k = e.key.toLowerCase();
       const now = Date.now();
       if (k === "g") { gAt = now; return; }
@@ -197,10 +204,26 @@ export default function Dashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // the app frame: page fonts and flat surfaces (styles/app-shell.css)
+  useEffect(() => {
+    const names = ["jx-app", ...siteFonts.split(" ")];
+    document.documentElement.classList.add(...names);
+    return () => document.documentElement.classList.remove(...names);
+  }, []);
+  useEffect(() => {
+    if (loading) return undefined;
+    // once the page has settled, or as soon as it is touched: never before first paint
+    let done = false;
+    const go = () => { if (!done) { done = true; loadLog(); loadTrades(); } };
+    const id = setTimeout(go, 5000);
+    const on = ["pointerdown", "pointermove", "keydown"];
+    on.forEach((e) => window.addEventListener(e, go, { once: true, passive: true }));
+    return () => { clearTimeout(id); on.forEach((e) => window.removeEventListener(e, go)); };
+  }, [loading]);
+
   const [userData, setUserData] = useState(null);
   const [accounts, setAccounts] = useState([]);
   const [accountTrades, setAccountTrades] = useState([]);
-  const [currentBalances, setCurrentBalances] = useState({});
   const [accountSymbols, setAccountSymbols] = useState({});
 
   /* ---------- data loading (same flow as old dashboard-web) ---------- */
@@ -237,7 +260,6 @@ export default function Dashboard() {
 
         setAccounts(result.accounts || []);
         setAccountSymbols(result.accountSymbols || {});
-        setCurrentBalances(result.currentBalances || {});
         setAccountTrades(result.trades || []);
 
         // background: auto-sync connected exchanges (Binance/Bybit), then refresh
@@ -293,6 +315,13 @@ export default function Dashboard() {
     loadEverything();
   }, [router]);
 
+  /* ---------- ?log=1 (the old /add-trade address) opens the form once ---------- */
+  useEffect(() => {
+    if (!router.isReady || !router.query.log) return;
+    setShowLogTrade(true);
+    router.replace("/dashboard", undefined, { shallow: true });
+  }, [router.isReady]); // eslint-disable-line react-hooks/exhaustive-deps
+
   /* ---------- verification param + onboarding trigger ---------- */
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -310,6 +339,10 @@ export default function Dashboard() {
       if (params.get("newUser") === "1") {
         try { localStorage.setItem("jx-show-onboarding", "1"); } catch {}
       }
+      // Google sign-in started from another page (checkout, integrations): go back
+      // to it. The onboarding marker stays set for the next dashboard visit.
+      const next = takeNext();
+      if (next && !next.startsWith("/dashboard")) { router.replace(next); return; }
       // Fresh login/register: connect Google Drive now (alongside auth) so
       // backups never prompt later. If already connected, just refresh the
       // token silently. (If the browser blocks this popup, the first manual
@@ -345,6 +378,31 @@ export default function Dashboard() {
     if (!currentAccount) return [];
     return accountTrades.filter((t) => t.accountId === currentAccount._id);
   }, [accountTrades, currentAccount]);
+
+  // starting balance plus every trade, so it moves as soon as one is added
+  const currentBalances = useMemo(() => Object.fromEntries(accounts.map((a) => [
+    a.name,
+    accountTrades.reduce((sum, x) => (x.accountId === a._id ? sum + (Number(x.pnl) || 0) : sum), a.startingBalance?.amount || 0),
+  ])), [accounts, accountTrades]);
+
+  /* ---------- after a trade is added: show it, offer to open it ---------- */
+  const [saved, setSaved] = useState(null);
+  const savedDay = useMemo(() => {
+    const day = new Date().toDateString();
+    const list = saved ? selectedTrades.filter((t) => new Date(t.closeTime || t.openTime).toDateString() === day) : [];
+    return list.length > 1 ? { n: list.length, net: list.reduce((a, t) => a + (Number(t.pnl) || 0), 0) } : null;
+  }, [saved, selectedTrades]);
+  const [intent, setIntent] = useState(null); // tells Trades log to open or edit one trade
+  const onLogged = (trade, meta) => {
+    if (!trade) return;
+    setAccountTrades((prev) => [...prev, trade]);
+    if (!meta?.another) setSaved(trade); // still in the form: it says so itself
+  };
+  const goToTrade = (id, mode) => {
+    setSaved(null);
+    setIntent({ id, mode, at: Date.now() });
+    navTab("trades");
+  };
 
   const usingDummy = selectedTrades.length === 0;
   const rawTrades = usingDummy ? DUMMY_TRADES : selectedTrades;
@@ -413,21 +471,16 @@ export default function Dashboard() {
     [trades, fxRate],
   );
 
-  const isProMonthly =
-    userData?.subscription?.plan === "pro" &&
-    userData?.subscription?.type === "one-time";
-
-  // Only nudge to upgrade when a dated plan is within 5 days of ending
-  // (covers trial/subscription about to lapse, and already-expired). Lifetime
-  // and a healthy plan with plenty of time left show no CTA.
   const _sub = userData?.subscription || {};
-  const _isLifetime = (_sub.plan || "").toLowerCase().includes("lifetime");
-  const _daysLeft = _sub.expiresAt
-    ? Math.ceil((new Date(_sub.expiresAt).getTime() - Date.now()) / 864e5)
-    : null;
-  const needsUpgrade = !_isLifetime && _daysLeft != null && _daysLeft <= 5;
   // banner: plan inactive, or ending within 2 days (free users once they have real trades)
-  const plan = planState(userData?.subscription);
+  const monthUsed = (() => {
+    const now = new Date();
+    return selectedTrades.filter((t) => {
+      const d = new Date(t.openTime || t.createdAt || t.closeTime);
+      return !Number.isNaN(d.getTime()) && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    }).length;
+  })();
+  const plan = planState(userData?.subscription, monthUsed);
   const showPlanBanner = plan.show && !(plan.kind === "free" && usingDummy);
   // sidebar plan card: this month's trade usage against the plan's cap
   const planCard = (() => {
@@ -436,15 +489,13 @@ export default function Dashboard() {
       const d = _sub.expiresAt ? new Date(_sub.expiresAt) : null;
       return { kind: "active", plan: "pro", until: d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : null };
     }
-    if (plan.kind === "expiring" || plan.kind === "expired") return { kind: plan.kind, daysLeft: plan.daysLeft };
+    if (plan.kind === "trial") return { kind: "trial", daysLeft: plan.daysLeft, until: plan.until };
+    if (plan.kind === "expiring" || plan.kind === "expired") return { kind: plan.kind, daysLeft: plan.daysLeft, trial: plan.trial };
     let limit = Infinity;
     try { limit = getPlanRules(userData).limits.tradeLimitPerMonth; } catch {}
     if (!Number.isFinite(limit)) return null;
     const now = new Date();
-    const used = selectedTrades.filter((t) => {
-      const d = new Date(t.openTime || t.createdAt || t.closeTime);
-      return !Number.isNaN(d.getTime()) && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-    }).length;
+    const used = monthUsed;
     const resets = new Date(now.getFullYear(), now.getMonth() + 1, 1).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
     return { kind: "free", used, limit, resets };
   })();
@@ -459,6 +510,33 @@ export default function Dashboard() {
     return () => clearTimeout(t);
   }, [loading]);
 
+  // a payment made earlier that the server had not confirmed yet
+  const pending = usePlanWatch(loading ? null : userData?._id, (user, bought) => {
+    setUserData(user);
+    setJustUpgraded({ plan: bought });
+    celebrate();
+  });
+
+  /* Setup ends with the free week. New accounts already have it; one that was
+     never given a plan gets it here (the server refuses if a plan is on). */
+  const startFreeWeek = async () => {
+    const sub = userData?.subscription;
+    if (!userData || planIsOn(sub) || sub?.startAt || sub?.expiresAt) return;
+    try {
+      const { data } = await axios.post(`${API_BASE}/api/auth/activate-trial`, {}, { withCredentials: true });
+      if (!data?.subscription) return;
+      const saved = (await getFromIndexedDB("user-data")) || {};
+      await saveToIndexedDB("user-data", { ...saved, subscription: { ...saved.subscription, ...data.subscription } });
+      setUserData((u) => ({ ...u, subscription: { ...u?.subscription, ...data.subscription } }));
+    } catch { /* setup goes on without it */ }
+  };
+  const finishSetup = (next) => {
+    setFirstRun(null);
+    if (next === "import") { setActiveTab("trades"); setImportSignal((n) => n + 1); }
+    else if (next === "rules") openSettingsSection("rules");
+    else if (next === "upgrade") openUpgrade();
+  };
+
   // open a Settings section directly (sidebar "Manage plan", "Set up rules")
   const openSettingsSection = (id) => {
     navTab("settings");
@@ -470,25 +548,49 @@ export default function Dashboard() {
   };
   const openBilling = () => openSettingsSection("billing");
 
-  if (loading) return <FullPageLoader />;
+  const settingsOpen = activeTab === "settings" && !isMobile;
+  const mount = {
+    log: useOpened(showLogTrade),
+    journals: useOpened(showSwitchModal),
+    support: useOpened(showSupport),
+    upgrade: useOpened(showUpgradeModal),
+    settings: useOpened(settingsOpen),
+    keys: useOpened(showShortcuts),
+  };
 
-  /* ---------- overview tab content (Figma "Dashboard / Desktop") ---------- */
+  if (loading) return (
+    <>
+      <Head><script dangerouslySetInnerHTML={{ __html: EARLY_USER_INFO }} /></Head>
+      <FullPageLoader />
+    </>
+  );
+
+  /* ---------- overview ---------- */
   const overview = (
     <Overview
       trades={trades}
       currencySymbol={currencySymbol}
+      journalSymbol={journalSymbol}
       fxRate={fxRate}
       userName={userData?.name}
+      accountId={currentAccount?._id}
+      accountName={currentAccount?.name}
       usingDummy={usingDummy}
       startingBalance={currentAccount?.startingBalance?.amount || 0}
+      onSwitchJournal={() => setShowSwitchModal(true)}
       onLogTrade={() => setShowLogTrade(true)}
+      onTradeLogged={onLogged}
+      onLimit={(text) => { setUpgradeReason({ title: "You have used this month's trades", sub: text }); setShowUpgradeModal(true); }}
+      onNoJournal={() => { setJournalsView("create"); setShowSwitchModal(true); }}
+      onOpenTrade={(x) => goToTrade(x._id, "open")}
       onOpenRules={() => openSettingsSection("rules")}
       onImport={() => {
         setActiveTab("trades");
-        setImportSignal((s) => s + 1); // opens the import modal in Trades log
+        setImportSignal((n) => n + 1); // opens the import modal in Trades log
       }}
       onViewTrades={() => navTab("trades")}
-      banner={showPlanBanner ? <UpgradeBanner state={plan} onUpgrade={openUpgrade} /> : null}
+      banner={pending ? <PendingNotice wait={pending} /> : showPlanBanner ? <PlanNotice state={plan} onUpgrade={openUpgrade} /> : null}
+      badge={!pending && ((showPlanBanner && plan.kind === "free") || plan.kind === "trial") ? <UpgradeBadge card={planCard} onUpgrade={openUpgrade} /> : null}
     />
   );
 
@@ -496,7 +598,6 @@ export default function Dashboard() {
     overview,
     trades: (
       <TradesLogPanel
-        v2
         trades={trades}
         currencySymbol={currencySymbol}
         fxRate={fxRate}
@@ -504,6 +605,7 @@ export default function Dashboard() {
         onAddTrade={() => setShowLogTrade(true)}
         onOpenTab={navTab}
         openImportSignal={importSignal}
+        intent={intent}
         onTradesAdded={(newTrades) =>
           setAccountTrades((prev) => [...prev, ...(newTrades || [])])
         }
@@ -519,7 +621,7 @@ export default function Dashboard() {
     ),
     blogs: <ActivitiesPanel />,
     markets: <MarketsPanel trades={displayTrades} currencySymbol={currencySymbol} />,
-    tools: <ToolsPanel currencySymbol={currencySymbol} />,
+    tools: <ToolsPanel currencySymbol={currencySymbol} trades={usingDummy ? NO_TRADES : displayTrades} balance={usingDummy || !currentAccount?.startingBalance?.amount ? 0 : (currentBalances[currentAccount.name] || 0) * fxRate} />,
     share: (
       <SharePanel
         trades={displayTrades}
@@ -534,7 +636,6 @@ export default function Dashboard() {
       />
     ),
     // settings opens as a glassmorphic modal (see SettingsModal below)
-    pricingpage: <UpgradePanel currentPlan={userData?.subscription?.plan} />,
   };
 
   return (
@@ -574,49 +675,7 @@ export default function Dashboard() {
           <MobileInstallBanner />
         </div>
 
-        {/* Mobile-only top bar: journal switcher + theme toggle (sidebar hidden < 768px) */}
-        <div className="jx-mobile-journalrow" style={{ display: "none", gap: "var(--space-2)", marginBottom: "var(--space-2)" }}>
-          <button
-            type="button"
-            className="jx-mobile-journalbar"
-            style={{ flex: 1, minWidth: 0, marginBottom: 0 }}
-            onClick={() => setShowSwitchModal(true)}
-          >
-            <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", minWidth: 0 }}>
-              <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)" }}>Journal</span>
-              <span style={{ font: "var(--text-body-md)", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "55vw" }}>
-                {currentAccount?.name || "Select journal"}
-              </span>
-            </span>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--yellow-600)", font: "var(--text-small)", fontWeight: 600 }}>
-              <ArrowRightLeft size={16} /> Switch
-            </span>
-          </button>
-          <button
-            type="button"
-            aria-label="Toggle theme"
-            onClick={() => {
-              const next = (localStorage.getItem("theme") || "dark") === "dark" ? "light" : "dark";
-              localStorage.setItem("theme", next);
-              document.documentElement.setAttribute("data-theme", next);
-              document.body.setAttribute("data-theme", next);
-              document.documentElement.classList.toggle("dark", next === "dark");
-              setThemeTick((t) => t + 1);
-            }}
-            style={{
-              flexShrink: 0, width: 52, display: "flex", alignItems: "center", justifyContent: "center",
-              background: "var(--color-bg-surface)", border: "1px solid var(--color-border)",
-              borderRadius: "var(--radius-md)", cursor: "pointer", color: "var(--color-text-primary)",
-            }}
-          >
-            {(typeof document !== "undefined" && document.documentElement.getAttribute("data-theme") === "light") ? <Moon size={18} /> : <Sun size={18} />}
-          </button>
-        </div>
-
-        {/* Plan status lives subtly in the sidebar ("Upgrade plan"); no big
-            banner at the top of every page. */}
-
-        <AnimatedPanel id={activeTab}>
+        <div key={activeTab} className="jx-panel">
           {activeTab === "settings" && isMobile ? (
             <SettingsPanel
               user={userData}
@@ -632,14 +691,14 @@ export default function Dashboard() {
                 <button type="button" className="jx-settings__mback" onClick={backToSettings} aria-label="Back to settings">
                   <ChevronLeft size={20} />
                 </button>
-                <span className="jx-settings__mtitle">{SETTINGS_SUBPAGES[activeTab]}</span>
+                <h1 className="jx-settings__mtitle">{SETTINGS_SUBPAGES[activeTab]}</h1>
               </div>
               {TAB_CONTENT[activeTab]}
             </div>
           ) : (
             TAB_CONTENT[activeTab] || overview
           )}
-        </AnimatedPanel>
+        </div>
       </main>
 
       {/* Mobile bottom navigation (hidden on desktop) */}
@@ -652,10 +711,11 @@ export default function Dashboard() {
       />
 
       {/* Global keyboard-shortcuts cheat sheet (press ?) */}
-      <ShortcutsHelp open={showShortcuts} onClose={() => setShowShortcuts(false)} />
+      {mount.keys && <ShortcutsHelp open={showShortcuts} onClose={() => setShowShortcuts(false)} />}
 
       {/* Log trade modal (Quick log / Detailed), blurred backdrop */}
-      <LogTradeModal
+      {mount.log && <LogTradeModal
+        live
         open={showLogTrade}
         onClose={() => setShowLogTrade(false)}
         currentAccountId={currentAccount?._id}
@@ -664,10 +724,10 @@ export default function Dashboard() {
         currentBalances={currentBalances}
         accountSymbols={accountSymbols}
         onNoJournal={() => { setJournalsView("create"); setShowSwitchModal(true); }}
-        onSaved={(trade) => trade && setAccountTrades((prev) => [...prev, trade])}
-      />
+        onSaved={onLogged}
+      />}
 
-      <JournalsModal
+      {mount.journals && <JournalsModal
         open={showSwitchModal}
         onClose={() => { setShowSwitchModal(false); setJournalEditId(null); setJournalsView("list"); }}
         accounts={accounts}
@@ -676,53 +736,67 @@ export default function Dashboard() {
         currentAccountId={currentAccount?._id}
         editAccountId={journalEditId}
         initialView={journalsView}
-      />
+      />}
 
       {justUpgraded && <UpgradedToast plan={justUpgraded.plan} onClose={() => setJustUpgraded(null)} />}
-      <UpgradeModal
+      {mount.upgrade && <UpgradeModal
         open={showUpgradeModal}
         onClose={() => setShowUpgradeModal(false)}
-        trades={displayTrades}
+        trades={usingDummy ? NO_TRADES : displayTrades}
         currencySymbol={currencySymbol}
         displayCurrency={displayCurrency}
         state={plan}
         reason={upgradeReason}
-      />
-      <SupportModal
+      />}
+      {mount.support && <SupportModal
         open={showSupport}
         onClose={closeSupport}
         user={userData}
         plan={userData?.subscription?.plan || "free"}
-      />
+      />}
 
 
       {/* New-user onboarding: set up journal → log first trade → first analytics */}
-      <FirstRunFlow
-        open={!!firstRun && !loading}
-        step={firstRun || "journal"}
+      {firstRun && <FirstRunFlow
+        open={!loading}
+        step={firstRun}
         account={currentAccount}
         trades={accountTrades}
+        plan={userData ? plan : undefined}
         onStepChange={setFirstRun}
-        onTradeLogged={(trade) => trade && setAccountTrades((prev) => [...prev, trade])}
+        onTradeLogged={async (trade) => {
+          if (!trade) return;
+          await startFreeWeek();
+          setAccountTrades((prev) => [...prev, trade]);
+        }}
         onJournalSaved={async () => {
           const fresh = await fetchAccountsAndTrades();
           setAccounts(fresh.accounts || []);
           setAccountSymbols(fresh.accountSymbols || {});
-          setCurrentBalances(fresh.currentBalances || {});
           setAccountTrades(fresh.trades || []);
         }}
-        onFinish={() => setFirstRun(null)}
-      />
+        onFinish={finishSetup}
+      />}
 
       {/* Settings, glassmorphic modal */}
-      <SettingsModal
-        open={activeTab === "settings" && !isMobile}
+      {mount.settings && <SettingsModal
+        open={settingsOpen}
         user={userData}
         onClose={() => navTab("overview")}
         onNavigate={(id) => navTab(id)}
         onSupport={() => { navTab("overview"); openSupport(); }}
         onSwitchJournal={() => setShowSwitchModal(true)}
-      />
+      />}
+
+      {saved && (
+        <ToastCard
+          key={saved._id} type="success" low life={8000} title={`${saved.symbol} saved`}
+          chip={Number(saved.pnl) ? { text: signedCash(saved.pnl, journalSymbol), tone: saved.pnl > 0 ? "win" : "loss" } : undefined}
+          action={{ label: "Add details", onClick: () => goToTrade(saved._id, "edit") }} onClose={() => setSaved(null)}
+        >
+          {savedDay && <>Today: {savedDay.n} trades, {signedCash(savedDay.net, journalSymbol)}</>}
+        </ToastCard>
+      )}
     </div>
   );
 }

@@ -7,7 +7,7 @@
 
 const COLORS = ["#fcd535", "#f0b90b", "#ffe680", "#e9eaee", "#c9ccd3", "#2ebd85"];
 
-export async function celebrate({ big = true } = {}) {
+export async function celebrate({ big = true, z = 6000 } = {}) {
   if (typeof window === "undefined") return;
   try {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
@@ -18,7 +18,7 @@ export async function celebrate({ big = true } = {}) {
   } catch {
     return;
   }
-  const base = { colors: COLORS, zIndex: 6000, disableForReducedMotion: true, ticks: 220, scalar: 0.95 };
+  const base = { colors: COLORS, zIndex: z, disableForReducedMotion: true, ticks: 220, scalar: 0.95 };
 
   // two side cannons, then a soft centre shower
   confetti({ ...base, particleCount: big ? 70 : 40, angle: 60, spread: 62, startVelocity: 52, origin: { x: 0, y: 0.75 } });

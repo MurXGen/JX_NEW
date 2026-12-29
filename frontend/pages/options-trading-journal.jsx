@@ -5,3 +5,4 @@ import { MARKET_PAGES } from "@/data/marketPages";
 export default function OptionsTradingJournal() {
   return <MarketLanding cfg={MARKET_PAGES["options-trading-journal"]} />;
 }
+OptionsTradingJournal.site = true;

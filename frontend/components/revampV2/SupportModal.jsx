@@ -36,21 +36,21 @@ const GOOGLE_FORM = {
 };
 
 import { useState, useEffect, useCallback } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { Bug, CheckCircle2, Clock, HelpCircle, Lightbulb, LifeBuoy, Loader2, MessageSquare, MoreHorizontal, Send, X } from "lucide-react";
-import Kbd, { MOD } from "./Kbd";
-import Button from "./Button";
+import Window from "@/components/app/Window";
+import { Choice } from "@/components/app/LogParts";
+import v from "@/components/app/TradeWindows.module.css";
+import c from "@/components/app/Settings.module.css";
 import { responsesSignature, SUPPORT_LS_KEY, SUPPORT_VIEWS_TO_DISMISS } from "./useSupportBadge";
 
-const CATEGORIES = ["Support", "Feedback", "Bug report", "Feature request", "Other"];
-/* each category gets an icon and a prompt that tells people what's useful to include */
-const CAT_INFO = {
-  Support: { icon: HelpCircle, hint: "What are you trying to do, and where are you stuck?" },
-  Feedback: { icon: MessageSquare, hint: "What do you like, and what would make JournalX better for you?" },
-  "Bug report": { icon: Bug, hint: "What happened, what you expected, and the steps to make it happen again." },
-  "Feature request": { icon: Lightbulb, hint: "What would you like to do, and how would it help your trading?" },
-  Other: { icon: MoreHorizontal, hint: "Tell us what's on your mind." },
-};
+/* what it is about (as stored in the sheet), the words on screen, a colour,
+   and what helps us answer */
+const CATEGORIES = [
+  ["Support", "I need help", "plan", "What are you trying to do, and where are you stuck?"],
+  ["Bug report", "Something is broken", "loss", "What happened, what did you expect, and how can we make it happen again?"],
+  ["Feature request", "I have an idea", "violet", "What would you like to do, and how would it help your trading?"],
+  ["Feedback", "Feedback", "win", "What do you like, and what would make JournalX better for you?"],
+  ["Other", "Something else", "peach", "Tell us what is on your mind."],
+];
 
 // the support sheet, published to the web as CSV (read directly in the browser)
 const SHEET_CSV =
@@ -196,163 +196,73 @@ export default function SupportModal({ open, onClose, user, plan = "free" }) {
     }
   };
 
+  const visibleTickets = hideAnswered ? tickets.filter((t) => !t.response) : tickets;
+  const [, , , hint] = CATEGORIES.find(([id]) => id === category);
+  const sending = status === "sending";
+
   // ⌘/Ctrl + Enter sends from anywhere in the form
   const onKey = (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && tab === "new" && message.trim() && status !== "sending") submit(e);
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && tab === "new" && message.trim() && !sending) submit(e);
   };
-  const visibleTickets = hideAnswered ? tickets.filter((t) => !t.response) : tickets;
-  const answeredCount = visibleTickets.filter((t) => t.response).length;
-  const info = CAT_INFO[category] || CAT_INFO.Other;
+  if (status === "done") {
+    return (
+      <Window
+        open={open} onClose={close} size="sm" title="Message sent"
+        foot={(
+          <>
+            <button type="button" className={`st-link ${c.plain}`} onClick={() => { setMessage(""); setStatus("idle"); setTab("history"); }}>See my messages</button>
+            <span className={v.gap} />
+            <button type="button" className="st-btn st-btn--sm st-btn--gold" onClick={close}>Done</button>
+          </>
+        )}
+      >
+        <p>Thank you. Our answer will show up here under My messages{user?.email ? ` and go to ${user.email}` : ""}.</p>
+      </Window>
+    );
+  }
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className="jx-modal-overlay jx-modal-overlay--blur"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={close}
-        >
-          <motion.div
-            className="jx-ltmodal jx-ltmodal--narrow jx-ltmodal--popup jx-sup"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="sup-title"
-            initial={{ opacity: 0, y: 18, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 18, scale: 0.98 }}
-            transition={{ duration: 0.18 }}
-            onClick={(e) => e.stopPropagation()}
-            onKeyDown={onKey}
-          >
-            <div className="jx-sup__head">
-              <span className="jx-sup__ico" aria-hidden="true"><LifeBuoy size={18} /></span>
-              <div className="jx-sup__titles">
-                <h2 id="sup-title">Support &amp; feedback</h2>
-                <p>A real person reads every message.</p>
-              </div>
-              <button className="jx-sup__close" onClick={close} aria-label="Close">
-                <X size={16} />
-              </button>
+    <Window
+      open={open} onClose={close} busy={sending} title="Support" sub="Ask, report or suggest." focus="#sup-msg"
+      foot={tab === "new" ? (
+        <>
+          <span className={c.hint}>{user?.email ? `We reply to ${user.email}` : "We reply by email"}</span>
+          <span className={v.gap} />
+          <button type="submit" form="sup-form" className="st-btn st-btn--sm st-btn--gold" disabled={!message.trim() || sending}>{sending ? "Sending…" : "Send"}</button>
+        </>
+      ) : null}
+    >
+      <div className={c.sec} onKeyDown={onKey}>
+        <Choice label="Support" value={tab} onChange={setTab} options={[["new", "New message", "gold"], ["history", `My messages${visibleTickets.length ? ` (${visibleTickets.length})` : ""}`, "gold"]]} />
+
+        {tab === "new" ? (
+          <form id="sup-form" onSubmit={submit} className={c.sec}>
+            <div className={c.chips} role="group" aria-label="What is it about?">
+              {CATEGORIES.map(([id, label, tint]) => <button key={id} type="button" data-tone={tint} aria-pressed={category === id} onClick={() => setCategory(id)}>{label}</button>)}
             </div>
-
-            {status !== "done" && (
-              <div className="jx-sup__tabs" role="tablist" aria-label="Support">
-                <button type="button" role="tab" aria-selected={tab === "new"} onClick={() => setTab("new")}>
-                  <Send size={14} aria-hidden="true" /> New message
-                </button>
-                <button type="button" role="tab" aria-selected={tab === "history"} onClick={() => setTab("history")}>
-                  <Clock size={14} aria-hidden="true" /> My requests
-                  {visibleTickets.length > 0 && <span className="jx-sup__count">{visibleTickets.length}</span>}
-                  {answeredCount > 0 && <span className="jx-sup__dot" aria-label={`${answeredCount} answered`} />}
-                </button>
-              </div>
-            )}
-
-            {status === "done" ? (
-              <div className="jx-sup__done">
-                <span className="jx-sup__doneIco" aria-hidden="true"><CheckCircle2 size={26} /></span>
-                <b>Message sent</b>
-                <p>
-                  Thanks! Your {category.toLowerCase()} is with the team. If it needs a reply we&apos;ll answer here under
-                  {" "}<strong>My requests</strong>{user?.email ? <> and at {user.email}</> : null}.
-                </p>
-                <div className="jx-sup__doneBtns">
-                  <button type="button" className="jx-btn jx-btn--secondary" onClick={() => { setMessage(""); setStatus("idle"); setTab("history"); }}>View my requests</button>
-                  <Button variant="primary" onClick={close}>Done</Button>
-                </div>
-              </div>
-            ) : tab === "history" ? (
-              <div className="jx-sup__body">
-                {loadingTickets && visibleTickets.length === 0 ? (
-                  <div className="jx-sup__empty"><Loader2 size={16} className="jx-spin" aria-hidden="true" /> Loading your requests…</div>
-                ) : visibleTickets.length === 0 ? (
-                  <div className="jx-sup__empty">
-                    <b>No requests yet</b>
-                    <span>Anything you send appears here, with our reply once we&apos;ve answered.</span>
-                    <button type="button" className="jx-btn jx-btn--secondary jx-btn--sm" onClick={() => setTab("new")}>Write a message</button>
-                  </div>
-                ) : (
-                  <ul className="jx-sup__list">
-                    {visibleTickets.map((tk, i) => {
-                      const answered = !!tk.response;
-                      return (
-                        <li key={i} className="jx-sup__ticket" data-answered={answered || undefined}>
-                          <div className="jx-sup__tickHead">
-                            {tk.category ? <span className="jx-sup__cat">{tk.category}</span> : null}
-                            <span className="jx-sup__status">{answered ? "Answered" : "Pending review"}</span>
-                          </div>
-                          <p className="jx-sup__msg">{tk.message}</p>
-                          {answered && (
-                            <div className="jx-sup__reply">
-                              <span>JournalX team</span>
-                              <p>{tk.response}</p>
-                            </div>
-                          )}
-                          {tk.date ? <time className="jx-sup__date">{tk.date}</time> : null}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            ) : (
-              <form onSubmit={submit} className="jx-sup__form">
-                <div className="jx-sup__body">
-                  <div className="jx-sup__field">
-                    <span className="jx-sup__label" id="sup-cat">What&apos;s this about?</span>
-                    <div className="jx-sup__cats" role="radiogroup" aria-labelledby="sup-cat">
-                      {CATEGORIES.map((c) => {
-                        const Icon = CAT_INFO[c]?.icon || MoreHorizontal;
-                        return (
-                          <button type="button" key={c} role="radio" aria-checked={category === c} onClick={() => setCategory(c)}>
-                            <Icon size={14} aria-hidden="true" /> {c}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="jx-sup__field">
-                    <label className="jx-sup__label" htmlFor="sup-msg">Message<em className="jx-req" aria-hidden="true">*</em></label>
-                    <textarea
-                      id="sup-msg"
-                      className="jx-sup__text"
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                      placeholder={info.hint}
-                      rows={5}
-                      maxLength={2000}
-                      autoFocus
-                    />
-                    <div className="jx-sup__meta">
-                      <span>{info.hint}</span>
-                      <span>{message.length}/2000</span>
-                    </div>
-                  </div>
-
-                  {status === "error" && (
-                    <div className="jx-sup__error" role="alert">
-                      Something went wrong. Please try again or email officialjournalx@gmail.com.
-                    </div>
-                  )}
-                </div>
-
-                <div className="jx-sup__foot">
-                  <span className="jx-sup__from">
-                    {user?.email ? <>Sending as <b>{user.name || user.email}</b>{user.name ? <> · {user.email}</> : null}</> : "We'll reply by email"}
-                  </span>
-                  <span className="jx-sup__keys"><Kbd combo={[MOD, "↵"]} /> to send</span>
-                  <Button type="submit" variant="primary" icon={status === "sending" ? undefined : Send} disabled={!message.trim() || status === "sending"}>
-                    {status === "sending" ? <><Loader2 size={15} className="jx-spin" aria-hidden="true" /> Sending…</> : "Send"}
-                  </Button>
-                </div>
-              </form>
-            )}
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+            <div className={c.group}>
+              <label htmlFor="sup-msg">{hint}</label>
+              <textarea id="sup-msg" className={c.area} value={message} onChange={(e) => setMessage(e.target.value)} rows={6} maxLength={2000} />
+              {message.length > 1800 && <p className={c.hint}>{2000 - message.length} characters left</p>}
+            </div>
+            {status === "error" && <p className={c.bad} role="alert">That did not send. Try again, or write to officialjournalx@gmail.com.</p>}
+          </form>
+        ) : loadingTickets && !visibleTickets.length ? (
+          <p>Loading your messages</p>
+        ) : !visibleTickets.length ? (
+          <div className={c.none}><b>No messages yet</b><p>What you send shows up here, with our answer.</p></div>
+        ) : (
+          <ul className={c.msgs}>
+            {visibleTickets.map((t, i) => (
+              <li key={i} data-tone={t.response ? "win" : "none"}>
+                <div><span>{[CATEGORIES.find(([id]) => id === t.category)?.[1] || t.category, t.date].filter(Boolean).join(", ")}</span><b>{t.response ? "Answered" : "Waiting for us"}</b></div>
+                <p>{t.message}</p>
+                {t.response && <div className={c.reply}><b>JournalX</b><p>{t.response}</p></div>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Window>
   );
 }

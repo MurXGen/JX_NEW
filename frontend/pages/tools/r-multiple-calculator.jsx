@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import ToolPage, { toolCard, toolInput, toolLabel, TC, WorkedExample, Glossary } from "@/components/tools/ToolPage";
+import ToolPage, { Calc, Big, Say, Facts, Warn, Field, Seg, WorkedExample, Glossary } from "@/components/tools/ToolPage";
 
 const RELATED = [
   { href: "/tools/position-size-calculator", label: "Position Size Calculator" },
@@ -23,7 +21,7 @@ export default function RMultipleCalculator() {
   const pnlPerUnit = (ex - en) * sign;
   const rMultiple = riskPerUnit > 0 ? pnlPerUnit / riskPerUnit : 0;
   const fmt = (n) => n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
-  const rColor = rMultiple >= 0 ? TC.green : TC.red;
+  const rupees = (n) => `${n < 0 ? "-" : ""}₹${fmt(Math.abs(n))}`;
 
   // sanity: for a long the stop sits below entry; for a short, above.
   const stopWrongSide = riskPerUnit > 0 && ((dir === "long" && st > en) || (dir === "short" && st < en));
@@ -31,29 +29,10 @@ export default function RMultipleCalculator() {
   const worked = riskPerUnit > 0
     ? [
         `Risk per unit (1R) = |entry − stop| = |${fmt(en)} − ${fmt(st)}| = ₹${fmt(riskPerUnit)}`,
-        `P&L per unit = (exit − entry) ${dir === "short" ? "× −1 (short)" : ""} = ₹${fmt(pnlPerUnit)}`,
-        `R-multiple = P&L per unit ÷ 1R = ₹${fmt(pnlPerUnit)} ÷ ₹${fmt(riskPerUnit)} = ${rMultiple >= 0 ? "+" : ""}${fmt(rMultiple)}R`,
+        `P&L per unit = (exit − entry) ${dir === "short" ? "× −1 (short)" : ""} = ${rupees(pnlPerUnit)}`,
+        `R-multiple = P&L per unit ÷ 1R = ${rupees(pnlPerUnit)} ÷ ₹${fmt(riskPerUnit)} = ${rMultiple >= 0 ? "+" : ""}${fmt(rMultiple)}R`,
       ]
     : [];
-
-  const Result = ({ label, value, accent }) => (
-    <div style={{ ...toolCard, padding: 16, flex: 1, minWidth: 150 }}>
-      <div style={{ font: "400 12px Poppins", color: TC.dim, marginBottom: 4 }}>{label}</div>
-      <div style={{ font: "700 22px Poppins", color: accent || TC.text, letterSpacing: "-0.5px" }}>{value}</div>
-    </div>
-  );
-
-  const dirBtn = (val, label) => (
-    <button
-      onClick={() => setDir(val)}
-      style={{
-        flex: 1, padding: "11px", borderRadius: 10, cursor: "pointer", font: "600 14px Poppins",
-        border: `1px solid ${dir === val ? TC.yellow : TC.border}`,
-        background: dir === val ? "rgba(252,213,53,0.14)" : "rgba(255,255,255,0.04)",
-        color: dir === val ? TC.yellow : TC.muted,
-      }}
-    >{label}</button>
-  );
 
   return (
     <ToolPage
@@ -75,50 +54,33 @@ export default function RMultipleCalculator() {
       ]}
       related={RELATED}
     >
-      <div style={{ ...toolCard }}>
-        <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
-          {dirBtn("long", "Long")}
-          {dirBtn("short", "Short")}
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 14 }}>
-          <div>
-            <label style={toolLabel} htmlFor="rm-entry">Entry price (₹)</label>
-            <input id="rm-entry" style={toolInput} inputMode="decimal" value={entry} onChange={(e) => setEntry(e.target.value)} />
-          </div>
-          <div>
-            <label style={toolLabel} htmlFor="rm-stop">Stop-loss price (₹)</label>
-            <input id="rm-stop" style={toolInput} inputMode="decimal" value={stop} onChange={(e) => setStop(e.target.value)} />
-          </div>
-          <div>
-            <label style={toolLabel} htmlFor="rm-exit">Exit price (₹)</label>
-            <input id="rm-exit" style={toolInput} inputMode="decimal" value={exit} onChange={(e) => setExit(e.target.value)} />
-          </div>
-        </div>
-
+      <Calc
+        tone={riskPerUnit === 0 ? "none" : rMultiple >= 0 ? "win" : "loss"}
+        inputs={<>
+          <Seg label="Direction" value={dir} onChange={setDir} options={[["long", "Long"], ["short", "Short"]]} />
+          <Field id="rm-entry" label="Entry price" value={entry} onChange={setEntry} unit="₹" />
+          <Field id="rm-stop" label="Stop-loss price" value={stop} onChange={setStop} unit="₹" />
+          <Field id="rm-exit" label="Exit price" value={exit} onChange={setExit} unit="₹" />
+        </>}
+      >
         {riskPerUnit === 0 ? (
-          <p style={{ font: "400 12px Poppins", color: TC.red, margin: "16px 0 0" }}>Entry and stop can&apos;t be equal, there&apos;s no risk to measure against.</p>
+          <Say>Entry and stop can&apos;t be equal, there&apos;s no risk to measure against.</Say>
         ) : (
           <>
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 18 }}>
-              <Result label="Risk per unit (1R)" value={`₹${fmt(riskPerUnit)}`} />
-              <Result label="P&L per unit" value={`₹${fmt(pnlPerUnit)}`} accent={pnlPerUnit >= 0 ? TC.green : TC.red} />
-              <Result label="R-multiple" value={`${rMultiple >= 0 ? "+" : ""}${fmt(rMultiple)}R`} accent={rColor} />
-            </div>
-
-            <p style={{ font: "400 13px/1.6 Poppins", color: TC.muted, margin: "14px 0 0" }}>
-              This trade made <strong style={{ color: rColor }}>{rMultiple >= 0 ? "+" : ""}{fmt(rMultiple)}R</strong>, you {rMultiple >= 0 ? "made" : "lost"} {fmt(Math.abs(rMultiple))}× the amount you risked.
-            </p>
-
+            <Big label="R-multiple" value={`${rMultiple >= 0 ? "+" : ""}${fmt(rMultiple)}R`} />
+            <Say>You {rMultiple >= 0 ? "made" : "lost"} <b>{fmt(Math.abs(rMultiple))} times</b> the amount you risked.</Say>
+            <Facts rows={[
+              ["Risk per unit (1R)", `₹${fmt(riskPerUnit)}`],
+              ["P&L per unit", `${rupees(pnlPerUnit)}`, { tone: pnlPerUnit >= 0 ? "up" : "down" }],
+            ]} />
             {stopWrongSide && (
-              <p style={{ font: "400 12.5px Poppins", color: TC.yellow, margin: "10px 0 0" }}>
-                Heads up: for a {dir} trade the stop usually sits {dir === "long" ? "below" : "above"} the entry. Double-check your stop and direction.
-              </p>
+              <Warn>For a {dir} trade the stop usually sits {dir === "long" ? "below" : "above"} the entry. Double-check your stop and direction.</Warn>
             )}
-
-            <WorkedExample lines={worked} />
           </>
         )}
-      </div>
+      </Calc>
+
+      <WorkedExample lines={worked} />
 
       <Glossary
         items={[
@@ -130,3 +92,4 @@ export default function RMultipleCalculator() {
     </ToolPage>
   );
 }
+RMultipleCalculator.site = true;

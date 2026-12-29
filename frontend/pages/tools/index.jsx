@@ -1,97 +1,61 @@
-"use client";
+/* /tools: the five free calculators, each with a worked answer on its card. */
 
-import Head from "next/head";
-import { ArrowRight, Calculator, Percent, ShieldAlert, TrendingUp, Target } from "lucide-react";
-import { LandingNav, LandingFooter, btnPrimary } from "@/components/landingPage/LandingChrome";
+import SiteShell from "@/components/site/SiteShell";
+import SiteHead, { SITE_URL, crumbLd } from "@/components/site/SiteHead";
+import PageHero from "@/components/site/PageHero";
+import { Close, Hl } from "@/components/site/landing/Sections";
+import s from "@/components/site/Page.module.css";
 
-const SITE_URL = "https://journalx.app";
-const C = { text: "#fff", muted: "#aeb4bc", dim: "#707a8a", canvas: "#000", border: "rgba(255,255,255,0.1)", yellow: "#fcd535", yellowDeep: "#f0b90b" };
-
+/* path, title, text, tone, example question, example answer */
 const TOOLS = [
-  { href: "/tools/position-size-calculator", icon: Calculator, title: "Position Size Calculator", desc: "Find the exact quantity to trade so no single loss hurts your account, plus reward and R:R." },
-  { href: "/tools/r-multiple-calculator", icon: Percent, title: "R-Multiple Calculator", desc: "Measure any trade in R, risk/reward the way professionals track it." },
-  { href: "/tools/pnl-calculator", icon: TrendingUp, title: "Profit / Loss Calculator", desc: "Exact profit, loss and % return for any long or short trade, after fees." },
-  { href: "/tools/breakeven-win-rate-calculator", icon: Target, title: "Breakeven Win-Rate", desc: "The win rate you need to beat for any reward:risk, and if you have an edge." },
-  { href: "/tools/risk-of-ruin-calculator", icon: ShieldAlert, title: "Risk of Ruin Calculator", desc: "See the probability you blow your account, via Monte Carlo simulation." },
-];
+  ["position-size", "Position Size Calculator", "Find the exact quantity to trade so no single loss hurts your account, plus reward and R:R.", "gold", "Risk ₹1,000 with a ₹2 stop", "500 units"],
+  ["r-multiple", "R-Multiple Calculator", "Measure any trade in R, the way professionals track risk and reward.", "win", "Risk ₹2, make ₹6", "+3R"],
+  ["pnl", "Profit / Loss Calculator", "Exact profit, loss and % return for any long or short trade, after fees.", "win", "Buy 100 at ₹100, sell at ₹106", "+₹600"],
+  ["breakeven-win-rate", "Breakeven Win-Rate Calculator", "The win rate you need to beat for any reward:risk, and whether you have an edge.", "plan", "Reward is twice the risk", "33.33%"],
+  ["risk-of-ruin", "Risk of Ruin Calculator", "See the chance of blowing your account, from 5,000 simulated runs.", "loss", "How likely is a 50% drawdown?", "Run it"],
+].map(([p, ...r]) => [`/tools/${p}-calculator`, ...r]);
 
 const TITLE = "Free Trading Calculators, Position Size, R-Multiple & Risk of Ruin | JournalX";
 const DESC = "Free trading calculators for retail traders: position size, R-multiple and risk of ruin. No signup, calculate your risk in seconds, then journal it in JournalX.";
+const KEYWORDS = "trading calculators, position size calculator, r multiple calculator, risk of ruin calculator, free trading tools, risk management calculator india";
+
+const LIST_LD = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: "Free trading calculators",
+  itemListElement: TOOLS.map(([href, name], i) => ({ "@type": "ListItem", position: i + 1, name, url: `${SITE_URL}${href}` })),
+};
 
 export default function ToolsIndex() {
-  const itemListLd = {
-    "@context": "https://schema.org",
-    "@type": "ItemList",
-    name: "Free trading calculators",
-    itemListElement: TOOLS.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.title, url: `${SITE_URL}${t.href}` })),
-  };
-  const breadcrumbLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
-      { "@type": "ListItem", position: 2, name: "Tools", item: `${SITE_URL}/tools` },
-    ],
-  };
-
   return (
     <>
-      <Head>
-        <title>{TITLE}</title>
-        <meta name="description" content={DESC} />
-        <meta name="keywords" content="trading calculators, position size calculator, r multiple calculator, risk of ruin calculator, free trading tools, risk management calculator india" />
-        <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
-        <link rel="canonical" href={`${SITE_URL}/tools`} />
-        <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="JournalX" />
-        <meta property="og:title" content={TITLE} />
-        <meta property="og:description" content={DESC} />
-        <meta property="og:url" content={`${SITE_URL}/tools`} />
-        <meta property="og:image" content={`${SITE_URL}/assets/JournalX_Banner.png`} />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={TITLE} />
-        <meta name="twitter:description" content={DESC} />
-        <meta name="twitter:image" content={`${SITE_URL}/assets/JournalX_Banner.png`} />
-        <meta name="theme-color" content="#000000" />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListLd) }} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
-      </Head>
-
-      <div style={{ background: C.canvas, color: C.text, fontFamily: "Poppins, sans-serif", minHeight: "100vh" }}>
-        <LandingNav />
-        <main style={{ maxWidth: 980, margin: "0 auto", padding: "44px 20px 80px" }}>
-          <h1 style={{ font: "700 clamp(30px,5vw,46px)/1.1 Poppins", margin: "0 0 14px", letterSpacing: "-1.2px", textAlign: "center" }}>Free trading calculators</h1>
-          <p style={{ font: "400 clamp(15px,2vw,18px)/1.6 Poppins", color: C.muted, maxWidth: 600, margin: "0 auto 36px", textAlign: "center" }}>
-            Quick, no-signup tools to size your risk like a professional. Calculate here, then let JournalX track it automatically on every trade.
-          </p>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 18 }}>
-            {TOOLS.map(({ href, icon: Icon, title, desc }) => (
-              <a key={href} href={href} style={{ textDecoration: "none", color: "inherit" }}>
-                <div style={{ background: "rgba(22,26,32,0.6)", border: `1px solid ${C.border}`, borderRadius: 18, padding: 24, height: "100%" }}>
-                  <span style={{ display: "inline-flex", width: 44, height: 44, borderRadius: 12, background: "rgba(252,213,53,0.14)", color: C.yellow, alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
-                    <Icon size={20} aria-hidden="true" />
-                  </span>
-                  <h2 style={{ font: "600 18px Poppins", margin: "0 0 8px" }}>{title}</h2>
-                  <p style={{ font: "400 14px/1.6 Poppins", color: C.muted, margin: "0 0 12px" }}>{desc}</p>
-                  <span style={{ font: "600 13px Poppins", color: C.yellow, display: "inline-flex", alignItems: "center", gap: 5 }}>
-                    Open calculator <ArrowRight size={14} aria-hidden="true" />
-                  </span>
-                </div>
-              </a>
-            ))}
+      <SiteHead title={TITLE} desc={DESC} keywords={KEYWORDS} path="/tools" ld={[LIST_LD, crumbLd([["Tools", "/tools"]])]} />
+      <SiteShell>
+        <PageHero
+          crumbs={[["Tools"]]}
+          title="Free trading calculators"
+          lead="Quick, no-signup tools to size your risk like a professional. Calculate here, then let JournalX track it on every trade."
+        />
+        <section className={s.plansSec} aria-label="Calculators">
+          <div className="st-wrap">
+            <ul className={s.toolList}>
+              {TOOLS.map(([href, title, text, tone, q, a]) => (
+                <li key={href}><a href={href} data-tone={tone}>
+                  <h2>{title}</h2>
+                  <p>{text}</p>
+                  <span className={s.sum}>{q}<b className="st-num">{a}</b></span>
+                </a></li>
+              ))}
+            </ul>
           </div>
-
-          <div style={{ textAlign: "center", marginTop: 44 }}>
-            <a href="/register" style={{ textDecoration: "none" }}>
-              <button style={{ ...btnPrimary, padding: "14px 28px", fontSize: 15, background: `linear-gradient(90deg, ${C.yellow}, ${C.yellowDeep})` }}>
-                Start journaling free <ArrowRight size={16} aria-hidden="true" />
-              </button>
-            </a>
-          </div>
-        </main>
-        <LandingFooter />
-      </div>
+        </section>
+        <Close
+          title={<>Stop calculating <Hl tone="#fff">in your head</Hl></>}
+          text="JournalX logs every trade and works out your risk, R-multiples and drawdown for you. Free to start, no card."
+          second={["See all features", "/features"]}
+        />
+      </SiteShell>
     </>
   );
 }
+ToolsIndex.site = true;

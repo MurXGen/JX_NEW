@@ -15,10 +15,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createChart } from "lightweight-charts";
+import { Field, Unit, l } from "@/components/app/LogParts";
 import { MousePointerClick, Pencil, RotateCcw, Search, X } from "lucide-react";
 import { toBinanceSymbol } from "@/utils/livePrice";
 import { toTvSymbol } from "@/utils/tvSymbol";
-import Dropdown from "./Dropdown";
 import QuickFillChips from "./QuickFillChips";
 import TvChart from "./TvChart";
 
@@ -73,9 +73,8 @@ const round = (n) => {
   return Math.round(v * 10 ** d) / 10 ** d;
 };
 /* price formatter, adaptive decimals, no trailing-zero padding */
-const fmt = (v) => Number(v).toLocaleString(undefined, { maximumFractionDigits: priceDecimals(v) });
+
 /* money/P&L formatter, currency amounts, 2 dp */
-const fmtMoney = (v) => Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
 async function loadKlines(symbol, interval = "1h") {
   const b = toBinanceSymbol(symbol);
@@ -89,7 +88,6 @@ async function loadKlines(symbol, interval = "1h") {
     return null;
   }
 }
-
 
 /* TradingView's public symbol search, graceful fallback to free text */
 const stripTags = (s) => (s || "").replace(/<\/?[^>]+>/g, "");
@@ -278,7 +276,7 @@ export default function ChartAnnotator({
     }
     const markers = [];
     if (eT != null) markers.push({ time: eT, position: long ? "belowBar" : "aboveBar", color: long ? "#2ebd85" : "#f6465d", shape: long ? "arrowUp" : "arrowDown", text: "Entry" });
-    if (xT != null) markers.push({ time: xT, position: long ? "aboveBar" : "belowBar", color: "#fcd535", shape: long ? "arrowDown" : "arrowUp", text: "Exit" });
+    if (xT != null) markers.push({ time: xT, position: long ? "aboveBar" : "belowBar", color: document.documentElement.getAttribute("data-theme") === "light" ? "#7a5c00" : "#fcd535", shape: long ? "arrowDown" : "arrowUp", text: "Exit" });
     s.setMarkers(markers.sort((a, b) => a.time - b.time));
 
     // no entry/exit price lines, arrows only
@@ -328,10 +326,10 @@ export default function ChartAnnotator({
   };
 
   const phaseHint = embedMode
-    ? "Type your entry & exit below, the chart is read-only for this symbol (clickable marking is available for crypto pairs)"
-    : phase === "entry" ? "Click the chart to place your ENTRY"
-    : phase === "exit" ? "Now click to place your EXIT"
-    : "Entry & exit set, adjust or reset below";
+    ? "This chart is only for looking at. Type your entry and exit below; you can click to mark them on crypto pairs."
+    : phase === "entry" ? "Click the chart where you got in"
+    : phase === "exit" ? "Now click where you got out"
+    : "Both are marked. Change the numbers below, or clear the marks.";
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
@@ -341,12 +339,12 @@ export default function ChartAnnotator({
           style={{
             display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 12px",
             borderRadius: "var(--radius-md)", background: "var(--color-primary-subtle)", color: "var(--color-text-primary)",
-            font: "var(--text-small)", fontWeight: 700, flexShrink: 0, whiteSpace: "nowrap",
+            fontSize: 16, fontWeight: 700, flexShrink: 0, whiteSpace: "nowrap",
           }}
         >
           {symbol || "No symbol"}
-          {chartReady && <span style={{ display: "inline-flex", alignItems: "center", gap: 4, font: "var(--text-caption)", color: "var(--color-success-strong)", fontWeight: 600 }}><span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--color-success)" }} />live</span>}
-          {embedMode && <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)", fontWeight: 600 }}>TradingView</span>}
+          {chartReady && <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 16, color: "var(--color-success-strong)", fontWeight: 600 }}><span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--color-success)" }} />live</span>}
+          {embedMode && <span style={{ fontSize: 16, color: "var(--color-text-muted)", fontWeight: 600 }}>TradingView</span>}
         </span>
         <button
           type="button"
@@ -354,7 +352,7 @@ export default function ChartAnnotator({
           style={{ flex: 1, justifyContent: "center", minWidth: 0 }}
           onClick={() => setSearchOpen((v) => !v)}
         >
-          <Search size={14} /> Search TradingView
+          <Search size={18} aria-hidden="true" /> Other symbol
         </button>
       </div>
 
@@ -366,7 +364,8 @@ export default function ChartAnnotator({
               key={f.id}
               type="button"
               className={`jx-seg__btn ${tf === f.id ? "jx-seg__btn--active" : ""}`}
-              style={{ padding: "8px 4px", font: "var(--text-caption)", fontWeight: 600 }}
+              style={{ flex: 1, padding: 0 }}
+              aria-pressed={tf === f.id}
               onClick={() => setTf(f.id)}
             >
               {f.label}
@@ -382,7 +381,8 @@ export default function ChartAnnotator({
             <span className="jx-input__icon"><Search size={15} /></span>
             <input
               autoFocus
-              placeholder="Search any symbol, AAPL, EURUSD, XAUUSD, BTCUSDT…"
+              aria-label="Search any symbol"
+              placeholder="AAPL, EURUSD, BTCUSDT"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && query.trim()) pickSearch(query.trim().toUpperCase(), query.trim().toUpperCase()); }}
@@ -391,7 +391,7 @@ export default function ChartAnnotator({
               <X size={15} />
             </button>
           </div>
-          {searching && <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)" }}>Searching…</span>}
+          {searching && <span style={{ fontSize: 16, color: "var(--color-text-muted)" }}>Searching…</span>}
           {!searching && results.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 2, maxHeight: 220, overflowY: "auto" }}>
               {results.map((r) => (
@@ -403,8 +403,8 @@ export default function ChartAnnotator({
                   onClick={() => pickSearch(r.full, r.symbol)}
                 >
                   <span style={{ fontWeight: 700 }}>{r.symbol}</span>
-                  <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.desc}</span>
-                  <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)" }}>{r.exchange}{r.type ? ` · ${r.type}` : ""}</span>
+                  <span style={{ fontSize: 16, color: "var(--color-text-muted)", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.desc}</span>
+                  <span style={{ fontSize: 16, color: "var(--color-text-muted)" }}>{r.exchange}{r.type ? `, ${r.type}` : ""}</span>
                 </button>
               ))}
             </div>
@@ -419,14 +419,14 @@ export default function ChartAnnotator({
 
       {/* hint */}
       {active && (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, font: "var(--text-caption)", color: "var(--color-text-muted)" }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 16, color: "var(--color-text-muted)" }}>
           {chartReady ? <MousePointerClick size={13} /> : <Pencil size={13} />} {phaseHint}
         </span>
       )}
 
       {/* chart area */}
       {loading ? (
-        <div className="jx-card jx-card--flat" style={{ minHeight: 200, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--color-text-muted)", font: "var(--text-small)" }}>
+        <div className="jx-card jx-card--flat" style={{ minHeight: 200, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--color-text-muted)", fontSize: 16 }}>
           Loading chart…
         </div>
       ) : chartReady ? (
@@ -447,7 +447,7 @@ export default function ChartAnnotator({
             justifyContent: "center",
             textAlign: "center",
             padding: "var(--space-6) var(--space-4)",
-            font: "var(--text-small)",
+            fontSize: 16,
             color: "var(--color-text-muted)",
           }}
         >
@@ -455,147 +455,28 @@ export default function ChartAnnotator({
         </div>
       )}
 
-      {/* entry/exit + size + P&L, shown whenever a symbol is loaded */}
+      {/* the marks as numbers; the form's footer shows the P&L they make */}
       {active && (
-        <>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-2)" }}>
-            <div className="jx-field" style={{ minWidth: 0 }}>
-              <label className="jx-field__label" style={{ font: "var(--text-small)", fontWeight: 500 }}>Entry price</label>
-              <div className="jx-input" style={{ minWidth: 0 }}>
-                <input
-                  type="number"
-                  step="any"
-                  placeholder="0.00"
-                  value={entry?.price ?? ""}
-                  onChange={(e) => { const v = e.target.value; setEntry(v === "" ? null : { price: round(v), time: entry?.time ?? null }); }}
-                />
-              </div>
-            </div>
-            <div className="jx-field" style={{ minWidth: 0 }}>
-              <label className="jx-field__label" style={{ font: "var(--text-small)", fontWeight: 500 }}>Exit price</label>
-              <div className="jx-input" style={{ minWidth: 0 }}>
-                <input
-                  type="number"
-                  step="any"
-                  placeholder="0.00"
-                  value={exit?.price ?? ""}
-                  onChange={(e) => { const v = e.target.value; setExit(v === "" ? null : { price: round(v), time: exit?.time ?? null }); }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* position size, needed to turn the marks into a P&L */}
-          <div className="jx-field" style={{ minWidth: 0 }}>
-            <label className="jx-field__label" style={{ font: "var(--text-small)", fontWeight: 500 }}>Position size</label>
-            <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "stretch" }}>
-              <div className="jx-input" style={{ flex: 1, minWidth: 0 }}>
-                <input
-                  type="number"
-                  step="any"
-                  placeholder={sizeUnit === "usd" ? `${sym}5,000` : "0.5"}
-                  aria-label="Position size"
-                  value={size}
-                  onChange={(e) => setSize(e.target.value)}
-                />
-              </div>
-              {/* unit toggle — segmented tab UI (matches Mins/Hours) */}
-              <div className="jx-seg jx-seg--inline" style={{ flexShrink: 0 }}>
-                {[
-                  { v: "asset", l: symbol ? symbol.split("/")[0].slice(0, 6) : "Asset" },
-                  { v: "usd", l: quoteCode || "USD" },
-                ].map((o) => (
-                  <button
-                    key={o.v}
-                    type="button"
-                    className={`jx-seg__btn ${sizeUnit === o.v ? "jx-seg__btn--active" : ""}`}
-                    onClick={() => setSizeUnit(o.v)}
-                    style={{ whiteSpace: "nowrap" }}
-                  >
-                    {o.l}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div style={{ marginTop: "var(--space-2)" }}>
-              <QuickFillChips
-                value={size}
-                onPick={(v) => setSize(v)}
-                defaults={sizeUnit === "usd" ? ["100", "500", "1000", "5000"] : ["0.25", "0.5", "1", "2", "5"]}
-                storageKey={sizeUnit === "usd" ? `jx-size-cash-chips-${quoteCode}` : "jx-size-asset-chips"}
-                prefix={sizeUnit === "usd" ? sym : ""}
+        <div className={l.core}>
+          <div className={l.three}>
+            {[["Entry price", entry, setEntry], ["Exit price", exit, setExit]].map(([name, mark, setMark]) => (
+              <Field
+                key={name} label={name} type="number" value={mark?.price ?? ""}
+                onChange={(e) => { const v = e.target.value; setMark(v === "" ? null : { price: round(v), time: mark?.time ?? null }); }}
               />
-            </div>
+            ))}
+            <Field
+              wide label="Size" type="number" value={size} placeholder={sizeUnit === "usd" ? "5000" : "0.5"} onChange={(e) => setSize(e.target.value)}
+              post={<Unit label="Size in" value={sizeUnit} onChange={setSizeUnit} options={[["asset", symbol ? symbol.split("/")[0].slice(0, 6) : "Units"], ["usd", quoteCode || "USD"]]} />}
+            />
           </div>
-
-          {/* calculated P&L result card — shows cash P&L when a size is set,
-             otherwise the % return so there's always feedback from the marks */}
-          {(() => {
-            const e = entry?.price, x = exit?.price;
-            if (!e || !x) {
-              return (
-                <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", flexWrap: "wrap", font: "var(--text-caption)", color: "var(--color-text-muted)" }}>
-                  <span>Entry: <strong style={{ color: "var(--color-text-primary)" }}>{e ? fmt(e) : "—"}</strong></span>
-                  <span>Exit: <strong style={{ color: "var(--color-text-primary)" }}>{x ? fmt(x) : "—"}</strong></span>
-                  <button type="button" className="jx-btn jx-btn--ghost jx-btn--sm" onClick={reset} style={{ marginLeft: "auto" }}>
-                    <RotateCcw size={13} /> Reset points
-                  </button>
-                </div>
-              );
-            }
-            const dir = direction === "long" ? 1 : -1;
-            const pricePct = ((x - e) / e) * 100 * dir;
-            const hasCash = calc.pnl != null;
-            const positive = hasCash ? calc.pnl >= 0 : pricePct >= 0;
-            const col = positive ? "var(--color-success-strong)" : "var(--color-danger-strong)";
-            return (
-              <div
-                className="jx-card jx-card--flat"
-                style={{
-                  padding: "var(--space-4)",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "var(--space-3)",
-                  boxShadow: `inset 3px 0 0 0 ${col}`,
-                  background: positive
-                    ? "color-mix(in srgb, var(--color-success) 8%, var(--color-bg-elevated))"
-                    : "color-mix(in srgb, var(--color-danger) 8%, var(--color-bg-elevated))",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "var(--space-2)" }}>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-                    <span style={{ font: "var(--text-label)", letterSpacing: "0.6px", textTransform: "uppercase", color: "var(--color-text-muted)" }}>
-                      Estimated P&amp;L
-                    </span>
-                    <span style={{ font: "var(--text-h2)", fontWeight: 700, color: col, fontVariantNumeric: "tabular-nums", lineHeight: 1.1 }}>
-                      {hasCash
-                        ? `${calc.pnl < 0 ? "−" : "+"}${sym}${fmtMoney(Math.abs(calc.pnl))}`
-                        : `${pricePct >= 0 ? "+" : "−"}${fmt(Math.abs(Math.round(pricePct * 100) / 100))}%`}
-                    </span>
-                    <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)" }}>
-                      {hasCash
-                        ? <>Return {pricePct >= 0 ? "+" : "−"}{fmt(Math.abs(Math.round(pricePct * 100) / 100))}% · {direction === "long" ? "Long" : "Short"}</>
-                        : "Enter a position size above for the cash P&L"}
-                    </span>
-                  </div>
-                  <button type="button" className="jx-btn jx-btn--ghost jx-btn--sm" onClick={reset} style={{ flexShrink: 0 }}>
-                    <RotateCcw size={13} /> Reset
-                  </button>
-                </div>
-                <div style={{ display: "flex", gap: "var(--space-2)" }}>
-                  <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2, padding: "8px 12px", borderRadius: "var(--radius-md)", background: "var(--color-bg-muted)" }}>
-                    <span style={{ font: "var(--text-label)", letterSpacing: "0.5px", textTransform: "uppercase", color: "var(--color-text-muted)" }}>Entry</span>
-                    <span style={{ font: "var(--text-body-md)", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fmt(e)}</span>
-                  </span>
-                  <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2, padding: "8px 12px", borderRadius: "var(--radius-md)", background: "var(--color-bg-muted)" }}>
-                    <span style={{ font: "var(--text-label)", letterSpacing: "0.5px", textTransform: "uppercase", color: "var(--color-text-muted)" }}>Exit</span>
-                    <span style={{ font: "var(--text-body-md)", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fmt(x)}</span>
-                  </span>
-                </div>
-              </div>
-            );
-          })()}
-        </>
+          <QuickFillChips
+            value={size} onPick={(v) => setSize(v)} prefix={sizeUnit === "usd" ? sym : ""}
+            defaults={sizeUnit === "usd" ? ["100", "500", "1000", "5000"] : ["0.25", "0.5", "1", "2", "5"]}
+            storageKey={sizeUnit === "usd" ? `jx-size-cash-chips-${quoteCode}` : "jx-size-asset-chips"}
+          />
+          {(entry?.price || exit?.price) && <button type="button" className={l.tool} onClick={reset}><RotateCcw size={18} aria-hidden="true" /> <span>Clear the marks</span></button>}
+        </div>
       )}
     </div>
   );

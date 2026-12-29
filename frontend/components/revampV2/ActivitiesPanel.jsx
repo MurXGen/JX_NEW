@@ -1,26 +1,12 @@
 "use client";
 
-/* Learn & Focus, two quick focus games (reflex + mental math) with local
-   high scores, plus the latest articles (reveal-all on scroll). No XP. */
+/* Learn: articles, newest first, and two short focus games whose best scores
+   are kept on this device. */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Brain,
-  Crosshair,
-  Timer,
-  Trophy,
-  RotateCcw,
-  ArrowRight,
-  BookOpen,
-  Play,
-} from "lucide-react";
-import Badge from "./Badge";
-import Button from "./Button";
-import ov from "@/components/app/Overview.module.css";
+import da from "@/components/app/Data.module.css";
 import lf from "@/components/app/Learn.module.css";
 import { getAllPosts, fmtDate } from "@/utils/blogs";
-
-const muted = { color: "var(--color-text-muted)" };
 
 /* ---------- local high-score helpers ---------- */
 const readBest = (k) => {
@@ -30,20 +16,19 @@ const writeBest = (k, v) => {
   try { localStorage.setItem(k, String(v)); } catch {}
 };
 
-/* ================= shared game frame ================= */
-function GameCard({ icon: Icon, title, sub, best, bestLabel, children }) {
+/* ---------- shared game frame ---------- */
+function GameCard({ title, sub, best, tone, children }) {
   return (
-    <div className={lf.game}>
+    <section className={lf.game} data-tone={tone}>
       <div className={lf.gameHead}>
-        <span className={lf.gameIco} aria-hidden="true"><Icon size={19} /></span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <h3 className={lf.gameTitle}>{title}</h3>
-          <p className={lf.gameSub}>{sub}</p>
+        <div>
+          <h2>{title}</h2>
+          <p>{sub}</p>
         </div>
-        <span className={lf.best} title={bestLabel}><Trophy size={12} aria-hidden="true" /> Best {best}</span>
+        {best > 0 && <span>Best <b className="st-num">{best}</b></span>}
       </div>
       {children}
-    </div>
+    </section>
   );
 }
 
@@ -68,7 +53,7 @@ function Countdown({ n }) {
   );
 }
 
-/* ================= Reflex game (30s round) ================= */
+/* ---------- Reflex game (30s round) ---------- */
 const REFLEX_SECS = 30;
 const TARGET_LIFE = 1100; // ms a target stays before it counts as a miss
 
@@ -132,13 +117,13 @@ function ReflexGame() {
   const acc = hits + misses ? Math.round((hits / (hits + misses)) * 100) : 0;
   const rating =
     !hits ? "No hits this round"
-    : avg < 350 ? "Lightning reflexes"
-    : avg < 500 ? "Sharp and steady"
-    : avg < 700 ? "Solid, keep practising"
-    : "Warming up";
+    : avg < 350 ? "Very fast"
+    : avg < 500 ? "Quick"
+    : avg < 700 ? "Steady"
+    : "A slow start";
 
   return (
-    <GameCard icon={Crosshair} title="Reflex trainer" sub={`Hit each target before it vanishes · ${REFLEX_SECS} seconds`} best={best} bestLabel="Most hits in one round">
+    <GameCard tone="peach" title="Quick hands" sub={`Hit each target before it goes. ${REFLEX_SECS} seconds.`} best={best}>
       <div className={lf.stage} data-playing={phase === "playing" || undefined} onClick={missTap}>
         {phase === "playing" && (
           <>
@@ -164,27 +149,22 @@ function ReflexGame() {
         {phase === "idle" && (
           <div className={lf.intro}>
             <b>How fast can you react?</b>
-            <ul>
-              <li>A target appears somewhere in the box</li>
-              <li>Hit it before it shrinks away (about 1 second)</li>
-              <li>Missed targets and stray taps lower your accuracy</li>
-            </ul>
-            <button type="button" className={`${ov.btn} ${ov.gold}`} onClick={(e) => { e.stopPropagation(); start(); }}><Play size={15} aria-hidden="true" /> Start round</button>
+            <p>A target shows up somewhere in this box for about a second. Stray taps count against you.</p>
+            <button type="button" className="st-btn" onClick={(e) => { e.stopPropagation(); start(); }}>Start</button>
           </div>
         )}
 
         {phase === "done" && (
           <div className={lf.result} onClick={(e) => e.stopPropagation()}>
-            {newBest && <span className={lf.newBest}><Trophy size={13} aria-hidden="true" /> New best</span>}
+            {newBest && <span className={lf.newBest}>New best</span>}
             <b className={lf.resultBig}>{hits} <small>hits</small></b>
             <span className={lf.rating}>{rating}</span>
             <div className={lf.resultStats}>
-              <div><span>Avg reaction</span><b>{avg ? `${Math.round(avg)} ms` : "—"}</b></div>
-              <div><span>Fastest</span><b>{fastest ? `${Math.round(fastest)} ms` : "—"}</b></div>
+              <div><span>Average</span><b>{avg ? `${Math.round(avg)} ms` : "None"}</b></div>
+              <div><span>Fastest</span><b>{fastest ? `${Math.round(fastest)} ms` : "None"}</b></div>
               <div><span>Accuracy</span><b>{acc}%</b></div>
             </div>
-            <p className={lf.why}>Faster, cleaner reactions mean less hesitation on entries and a quicker hand on your stop.</p>
-            <button type="button" className={`${ov.btn} ${ov.gold}`} onClick={start}><RotateCcw size={15} aria-hidden="true" /> Play again</button>
+            <button type="button" className="st-btn" onClick={start}>Play again</button>
           </div>
         )}
       </div>
@@ -192,7 +172,7 @@ function ReflexGame() {
   );
 }
 
-/* ================= Mental math streak ================= */
+/* ---------- Mental math streak ---------- */
 const OPS = [
   { id: "add", sym: "+", label: "Addition" },
   { id: "subtract", sym: "−", label: "Subtraction" },
@@ -274,20 +254,20 @@ function CalcGame() {
   };
 
   return (
-    <GameCard icon={Brain} title="Mental math streak" sub="Answer before the timer runs out · one mistake ends the run" best={best} bestLabel={`Best streak in ${opLabel}`}>
+    <GameCard tone="violet" title="Sums in your head" sub="Answer before time runs out. One mistake ends it." best={best}>
       <div className={lf.stage} data-shake={shake || undefined}>
         {phase === "idle" && (
           <div className={lf.intro}>
             <b>Pick what to practise</b>
-            <div className={lf.ops} role="radiogroup" aria-label="Operation">
+            <div className={lf.ops} role="radiogroup" aria-label="Sums">
               {OPS.map((o) => (
                 <button key={o.id} type="button" role="radio" aria-checked={op === o.id} onClick={() => setOp(o.id)}>
                   <span aria-hidden="true">{o.sym}</span>{o.label}
                 </button>
               ))}
             </div>
-            <small className={lf.introNote}>Best in {opLabel}: <b>{best}</b> · questions get harder every 5 answers</small>
-            <button type="button" className={`${ov.btn} ${ov.gold}`} onClick={start}><Play size={15} aria-hidden="true" /> Start run</button>
+            <p>They get harder after every 5 right answers.</p>
+            <button type="button" className="st-btn" onClick={start}>Start</button>
           </div>
         )}
 
@@ -316,16 +296,16 @@ function CalcGame() {
                   onChange={(e) => setVal(e.target.value.replace(/[^0-9-]/g, ""))}
                   className={lf.answerInput}
                 />
-                <button type="submit" className={`${ov.btn} ${ov.gold}`} disabled={val === ""}>Enter</button>
+                <button type="submit" className="st-btn" disabled={val === ""}>Enter</button>
               </div>
-              <small className={lf.introNote}>Press Enter to submit · {Math.ceil(tLeft)}s</small>
+              <p>{Math.ceil(tLeft)}s left</p>
             </form>
           </>
         )}
 
         {phase === "done" && end && (
           <div className={lf.result}>
-            {newBest && <span className={lf.newBest}><Trophy size={13} aria-hidden="true" /> New best</span>}
+            {newBest && <span className={lf.newBest}>New best</span>}
             <b className={lf.resultBig}>{score} <small>in a row</small></b>
             <span className={lf.rating}>
               {end.reason === "time" ? "Out of time" : "Wrong answer"} on {end.question?.a} {end.question?.sym} {end.question?.b}
@@ -333,11 +313,11 @@ function CalcGame() {
             <div className={lf.resultStats}>
               {end.reason === "wrong" && <div><span>You answered</span><b className={lf.bad}>{end.given}</b></div>}
               <div><span>Correct answer</span><b>{end.answer}</b></div>
-              <div><span>Best in {opLabel}</span><b>{best}</b></div>
+              <div><span>Best at {opLabel.toLowerCase()}</span><b>{best}</b></div>
             </div>
             <div className={lf.resultBtns}>
-              <button type="button" className={`${ov.btn} ${ov.gold}`} onClick={start}><RotateCcw size={15} aria-hidden="true" /> Play again</button>
-              <button type="button" className={`${ov.btn} ${ov.ghost}`} onClick={() => setPhase("idle")}>Change operation</button>
+              <button type="button" className="st-btn" onClick={start}>Play again</button>
+              <button type="button" className="st-link" onClick={() => setPhase("idle")}>Change the sums</button>
             </div>
           </div>
         )}
@@ -346,7 +326,10 @@ function CalcGame() {
   );
 }
 
-/* ================= Articles (recent first, reveal all on scroll) ============ */
+/* ---------- articles ---------- */
+const TONES = ["gold", "plan", "violet", "peach", "win", "none"];
+const toneOf = (cats, c) => (c === "All" ? "gold" : TONES[Math.max(0, cats.indexOf(c) - 1) % TONES.length]);
+
 function Articles() {
   const posts = useMemo(
     () => getAllPosts().slice().sort((a, b) => new Date(b.date) - new Date(a.date)),
@@ -355,7 +338,7 @@ function Articles() {
   const cats = useMemo(() => ["All", ...[...new Set(posts.map((p) => p.category).filter(Boolean))]], [posts]);
   const [cat, setCat] = useState("All");
   const list = cat === "All" ? posts : posts.filter((p) => p.category === cat);
-  const PAGE = 10; // articles shown up front, then lazy-loaded in batches of 10
+  const PAGE = 13; // shown up front, then more as you scroll
   const [visible, setVisible] = useState(PAGE);
   useEffect(() => setVisible(PAGE), [cat]);
   const sentinelRef = useRef(null);
@@ -371,79 +354,47 @@ function Articles() {
     return () => io.disconnect();
   }, [list.length]);
 
-  const [feat, ...rest] = list;
   return (
     <section className={lf.section} aria-labelledby="lf-read">
-      <div className={lf.sectionHead}>
-        <div>
-          <h2 id="lf-read" className={lf.sectionTitle}><BookOpen size={16} aria-hidden="true" /> Read up on your edge</h2>
-          <p className={lf.sectionSub}>Short, practical articles on risk, psychology and strategy</p>
-        </div>
-        <a href="/blogs" target="_blank" rel="noopener" className={`${ov.btn} ${ov.ghost}`}>
-          All articles <ArrowRight size={14} aria-hidden="true" />
-        </a>
+      <div className={lf.top}>
+        <h2 id="lf-read" className={da.title}>Articles</h2>
+        <a href="/blogs" target="_blank" rel="noopener" className="st-link">Open the blog<span className="st-sr"> (new tab)</span></a>
       </div>
 
-      <div className={lf.cats} role="group" aria-label="Filter articles by topic">
-        {cats.map((c) => (
-          <button key={c} type="button" aria-pressed={cat === c} onClick={() => setCat(c)}>
-            {c}{c !== "All" && <small>{posts.filter((p) => p.category === c).length}</small>}
-          </button>
+      <div className={lf.cats} role="group" aria-label="Topic">
+        {cats.map((c) => <button key={c} type="button" data-tone={toneOf(cats, c)} aria-pressed={cat === c} onClick={() => setCat(c)}>{c}</button>)}
+      </div>
+
+      <ul className={lf.posts}>
+        {list.slice(0, visible).map((p, i) => (
+          <li key={p.slug} data-tone={toneOf(cats, p.category)} data-first={i === 0 || undefined}>
+            <a href={`/blogs/${p.slug}`} target="_blank" rel="noopener">
+              <span className={lf.tag}>{p.category}</span>
+              <b>{p.title}</b>
+              {i === 0 && <span className={lf.excerpt}>{p.excerpt}</span>}
+              <small>{fmtDate(p.date)}, {p.minutes} min read</small>
+            </a>
+          </li>
         ))}
-      </div>
+      </ul>
 
-      {feat && (
-        <a href={`/blogs/${feat.slug}`} target="_blank" rel="noopener" className={lf.feature}>
-          <span className={lf.featKicker}>Latest · {feat.category} · {feat.minutes} min read</span>
-          <span className={lf.featTitle}>{feat.title}</span>
-          <span className={lf.featEx}>{feat.excerpt}</span>
-          <span className={lf.featCta}>Read article <ArrowRight size={14} aria-hidden="true" /></span>
-        </a>
-      )}
-
-      <div className={lf.grid}>
-        {rest.slice(0, visible - 1).map((p) => (
-          <a key={p.slug} href={`/blogs/${p.slug}`} target="_blank" rel="noopener" className={lf.post}>
-            <span className={lf.tag}>{p.category} · {p.minutes} min</span>
-            <span className={lf.postTitle}>{p.title}</span>
-            <span className={lf.postEx}>{p.excerpt}</span>
-            <span className={lf.postDate}>{fmtDate(p.date)}</span>
-          </a>
-        ))}
-      </div>
-
-      {visible < list.length && (
-        <div ref={sentinelRef} className={lf.more} aria-live="polite">Loading more articles…</div>
-      )}
-      {visible >= list.length && list.length > PAGE && <p className={lf.more}>You&apos;ve reached the end · {list.length} articles</p>}
+      {visible < list.length && <div ref={sentinelRef} className={lf.more} aria-live="polite">Loading more</div>}
     </section>
   );
 }
 
-/* ================= Panel ================= */
+/* ---------- page ---------- */
 export default function ActivitiesPanel() {
   return (
-    <div className={`${ov.root} ${lf.root}`}>
-      <header className={ov.head}>
-        <div>
-          <h1 className={ov.title}>Learn &amp; Focus</h1>
-          <p className={ov.sub}>Reset between trades with a quick focus game, then read up on your edge.</p>
-        </div>
+    <div className={`st st-over ${da.root} ${lf.root}`}>
+      <header>
+        <h1>Learn</h1>
+        <p>Clear your head with a short game, or read up before the next session.</p>
       </header>
-
-      <section className={lf.section} aria-labelledby="lf-games">
-        <div className={lf.sectionHead}>
-          <div>
-            <h2 id="lf-games" className={lf.sectionTitle}><Timer size={16} aria-hidden="true" /> Focus games</h2>
-            <p className={lf.sectionSub}>Two-minute resets after a loss or before a session. Best scores are saved on this device.</p>
-          </div>
-        </div>
-        <div className={`${lf.games} ${lf.legacy}`}>
-          <ReflexGame />
-          <CalcGame />
-        </div>
-      </section>
-
+      <div className={lf.games}>
+        <ReflexGame />
+        <CalcGame />
+      </div>
       <Articles />
     </div>
   );

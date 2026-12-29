@@ -1,15 +1,16 @@
 // contexts/DataContext.jsx
 import { createContext, useContext, useState, useEffect, useRef } from "react";
-import axios from "axios";
 import Cookies from "js-cookie";
 import { useRouter } from "next/router";
 import { fetchAccountsAndTrades } from "@/utils/fetchAccountAndTrades";
 import { getFromIndexedDB, saveToIndexedDB } from "@/utils/indexedDB";
 import { calculateStats } from "@/utils/calculateStats";
 import { fetchUserInfo } from "@/utils/userInfo";
-import Toast from "@/components/revampV2/Toast";
+import dynamic from "next/dynamic";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL;
+/* Renders nothing until a message arrives. Loaded on its own so the animation
+   library stays out of the bundle every page shares. */
+const Toast = dynamic(() => import("@/components/revampV2/Toast"), { ssr: false });
 
 const DataContext = createContext();
 
@@ -22,9 +23,7 @@ const PUBLIC_PATHS = [
   "/register",
   "/forgot-password",
   "/view-trades",
-  "/share-trades",
   "/pricing",
-  "/pricingpage",
   "/contact",
   "/privacy-policy",
   "/terms-services",
@@ -42,8 +41,10 @@ export const DataProvider = ({ children }) => {
   const [toast, setToast] = useState(null); // transient status toast (fades)
   const refreshTimer = useRef(null);
   const toastTimer = useRef(null);
-  const flashToast = (msg, type = "success", ms = 3500) => {
-    setToast({ type, msg });
+  const toasted = useRef(false); // the toast code loads with the first message
+  const flashToast = (msg, type = "success", ms = 3500, more) => {
+    toasted.current = true;
+    setToast({ type, msg, ...more });
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(null), ms);
   };
@@ -55,7 +56,6 @@ export const DataProvider = ({ children }) => {
   const [tradesCount, setTradesCount] = useState({});
   const [stats, setStats] = useState({});
   const [dailyData, setDailyData] = useState([]);
-  const [candles, setCandles] = useState([]);
   const [longTrades, setLongTrades] = useState(0);
   const [shortTrades, setShortTrades] = useState(0);
   const [apiCallFailed, setApiCallFailed] = useState(false);
@@ -123,7 +123,10 @@ export const DataProvider = ({ children }) => {
       setLoading(false);
       const until = last + USERINFO_THROTTLE_MS;
       const secs = Math.max(1, Math.ceil((until - now) / 1000));
-      flashToast(`Loading up your data · fresh data in ${secs}s`);
+      // right after a payment the plan message is the one that matters
+      let paid = false;
+      try { paid = !!(localStorage.getItem("jx-just-upgraded") || localStorage.getItem("jx-plan-pending")); } catch {}
+      if (!paid) flashToast(`New trades load by themselves in ${secs} seconds.`, "info", 3500, { title: "Updated a moment ago", low: true });
       clearTimeout(refreshTimer.current);
       refreshTimer.current = setTimeout(() => loadData(true), Math.max(0, until - now));
       return;
@@ -278,7 +281,7 @@ export const DataProvider = ({ children }) => {
   return (
     <DataContext.Provider value={value}>
       {children}
-      <Toast toast={toast} />
+      {toasted.current && <Toast toast={toast} />}
     </DataContext.Provider>
   );
 };

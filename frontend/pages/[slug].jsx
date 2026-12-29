@@ -12,9 +12,10 @@ import { PROP_FIRM_PAGES, PROP_FIRM_SLUGS } from "@/data/propFirmPages";
 
 const ALL_PAGES = { ...BROKER_PAGES, ...PROP_FIRM_PAGES };
 
-export default function ProgrammaticLanding({ cfg }) {
-  return <MarketLanding cfg={cfg} />;
+export default function ProgrammaticLanding({ cfg, kind, related }) {
+  return <MarketLanding cfg={cfg} kind={kind} related={related} />;
 }
+ProgrammaticLanding.site = true;
 
 export async function getStaticPaths() {
   return {
@@ -26,5 +27,9 @@ export async function getStaticPaths() {
 export async function getStaticProps({ params }) {
   const cfg = ALL_PAGES[params.slug];
   if (!cfg) return { notFound: true };
-  return { props: { cfg } };
+  const kind = BROKER_PAGES[params.slug] ? "broker" : "prop";
+  const related = Object.values(kind === "broker" ? BROKER_PAGES : PROP_FIRM_PAGES)
+    .filter((p) => p.slug !== params.slug)
+    .map((p) => [`${p.market} trading journal`, `/${p.slug}`]);
+  return { props: { cfg, kind, related } };
 }

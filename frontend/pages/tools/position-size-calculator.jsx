@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import ToolPage, { toolCard, toolInput, toolLabel, TC, WorkedExample, Glossary } from "@/components/tools/ToolPage";
+import ToolPage, { Calc, Big, Say, Facts, Field, WorkedExample, Glossary } from "@/components/tools/ToolPage";
 
 const RELATED = [
   { href: "/tools/r-multiple-calculator", label: "R-Multiple Calculator" },
@@ -36,14 +34,6 @@ export default function PositionSizeCalculator() {
   const fmt = (n) => n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
   const valid = acc > 0 && rp > 0 && perUnit > 0;
 
-  const Result = ({ label, value, accent, sub }) => (
-    <div style={{ ...toolCard, padding: 16, flex: 1, minWidth: 150 }}>
-      <div style={{ font: "400 12px Poppins", color: TC.dim, marginBottom: 4 }}>{label}</div>
-      <div style={{ font: "700 22px Poppins", color: accent || TC.text, letterSpacing: "-0.5px" }}>{value}</div>
-      {sub && <div style={{ font: "400 11.5px Poppins", color: TC.dim, marginTop: 3 }}>{sub}</div>}
-    </div>
-  );
-
   const worked = valid
     ? [
         `Risk amount = account × risk% = ₹${fmt(acc)} × ${rp}% = ₹${fmt(riskAmt)}`,
@@ -73,52 +63,37 @@ export default function PositionSizeCalculator() {
       ]}
       related={RELATED}
     >
-      <div style={{ ...toolCard }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 14 }}>
-          <div>
-            <label style={toolLabel} htmlFor="ps-acc">Account size (₹)</label>
-            <input id="ps-acc" style={toolInput} inputMode="decimal" value={account} onChange={(e) => setAccount(e.target.value)} />
-          </div>
-          <div>
-            <label style={toolLabel} htmlFor="ps-risk">Risk per trade (%)</label>
-            <input id="ps-risk" style={toolInput} inputMode="decimal" value={riskPct} onChange={(e) => setRiskPct(e.target.value)} />
-          </div>
-          <div>
-            <label style={toolLabel} htmlFor="ps-entry">Entry price (₹)</label>
-            <input id="ps-entry" style={toolInput} inputMode="decimal" value={entry} onChange={(e) => setEntry(e.target.value)} />
-          </div>
-          <div>
-            <label style={toolLabel} htmlFor="ps-stop">Stop-loss price (₹)</label>
-            <input id="ps-stop" style={toolInput} inputMode="decimal" value={stop} onChange={(e) => setStop(e.target.value)} />
-          </div>
-          <div>
-            <label style={toolLabel} htmlFor="ps-target">Target price (₹), optional</label>
-            <input id="ps-target" style={toolInput} inputMode="decimal" placeholder="e.g. 106" value={target} onChange={(e) => setTarget(e.target.value)} />
-          </div>
-        </div>
-
+      <Calc
+        tone={valid ? "gold" : "none"}
+        inputs={<>
+          <Field id="ps-acc" label="Account size" value={account} onChange={setAccount} unit="₹" />
+          <Field id="ps-risk" label="Risk per trade" value={riskPct} onChange={setRiskPct} unit="%" end />
+          <Field id="ps-entry" label="Entry price" value={entry} onChange={setEntry} unit="₹" />
+          <Field id="ps-stop" label="Stop-loss price" value={stop} onChange={setStop} unit="₹" />
+          <Field id="ps-target" label="Target price (optional)" value={target} onChange={setTarget} unit="₹" placeholder="e.g. 106" />
+        </>}
+      >
         {perUnit === 0 ? (
-          <p style={{ font: "400 12.5px Poppins", color: TC.red, margin: "16px 0 0" }}>Entry and stop can&apos;t be equal, there&apos;s no risk distance to size against.</p>
+          <Say>Entry and stop can&apos;t be equal, there&apos;s no risk distance to size against.</Say>
         ) : (
           <>
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 18 }}>
-              <Result label="Risk amount" value={`₹${fmt(riskAmt)}`} accent={TC.red} sub={`${rp}% of account`} />
-              <Result label="Risk per unit (1R)" value={`₹${fmt(perUnit)}`} />
-              <Result label="Position size" value={`${fmt(qty)} units`} accent={TC.yellow} sub={`exact ${fmt(qtyExact)}`} />
-              <Result label="Position value" value={`₹${fmt(posValue)}`} accent={TC.green} />
-              {hasTarget && <Result label="Potential profit" value={`₹${fmt(potentialProfit)}`} accent={TC.green} sub={`${fmt(rr)}R reward:risk`} />}
-            </div>
-
-            <p style={{ font: "400 13px/1.6 Poppins", color: TC.muted, margin: "14px 0 0" }}>
-              Buy <strong style={{ color: TC.text }}>{fmt(qty)} units</strong>. If your ₹{fmt(st)} stop is hit you lose
-              <strong style={{ color: TC.red }}> ≈₹{fmt(actualLoss)}</strong> ({lossPct.toFixed(2)}% of your account).
-              {hasTarget && <> If your ₹{fmt(tg)} target is hit you make <strong style={{ color: TC.green }}>≈₹{fmt(potentialProfit)}</strong>, a {fmt(rr)}R trade.</>}
-            </p>
-
-            <WorkedExample lines={worked} />
+            <Big label="Position size" value={`${fmt(qty)} units`} />
+            <Say>
+              If your ₹{fmt(st)} stop is hit you lose about <b>₹{fmt(actualLoss)}</b>, {lossPct.toFixed(2)}% of your account.
+              {hasTarget && <> If your ₹{fmt(tg)} target is hit you make about <b>₹{fmt(potentialProfit)}</b>, a {fmt(rr)}R trade.</>}
+            </Say>
+            <Facts rows={[
+              ["Risk amount", `₹${fmt(riskAmt)}`, { tone: "down", sub: `${rp}% of account` }],
+              ["Risk per unit (1R)", `₹${fmt(perUnit)}`],
+              ["Position value", `₹${fmt(posValue)}`],
+              ["Before rounding down", `${fmt(qtyExact)} units`],
+              hasTarget && ["Potential profit", `₹${fmt(potentialProfit)}`, { tone: "up", sub: `${fmt(rr)}R` }],
+            ]} />
           </>
         )}
-      </div>
+      </Calc>
+
+      <WorkedExample lines={worked} />
 
       <Glossary
         items={[
@@ -130,3 +105,4 @@ export default function PositionSizeCalculator() {
     </ToolPage>
   );
 }
+PositionSizeCalculator.site = true;

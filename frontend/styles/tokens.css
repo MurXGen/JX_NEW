@@ -33,20 +33,20 @@
   --red-500: #f6465d;
   --red-600: #d6304a;
 
-  /* ---- Typography (Poppins) ---- */
-  --jx-font: "Poppins", -apple-system, BlinkMacSystemFont, sans-serif;
-  --text-display: 600 30px/38px var(--jx-font);
-  --text-h1: 600 24px/32px var(--jx-font);
-  --text-h2: 600 19px/26px var(--jx-font);
-  --text-h3: 600 16px/24px var(--jx-font);
-  --text-title: 600 14px/20px var(--jx-font);
-  --text-body-lg: 400 15px/22px var(--jx-font);
-  --text-body-md: 500 13.5px/20px var(--jx-font);
-  --text-body: 400 13.5px/20px var(--jx-font);
-  --text-small: 400 12.5px/18px var(--jx-font);
-  --text-caption: 400 11.5px/16px var(--jx-font);
-  --text-label: 500 11px/16px var(--jx-font); /* letter-spacing: .6px */
-  --text-stat: 600 22px/28px var(--jx-font); /* letter-spacing: -0.5px */
+  /* ---- Typography (site font where loaded, else Poppins) ---- */
+  --jx-font: var(--font-sans, "Poppins"), -apple-system, BlinkMacSystemFont, sans-serif;
+  --text-display: 600 32px/38px var(--jx-font);
+  --text-h1: 600 26px/32px var(--jx-font);
+  --text-h2: 600 21px/27px var(--jx-font);
+  --text-h3: 600 18px/25px var(--jx-font);
+  --text-title: 600 16px/22px var(--jx-font);
+  --text-body-lg: 400 16px/24px var(--jx-font);
+  --text-body-md: 500 15px/22px var(--jx-font);
+  --text-body: 400 15px/22px var(--jx-font);
+  --text-small: 400 14px/20px var(--jx-font);
+  --text-caption: 400 13px/18px var(--jx-font);
+  --text-label: 500 13px/17px var(--jx-font); /* letter-spacing: .6px */
+  --text-stat: 600 23px/28px var(--jx-font); /* letter-spacing: -0.5px */
 
   /* ---- Spacing / radius ---- */
   --space-1: 4px;
@@ -65,32 +65,32 @@
   --radius-xl: 20px;
   --radius-pill: 999px;
 
-  /* ---- Semantic: LIGHT (Figma reference) ---- */
+  /* ---- Semantic: LIGHT (site white, see site.css) ---- */
   --color-primary: var(--yellow-300);
-  --color-primary-hover: var(--yellow-400);
-  --color-primary-foreground: var(--gray-800);
-  --color-primary-subtle: var(--yellow-50);
+  --color-primary-hover: #f3c614;
+  --color-primary-foreground: #17191d;
+  --color-primary-subtle: #fdf3cc;
 
-  --color-bg-canvas: #f2f3f6;
+  --color-bg-canvas: #ffffff;
   --color-bg-surface: #ffffff;
-  --color-bg-muted: var(--gray-100);
+  --color-bg-muted: #f4f4f1;
   --color-bg-elevated: #ffffff;
 
-  --color-text-primary: var(--gray-800);
-  --color-text-secondary: var(--gray-600);
-  --color-text-muted: var(--gray-500);
-  --color-text-disabled: var(--gray-400);
+  --color-text-primary: #17191d;
+  --color-text-secondary: #484d56;
+  --color-text-muted: #646a74;
+  --color-text-disabled: #9a9ea6;
 
-  --color-border: var(--gray-200);
-  --color-border-strong: var(--gray-300);
+  --color-border: #e4e5e7;
+  --color-border-strong: #c8cacd;
   --color-ring: var(--yellow-300);
 
-  --color-success: var(--green-500);
-  --color-success-strong: var(--green-600);
-  --color-success-subtle: var(--green-100);
-  --color-danger: var(--red-500);
-  --color-danger-strong: var(--red-600);
-  --color-danger-subtle: var(--red-100);
+  --color-success: #1fa56b;
+  --color-success-strong: #0c7a4c;
+  --color-success-subtle: #dcf3e6;
+  --color-danger: #e4485a;
+  --color-danger-strong: #c0283a;
+  --color-danger-subtle: #ffe5e1;
 
   --shadow-sm: 0 1px 2px rgba(15, 23, 41, 0.06);
   --shadow-md:
@@ -103,42 +103,42 @@
 @media (max-width: 640px) {
   :root {
     --text-display: 600 30px/38px var(--jx-font);
-    --text-h1: 600 26px/34px var(--jx-font);
-    --text-h2: 600 20px/28px var(--jx-font);
-    --text-h3: 500 18px/26px var(--jx-font);
-    --text-title: 600 15px/22px var(--jx-font);
-    --text-body-lg: 400 15px/22px var(--jx-font);
+    --text-h1: 600 25px/31px var(--jx-font);
+    --text-h2: 600 21px/27px var(--jx-font);
+    --text-h3: 600 18px/25px var(--jx-font);
+    --text-title: 600 16px/22px var(--jx-font);
+    --text-body-lg: 400 16px/24px var(--jx-font);
     --text-stat: 600 22px/28px var(--jx-font);
   }
 }
 
-/* ---- Semantic: DARK (Binance gray ramp, primary unchanged) ---- */
+/* ---- Semantic: DARK (warm charcoal, same values as site.css) ---- */
 [data-theme="dark"] {
   --color-primary: var(--yellow-300);
-  --color-primary-hover: var(--yellow-400);
-  --color-primary-foreground: var(--gray-900);
+  --color-primary-hover: #ffe066;
+  --color-primary-foreground: #17191d;
   --color-primary-subtle: rgba(252, 213, 53, 0.12);
 
-  --color-bg-canvas: #16161a;
-  --color-bg-surface: #1e1e23;
-  --color-bg-muted: #26262d;
-  --color-bg-elevated: #2b2b32;
+  --color-bg-canvas: #262624;
+  --color-bg-surface: #30302e;
+  --color-bg-muted: #3a3937;
+  --color-bg-elevated: #3a3937;
 
-  --color-text-primary: #eaecef;
-  --color-text-secondary: #c8cdd4;
-  --color-text-muted: var(--gray-400);
-  --color-text-disabled: var(--gray-500);
+  --color-text-primary: #faf9f5;
+  --color-text-secondary: #c9c6bc;
+  --color-text-muted: #a8a499;
+  --color-text-disabled: #8f8b80;
 
-  --color-border: var(--gray-700);
-  --color-border-strong: var(--gray-600);
+  --color-border: #3e3d39;
+  --color-border-strong: #5a5852;
   --color-ring: var(--yellow-300);
 
-  --color-success: var(--green-500);
-  --color-success-strong: var(--green-600);
-  --color-success-subtle: rgba(46, 189, 133, 0.14);
-  --color-danger: var(--red-500);
-  --color-danger-strong: var(--red-600);
-  --color-danger-subtle: rgba(246, 70, 93, 0.14);
+  --color-success: #3fae7b;
+  --color-success-strong: #74d3a2;
+  --color-success-subtle: #274535;
+  --color-danger: #e5675f;
+  --color-danger-strong: #ff9c94;
+  --color-danger-subtle: #55322e;
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md:

@@ -1,21 +1,21 @@
 "use client";
 
-/* App sidebar: journal switcher, Log trade, grouped navigation and a quiet
-   footer (support, theme, profile). Collapsible (persisted). Hidden on
-   phones, where the bottom bar takes over. Same props as the old Sidebar. */
+/* App sidebar: journal switcher, Log a trade, grouped navigation and a quiet
+   footer (plan, support, theme, profile). Collapsible (persisted). Hidden on
+   phones, where the bottom bar takes over. */
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import {
-  ChevronsUpDown, Crown, LifeBuoy, Settings, Moon, PanelLeftClose, PanelLeftOpen, Plus, SlidersHorizontal, Sun, User, Wallet,
+  ChevronsUpDown, LifeBuoy, Moon, PanelLeftClose, PanelLeftOpen, Plus, Settings, Sun, User, Wallet,
 } from "lucide-react";
-import { useTheme } from "@/components/revampV2/Sidebar";
+import { useTheme } from "@/utils/theme";
 import { useSupportBadge } from "@/components/revampV2/useSupportBadge";
-import { SidebarInstallButton } from "@/components/pwa/InstallPwa";
-import { openCustomize } from "@/components/revampV2/CustomizeSections";
+import { TRIAL_DAYS, daysText } from "./planState";
 import a from "./AppSidebar.module.css";
 
-/* nav ids grouped like the reference: work, research, sharing */
-const SHOW_CUSTOMIZE = false;
+const SidebarInstallButton = dynamic(() => import("@/components/pwa/InstallPwa").then((m) => m.SidebarInstallButton), { ssr: false });
+
 const GROUPS = [["overview", "trades"], ["markets", "tools", "blogs"], ["share", "importexport"]];
 
 export default function AppSidebar({
@@ -50,94 +50,69 @@ export default function AppSidebar({
   const rest = items.filter((i) => !GROUPS.flat().includes(i.id));
   if (rest.length) grouped.push(rest);
 
-  const Item = ({ id, label, icon: Icon }) => (
-    <button
-      type="button"
-      className={a.item}
-      aria-current={active === id ? "page" : undefined}
-      onClick={() => onChange(id)}
-      title={collapsed ? label : undefined}
-      aria-label={collapsed ? label : undefined}
-    >
-      {Icon && <Icon size={17} aria-hidden="true" />}
-      {!collapsed && <span>{label}</span>}
-    </button>
-  );
+  // when collapsed the label becomes the tooltip and the accessible name
+  const named = (label) => (collapsed ? { title: label, "aria-label": label } : {});
 
   return (
-    <aside className={a.aside} data-collapsed={collapsed || undefined} aria-label="Main navigation">
+    <aside className={`st st-over ${a.aside}`} data-collapsed={collapsed || undefined} aria-label="Main navigation">
       <div className={a.brand}>
-        {!collapsed && <a href="/" className={a.logo} aria-label="JournalX home">Journal<em>X</em></a>}
-        <button type="button" className={a.iconBtn} onClick={toggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
-          {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+        {!collapsed && <a href="/" className={a.logo} aria-label="JournalX home">Journal<span>X</span></a>}
+        <button type="button" className={a.icon} onClick={toggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
+          {collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
         </button>
       </div>
 
       {onAccountSwitch && (
-        <button type="button" className={a.journal} onClick={onAccountSwitch} title="Switch journal" aria-label={`Journal: ${accountName || "Select journal"}. Switch journal`}>
-          <span className={a.journalMark} aria-hidden="true"><Wallet size={14} /></span>
-          {!collapsed && (
+        <button type="button" className={a.journal} onClick={onAccountSwitch} title="Switch journal" aria-label={collapsed ? `Journal: ${accountName || "Select journal"}. Switch journal` : undefined}>
+          {collapsed ? <Wallet size={19} aria-hidden="true" /> : (
             <>
-              <span className={a.journalText}>
+              <span>
                 <small>Journal</small>
                 <b>{accountName || "Select journal"}</b>
               </span>
-              <ChevronsUpDown size={15} className={a.chev} aria-hidden="true" />
+              <ChevronsUpDown size={17} aria-hidden="true" />
             </>
           )}
         </button>
       )}
 
       {onLogTrade && (
-        <button type="button" className={a.log} onClick={onLogTrade} aria-label="Log a trade" title={collapsed ? "Log a trade" : undefined}>
-          <Plus size={16} aria-hidden="true" />{!collapsed && "Log a trade"}
+        <button type="button" className={`st-btn st-btn--gold ${a.log}`} onClick={onLogTrade} aria-label="Log a trade" title="Log a trade (L)">
+          <Plus size={19} aria-hidden="true" />{!collapsed && "Log a trade"}
         </button>
       )}
 
-      <nav aria-label="Sections" style={{ width: "100%" }}>
-        {grouped.map((g, gi) => (
-          <div key={gi}>
-            {gi > 0 && <div className={a.sep} aria-hidden="true" />}
-            <div className={a.group}>{g.map((it) => <Item key={it.id} {...it} />)}</div>
+      <nav aria-label="Sections" className={a.nav}>
+        {grouped.map((g) => (
+          <div key={g[0]?.id} className={a.group}>
+            {g.map(({ id, label, icon: Icon }) => (
+              <button key={id} type="button" className={a.item} aria-current={active === id ? "page" : undefined} onClick={() => onChange(id)} {...named(label)}>
+                {Icon && <Icon size={19} aria-hidden="true" />}
+                {!collapsed && <span>{label}</span>}
+              </button>
+            ))}
           </div>
         ))}
       </nav>
 
       <div className={a.foot}>
-        {/* page customization (show / hide / reorder sections) lives here, not as a floating button */}
-        {/* hidden for now; flip SHOW_CUSTOMIZE to bring it back */}
-        {SHOW_CUSTOMIZE && (active === "overview" || active === "trades") && (
-          <button type="button" className={a.item} onClick={openCustomize} title={collapsed ? "Customize page" : undefined} aria-label={collapsed ? "Customize page" : undefined}>
-            <SlidersHorizontal size={17} aria-hidden="true" />{!collapsed && <span>Customize page</span>}
-          </button>
-        )}
-        <SidebarInstallButton collapsed={collapsed} />
-        {planCard && <PlanCard card={planCard} collapsed={collapsed} onUpgrade={onUpgrade} onManage={onManagePlan || onUpgrade} />}
+        <div className={a.install}><SidebarInstallButton collapsed={collapsed} /></div>
+        {planCard && !collapsed && <PlanCard card={planCard} onUpgrade={onUpgrade} onManage={onManagePlan || onUpgrade} />}
         {onSupport && (
-          <button type="button" className={a.item} onClick={() => { markViewed(); onSupport(); }} title={collapsed ? "Support & feedback" : undefined} aria-label={collapsed ? "Support and feedback" : undefined}>
-            <LifeBuoy size={17} aria-hidden="true" />{!collapsed && <span>Support &amp; feedback</span>}
-            {showDot && <span className={a.dot} aria-label="New reply" />}
+          <button type="button" className={a.item} onClick={() => { markViewed(); onSupport(); }} {...named("Support and feedback")}>
+            <LifeBuoy size={19} aria-hidden="true" />{!collapsed && <span>Support</span>}
+            {showDot && <i className={a.dot} role="img" aria-label="New reply" />}
           </button>
         )}
-        <div className={a.footRow}>
+        <div className={a.me}>
           {user && (
-            <button type="button" className={a.profile} onClick={onProfile} title={collapsed ? (user.name || "Profile") : "Settings"} aria-label="Profile and settings">
-              <span className={a.avatar} aria-hidden="true">
-                {user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : <User size={15} />}
-              </span>
-              {!collapsed && (
-                <>
-                  <span className={a.profileText}>
-                    <b>{user.name || "Trader"}</b>
-                    <small>{user.email}</small>
-                  </span>
-                  <Settings size={15} className={a.profileGear} aria-hidden="true" />
-                </>
-              )}
+            <button type="button" className={a.profile} onClick={onProfile} title={collapsed ? user.name || "Settings" : "Settings"} aria-label={collapsed ? "Profile and settings" : undefined}>
+              {user.avatarUrl ? <img src={user.avatarUrl} alt="" width="34" height="34" /> : <i aria-hidden="true"><User size={18} /></i>}
+              {!collapsed && <><span><b>{user.name || "Trader"}</b><small>Settings</small></span><Settings size={17} aria-hidden="true" /></>}
             </button>
           )}
-          <button type="button" className={a.iconBtn} onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} title={theme === "dark" ? "Light mode" : "Dark mode"}>
-            {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+          <button type="button" className={a.icon} onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light" : "Switch to dark"} title={theme === "dark" ? "Light" : "Dark"}>
+            {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
           </button>
         </div>
       </div>
@@ -145,80 +120,50 @@ export default function AppSidebar({
   );
 }
 
-/* Glass plan card in the sidebar footer: shows this month's usage on Free
-   (or a lapsing Pro plan) with an upgrade action. Collapsed sidebar shows a
-   ring with the same state. */
-function PlanCard({ card, collapsed, onUpgrade, onManage }) {
-  // paid and active: a calm "you're on Pro" card, no upsell
+/* This month's usage on Free, a lapsing Pro plan, or a calm paid state. */
+function PlanCard({ card, onUpgrade, onManage }) {
   if (card.kind === "active") {
     const life = card.plan === "lifetime";
-    const title = life ? "Lifetime" : "Pro";
-    const sub = life ? "Everything unlocked, for good" : card.until ? `Paid through ${card.until}` : "Everything unlocked";
-    if (collapsed) {
-      return (
-        <button type="button" className={a.planRing} data-tone="active" onClick={onManage} title={`${title} plan active · Manage plan`} aria-label={`${title} plan active. Manage plan`} style={{ "--pct": "100%" }}>
-          <Crown size={15} aria-hidden="true" />
-        </button>
-      );
-    }
     return (
-      <div className={a.plan} data-tone="active">
-        <div className={a.planHead}>
-          <span className={a.planIco} aria-hidden="true"><Crown size={14} /></span>
-          <b>{title}</b>
-          <span className={a.planLive}><i aria-hidden="true" /> Active</span>
+      <div className={a.plan}>
+        <b>{life ? "Lifetime plan" : "Pro plan"}</b>
+        <p>{life ? "Everything is open, for good." : card.until ? `Paid until ${card.until}.` : "Everything is open."}</p>
+        <button type="button" className={a.planBtn} onClick={onManage}>Manage plan</button>
+      </div>
+    );
+  }
+  if (card.kind === "trial") {
+    return (
+      <div className={a.plan} data-tone="gold">
+        <b>Pro is free until {card.until}</b>
+        <div className={a.bar} role="progressbar" aria-label="Free days left" aria-valuemin={0} aria-valuemax={TRIAL_DAYS} aria-valuenow={Math.min(card.daysLeft, TRIAL_DAYS)}>
+          <i style={{ width: `${Math.min(100, (card.daysLeft / TRIAL_DAYS) * 100)}%` }} />
         </div>
-        <small className={a.planSub}>{sub}</small>
-        <button type="button" className={a.planGhost} onClick={onManage}>Manage plan</button>
+        <p>{daysText(card.daysLeft)} left. No card, nothing to cancel.</p>
+        <button type="button" className={a.planBtn} data-go="" onClick={onUpgrade}>Keep Pro</button>
       </div>
     );
   }
   const free = card.kind === "free";
-  const pct = free ? Math.min(100, Math.round((card.used / card.limit) * 100)) : 100;
+  const used = free ? Math.min(card.used, card.limit) : 0;
   const full = free && card.used >= card.limit;
-  const near = free && !full && pct >= 80;
-  const tone = full || card.kind === "expired" ? "alert" : near || card.kind === "expiring" ? "warn" : "calm";
-  const title = card.kind === "expired" ? "Pro has ended"
+  const title = card.kind === "expired" ? (card.trial ? "Your free week is over" : "Pro has ended")
     : card.kind === "expiring" ? `Pro ends in ${card.daysLeft} day${card.daysLeft === 1 ? "" : "s"}`
-    : full ? "Monthly limit reached"
-    : near ? "Almost at your limit"
     : "Free plan";
-  const sub = card.kind === "expired" ? "Back on Free limits"
-    : card.kind === "expiring" ? "Renew to keep everything"
-    : full ? `New trades unlock ${card.resets}`
-    : `${card.limit - card.used} trades left · resets ${card.resets}`;
-  const cta = card.kind === "free" ? (full ? "Upgrade to keep logging" : "Upgrade to Pro") : "Renew Pro";
-
-  if (collapsed) {
-    return (
-      <button type="button" className={a.planRing} data-tone={tone} onClick={onUpgrade} title={`${title} · ${cta}`} aria-label={`${title}. ${cta}`} style={{ "--pct": `${pct}%` }}>
-        <Crown size={15} aria-hidden="true" />
-      </button>
-    );
-  }
+  const sub = card.kind === "expired" ? "You are back on Free limits."
+    : card.kind === "expiring" ? (card.trial ? "Pick a plan to keep unlimited trades." : "Renew to keep unlimited trades.")
+    : full ? `All ${card.limit} trades used. More open on ${card.resets}.`
+    : `${used} of ${card.limit} trades used. Resets ${card.resets}.`;
   return (
-    <div className={a.plan} data-tone={tone}>
-      <div className={a.planHead}>
-        <span className={a.planIco} aria-hidden="true"><Crown size={14} /></span>
-        <b>{title}</b>
-      </div>
+    <div className={a.plan} data-tone={full || card.kind === "expired" ? "gold" : "none"}>
+      <b>{title}</b>
       {free && (
-        <div className={a.planMeter}>
-          <div
-            className={a.planBar}
-            role="progressbar"
-            aria-label="Trades logged this month"
-            aria-valuemin={0}
-            aria-valuemax={card.limit}
-            aria-valuenow={Math.min(card.used, card.limit)}
-          >
-            <i style={{ width: `${pct}%` }} />
-          </div>
-          <span className={a.planCount}><b>{Math.min(card.used, card.limit)}</b> / {card.limit} trades this month</span>
+        <div className={a.bar} role="progressbar" aria-label="Trades logged this month" aria-valuemin={0} aria-valuemax={card.limit} aria-valuenow={used}>
+          <i style={{ width: `${(used / card.limit) * 100}%` }} />
         </div>
       )}
-      <small className={a.planSub}>{sub}</small>
-      <button type="button" className={a.planCta} onClick={onUpgrade}>{cta}</button>
+      <p>{sub}</p>
+      <button type="button" className={a.planBtn} data-go="" onClick={onUpgrade}>{free ? "Upgrade to Pro" : card.trial ? "Keep Pro" : "Renew Pro"}</button>
     </div>
   );
 }

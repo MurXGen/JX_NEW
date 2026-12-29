@@ -1,173 +1,68 @@
-/* Markets tab, built on the Overview tokens (.root in Overview.module.css). */
-.root { gap: 18px; }
+/* Markets. Frame from Data.module.css, colours from .st (styles/site.css). */
+.root.root { max-width: 1240px; }
+.tv { width: 100%; }
 
-.clock {
-  display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px;
-  border: 1px solid var(--line-2); background: var(--surface); font-size: 12.5px; color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.clock b { color: var(--ink); font-weight: 600; }
-.clockSep { width: 1px; height: 12px; background: var(--line-2); }
-
-.card {
-  display: flex; flex-direction: column; gap: 14px; min-width: 0;
-  padding: 18px; border-radius: 16px;
-  background: var(--card-bg); border: 1px solid var(--card-line);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-.cardHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.cardTitle { margin: 0; display: inline-flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
-.cardTitle svg { color: var(--muted); }
-.cardSub { margin: 3px 0 0; font-size: 12.5px; color: var(--faint); }
-.foot { margin: 0; font-size: 12px; color: var(--faint); }
-.pos { color: var(--green) !important; }
-.neg { color: var(--red) !important; }
-.pill {
-  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
-  font-size: 12px; font-weight: 500; color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--line);
-}
-.pill svg { color: #fcd535; }
-
-.tape { border-radius: 14px; overflow: hidden; border: 1px solid var(--card-line); background: var(--card-bg); }
-
-/* ---- sessions timeline ---- */
-.timeline { display: flex; flex-direction: column; gap: 8px; }
-.hours { position: relative; height: 14px; margin-left: 168px; margin-right: 150px; }
-.hours span { position: absolute; transform: translateX(-50%); font-size: 10.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+/* ---------- sessions ---------- */
+.lead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; }
+.lead h2 + p { margin-top: 2px; }
+.best { padding: 8px 14px; border-radius: 12px; background: color-mix(in srgb, var(--tone) 60%, var(--card)); color: var(--ink) !important; }
+.best b { color: var(--up); }
+.day { --name: 150px; --mine: 150px; }
+.day ul { display: grid; gap: 12px; }
+.day li { display: grid; grid-template-columns: var(--name) minmax(0, 1fr) var(--mine); align-items: center; gap: 6px 16px; }
+.hours { position: relative; height: 24px; margin: 0 calc(var(--mine) + 16px) 4px calc(var(--name) + 16px); font-size: 15px; color: var(--mute); }
+.hours span { position: absolute; transform: translateX(-50%); }
 .hours span:first-child { transform: none; }
 .hours span:last-child { transform: translateX(-100%); }
-.sessRow { display: grid; grid-template-columns: 160px minmax(0, 1fr) 142px; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
-.sessName { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.sessName b { font-size: 13.5px; font-weight: 600; color: var(--ink); }
-.sessStatus { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--faint); white-space: nowrap; }
-.sessStatus i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex: none; }
-.sessRow[data-open] .sessStatus { color: var(--ink-2); }
-.sessRow[data-open] .sessStatus i { background: var(--green); box-shadow: 0 0 0 3px rgba(46, 189, 133, 0.18); }
-.track { position: relative; height: 22px; border-radius: 7px; background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5); }
-.band { position: absolute; top: 3px; bottom: 3px; border-radius: 5px; background: rgba(255, 255, 255, 0.12); }
-.sessRow[data-open] .band {
-  background: linear-gradient(180deg, #ffe680 0%, #fcd535 45%, #e0a800 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 10px rgba(252, 213, 53, 0.25);
-}
-.now { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 2px; background: #f5f6f8; box-shadow: 0 0 6px rgba(245, 246, 248, 0.6); }
-.sessYou { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
-.sessYou b { font-size: 13.5px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-.sessYou small { font-size: 11.5px; color: var(--faint); }
+.name, .mine { display: grid; line-height: 1.35; }
+.name b { font-size: 18px; font-weight: 600; color: var(--ink); }
+.name span, .mine span { font-size: 16px; color: var(--mute); }
+.day li[data-open] .name span { color: var(--up); font-weight: 500; }
+.mine { text-align: right; }
+.mine b { font-size: 18px; font-weight: 600; }
+.track { position: relative; height: 40px; border-radius: 10px; background: var(--soft); }
+.track i { position: absolute; top: 0; bottom: 0; }
+.band { display: grid; place-items: center; border-radius: 10px; background: color-mix(in srgb, var(--tone) 55%, var(--card)); font-style: normal; font-size: 15px; color: var(--text); white-space: nowrap; }
+/* a session that runs past midnight is cut in two: its label may run out of the longer part, over the track */
+.band[data-cut] > span { position: absolute; z-index: 1; top: 50%; padding: 0 8px; transform: translateY(-50%); }
+.band[data-cut="start"] > span { left: 0; }
+.band[data-cut="end"] > span { right: 0; }
+.day li[data-open] .band { background: color-mix(in srgb, var(--ink) 9%, var(--tone)); color: var(--ink); font-weight: 600; }
+.busy, .key { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 13%, transparent) 0 2px, transparent 2px 7px); }
+.key { display: inline-block; width: 24px; height: 14px; margin-right: 4px; border: 1px solid var(--line-2); border-radius: 4px; vertical-align: -1px; }
+.track .now { top: -6px; bottom: -6px; width: 2px; margin-left: -1px; border-radius: 2px; background: var(--ink); }
 
-/* ---- your markets ---- */
-.symGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.sym { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 14px 14px 6px; border-radius: 12px; background: var(--surface-2); border: 1px solid rgba(255, 255, 255, 0.06); }
-.symHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.symHead b { font-size: 14.5px; font-weight: 600; color: var(--ink); }
-.symHead span { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.symMeta { font-size: 11.5px; color: var(--faint); }
-.quote { margin: 4px -8px 0; }
-.noQuote { margin: 8px 0 10px; font-size: 11.5px; color: var(--faint); }
+/* ---------- your symbols ---------- */
+.block { display: grid; gap: 14px; }
+.symbols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; }
+.symbols li { display: grid; align-content: start; gap: 10px; min-width: 0; padding: 16px 18px; border-radius: 16px; background: color-mix(in srgb, var(--tone) 48%, var(--card)); }
+.symTop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.symTop b { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.symTop b:first-child { color: var(--ink); }
+.symbols dl { display: grid; gap: 3px; }
+.symbols dl div { display: flex; justify-content: space-between; gap: 10px; font-size: 16px; color: var(--text); }
+.symbols dd { margin: 0; font-weight: 500; color: var(--ink); }
+.quote { margin-top: 2px; border-radius: 12px; background: var(--card); overflow: hidden; }
 
-/* ---- embeds ---- */
-.embed { border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.25); }
-.embed[hidden] { display: none; }
-.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+/* ---------- TradingView ---------- */
+.cardTop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+.tape { height: 46px; overflow: hidden; }
+.embed { height: 520px; border-radius: 12px; background: var(--soft); overflow: hidden; }
+.embed[data-tall] { height: 600px; background: none; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 
-/* ---- "If you traded today" (older component) in the new tokens ---- */
-:global([data-theme="dark"]) .legacy {
-  --color-bg-surface: #1b1c21;
-  --color-bg-muted: #26272d;
-  --color-border: rgba(255, 255, 255, 0.08);
-  --color-text-primary: #f5f6f8;
-  --color-text-secondary: #c7ccd4;
-  --color-text-muted: #9aa1ad;
-  --color-primary-subtle: rgba(255, 255, 255, 0.08);
-  --yellow-500: #e9ebee;
-}
-.legacy:empty { display: none; }
-:global([data-theme="dark"]) .legacy :global(.jx-card) {
-  background: var(--card-bg); border: 1px solid var(--card-line); border-radius: 16px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-:global([data-theme="dark"]) .legacy :global(.jx-card .jx-card--flat) { background: #26272d; border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 12px; }
-.legacy :global(.jx-card__title) { font-size: 15px; font-weight: 600; }
-
+@media (max-width: 1000px) { .two { grid-template-columns: minmax(0, 1fr); } }
+/* the names sit above the bars when there is little room beside the sidebar */
 @media (max-width: 1100px) {
-  .symGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .grid2 { grid-template-columns: 1fr; }
+  .day { --name: 0px; --mine: 0px; }
+  .day ul { gap: 16px; }
+  .day li { grid-template-columns: minmax(0, 1fr) auto; }
+  .track { grid-row: 2; grid-column: 1 / -1; height: 34px; }
+  .hours { margin: 0 0 6px; }
 }
-@media (max-width: 640px) {
-  .card { padding: 14px; }
-  .hours { display: none; }
-  .sessRow { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name you" "track track"; row-gap: 8px; }
-  .sessName { grid-area: name; }
-  .sessYou { grid-area: you; }
-  .track { grid-area: track; }
-  .symGrid { grid-template-columns: 1fr; }
-  .clock { display: none; }
+@media (max-width: 760px) {
+  .symbols { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .cardTop .cardTop, .cardTop > div { flex: 1 1 100%; }
+  .embed { height: 420px; }
+  .embed[data-tall] { height: 520px; }
 }
-.embed > :global(.tradingview-widget-container) { height: 100% !important; }
-@media (max-width: 640px) {
-  .embed { max-height: 520px; }
-}
-
-/* ---- sessions: clearer reading aids ---- */
-.nowLine { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 11px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; color: var(--muted); }
-.nowLine b { color: var(--ink); font-weight: 600; }
-.nowDot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(46, 189, 133, 0.2); }
-.colHeads { display: grid; grid-template-columns: 160px minmax(0, 1fr) 142px; gap: 8px; font-size: 11.5px; color: var(--faint); }
-.colHeads span:last-child { text-align: right; }
-.sessHours { font-size: 11px; color: var(--faint); }
-.overlap { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0 4px, transparent 4px 8px); border-left: 1px dashed rgba(255, 255, 255, 0.12); border-right: 1px dashed rgba(255, 255, 255, 0.12); }
-.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 12px; color: var(--muted); }
-.legend span { display: inline-flex; align-items: center; gap: 6px; }
-.legend i { display: inline-block; flex: none; }
-.lgOpen { width: 18px; height: 8px; border-radius: 4px; background: linear-gradient(180deg, #ffe680, #fcd535 45%, #e0a800); }
-.lgClosed { width: 18px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.14); }
-.lgNow { width: 2px; height: 12px; border-radius: 2px; background: #f5f6f8; }
-.lgOverlap { width: 18px; height: 10px; border-radius: 3px; background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0 3px, transparent 3px 6px); border: 1px dashed rgba(255, 255, 255, 0.2); }
-@media (max-width: 640px) {
-  .colHeads { display: none; }
-  .legend { font-size: 11.5px; }
-}
-
-/* ---- session timeline: hover / focus tooltips + highlight ---- */
-.band, .overlap, .now { cursor: help; outline: none; transition: filter 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease; }
-.band:hover, .band:focus-visible { filter: brightness(1.25); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35), 0 0 12px rgba(255, 255, 255, 0.12); z-index: 3; }
-.sessRow[data-open] .band:hover, .sessRow[data-open] .band:focus-visible { filter: brightness(1.08); box-shadow: 0 0 0 1px rgba(255, 240, 180, 0.8), 0 0 16px rgba(252, 213, 53, 0.45); }
-.overlap:hover, .overlap:focus-visible { background-color: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.35); z-index: 3; }
-.overlap { z-index: 1; }
-.band { z-index: 2; }
-/* the current-time line gets a wider invisible hit area */
-.now { width: 14px; margin-left: -7px; background: transparent; box-shadow: none; z-index: 4; }
-.now::before { content: ""; position: absolute; top: 0; bottom: 0; left: 6px; width: 2px; border-radius: 2px; background: #f5f6f8; box-shadow: 0 0 6px rgba(245, 246, 248, 0.6); transition: box-shadow 0.15s ease; }
-.now:hover::before, .now:focus-visible::before { box-shadow: 0 0 0 2px rgba(245, 246, 248, 0.25), 0 0 12px rgba(245, 246, 248, 0.9); }
-
-/* tooltip bubble (shared by bars, line, overlap and legend items) */
-.legend [data-tip] { position: relative; }
-.timeline [data-tip]:hover::after, .timeline [data-tip]:focus-visible::after,
-.legend [data-tip]:hover::after, .legend [data-tip]:focus-visible::after {
-  content: attr(data-tip);
-  position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
-  width: max-content; max-width: 260px; padding: 8px 10px; border-radius: 9px;
-  background: #1e1e23; border: 1px solid rgba(255, 255, 255, 0.14); color: #f5f6f8;
-  font: 500 12px/1.45 "Poppins", sans-serif; white-space: normal; text-align: left;
-  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.9); pointer-events: none; z-index: 20;
-}
-.legend [data-tip] { cursor: help; padding: 3px 6px; margin: -3px -6px; border-radius: 7px; outline: none; transition: background-color 0.15s ease; }
-.legend [data-tip]:hover, .legend [data-tip]:focus-visible { background: rgba(255, 255, 255, 0.06); color: var(--ink); }
-.legend [data-tip]:hover::after, .legend [data-tip]:focus-visible::after { left: 0; transform: none; }
-@media (prefers-reduced-motion: reduce) {
-  .band, .overlap, .now, .now::before, .legend [data-tip] { transition: none; }
-}
-
-/* ---- light mode: tracks, closed bands, current-time line, overlap and legend ---- */
-:global([data-theme="light"]) .track { background: #eef0f3; box-shadow: inset 0 1px 2px rgba(16, 24, 40, 0.08); }
-:global([data-theme="light"]) .band { background: rgba(17, 19, 24, 0.12); }
-:global([data-theme="light"]) .sessRow[data-open] .band { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 1px 4px rgba(224, 168, 0, 0.35); }
-:global([data-theme="light"]) .now::before { background: #111318; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9); }
-:global([data-theme="light"]) .now:hover::before, :global([data-theme="light"]) .now:focus-visible::before { box-shadow: 0 0 0 3px rgba(17, 19, 24, 0.15); }
-:global([data-theme="light"]) .overlap { background: repeating-linear-gradient(135deg, rgba(17, 19, 24, 0.07) 0 4px, transparent 4px 8px); border-color: rgba(17, 19, 24, 0.2); }
-:global([data-theme="light"]) .lgClosed { background: rgba(17, 19, 24, 0.14); }
-:global([data-theme="light"]) .lgNow { background: #111318; }
-:global([data-theme="light"]) .lgOverlap { background: repeating-linear-gradient(135deg, rgba(17, 19, 24, 0.2) 0 3px, transparent 3px 6px); border-color: rgba(17, 19, 24, 0.3); }
-:global([data-theme="light"]) .legend [data-tip]:hover, :global([data-theme="light"]) .legend [data-tip]:focus-visible { background: rgba(17, 19, 24, 0.05); }
-:global([data-theme="light"]) .sym { border-color: rgba(17, 19, 24, 0.06); }
-
-/* light mode: same soft card shadow as Overview */
-:global([data-theme="light"]) .card { box-shadow: var(--card-shadow, 0 1px 2px rgba(16, 24, 40, 0.04), 0 4px 14px -6px rgba(16, 24, 40, 0.08)); }

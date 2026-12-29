@@ -51,3 +51,4 @@ export default function CookiePolicy() {
     />
   );
 }
+CookiePolicy.site = true;

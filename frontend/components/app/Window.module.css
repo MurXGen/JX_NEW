@@ -1,0 +1,35 @@
+.scrim.scrim { position: fixed; inset: 0; z-index: 1300; display: grid; place-items: center; padding: 20px; background: rgba(23, 25, 29, 0.5); font-size: 17px; line-height: 1.5; }
+:global([data-site-theme="dark"]) .scrim.scrim { background: rgba(0, 0, 0, 0.6); }
+
+.win { --br: 10px; display: flex; flex-direction: column; width: min(720px, 100%); max-height: min(900px, calc(100dvh - 40px)); min-width: 0; border-radius: 22px; background: var(--bg); overflow: hidden; }
+.win[data-size="sm"] { width: min(460px, 100%); }
+.win[data-size="lg"] { width: min(900px, 100%); }
+.win[data-size="xl"] { width: min(1080px, 100%); }
+.win:focus { outline: none; }
+
+.head { flex: none; display: flex; align-items: center; gap: 6px; padding: 18px 16px 16px 26px; border-bottom: 1px solid color-mix(in srgb, var(--gold) 45%, var(--line)); background: color-mix(in srgb, var(--gold-soft) 62%, var(--bg)); }
+.head > .icon:first-child { margin-left: -12px; }
+.titles { flex: 1; min-width: 0; }
+.title.title { font-size: 25px; line-height: 1.2; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.sub.sub { margin-top: 2px; font-size: 16px; line-height: 1.4; color: var(--text); }
+.icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--ink); }
+.icon:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+
+.body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px 26px 26px; }
+.foot { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 14px 26px; border-top: 1px solid var(--line); background: var(--bg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .scrim { animation: fade 0.14s ease-out; }
+  .win { animation: rise 0.2s cubic-bezier(0.2, 0.8, 0.3, 1); }
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { transform: translateY(18px); } }
+
+@media (max-width: 640px) {
+  .scrim.scrim { place-items: end stretch; padding: 0; }
+  .win.win { width: 100%; max-height: 94dvh; border-radius: 20px 20px 0 0; }
+  .head { padding: 14px 8px 12px 18px; }
+  .title.title { font-size: 22px; }
+  .body { padding: 18px 18px 22px; }
+  .foot { padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); }
+}

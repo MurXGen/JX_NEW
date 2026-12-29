@@ -1,90 +1,73 @@
 "use client";
 
+/* Settings. On larger screens this sits in the Settings window with a list of
+   sections on the left; on phones it is a page that opens one section at a time. */
+
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import axios from "axios";
 import Cookies from "js-cookie";
-import { CloudUpload, CloudDownload, HardDriveDownload, LogOut, Upload, X, Gift, Copy, Check, Share2, Mail, Send, MessageCircle, Twitter, ExternalLink, User, CreditCard, SlidersHorizontal, Bell, Palette, Plug, ShieldAlert, ChevronRight, ChevronLeft, BookOpen, ArrowUpDown, LifeBuoy, Crown, Wallet, Calculator, Camera, Lock, ListChecks } from "lucide-react";
-
-/* Settings sections, rendered as a left nav, one section at a time */
-const SETTINGS_TABS = [
-  { id: "profile", label: "Profile", icon: User },
-  { id: "billing", label: "Plan & billing", icon: CreditCard },
-  { id: "preferences", label: "Trading preferences", icon: SlidersHorizontal },
-  { id: "rules", label: "Trading rules", icon: ListChecks },
-  { id: "integrations", label: "Integrations", icon: Plug },
-  { id: "backup", label: "Backup & restore", icon: CloudUpload },
-  { id: "notifications", label: "Notifications", icon: Bell },
-  { id: "refer", label: "Refer a friend", icon: Gift },
-];
-import Badge from "./Badge";
-import Button from "./Button";
+import { ArrowUpDown, Bell, BookOpen, Calculator, Camera, ChevronLeft, ChevronRight, CloudUpload, CreditCard, Gift, LifeBuoy, ListChecks, LogOut, Palette, Plug, Share2, SlidersHorizontal, User, Wallet } from "lucide-react";
+import Window from "@/components/app/Window";
+import { Choice, Field } from "@/components/app/LogParts";
+import v from "@/components/app/TradeWindows.module.css";
+import s from "@/components/app/Settings.module.css";
+import ConfirmDialog from "./ConfirmDialog";
 import Dropdown from "./Dropdown";
 import Toast from "./Toast";
-import ExchangeConnectModal, { PLATFORMS } from "./ExchangeConnectModal";
+import { PLATFORMS } from "./ExchangeConnectModal";
 import ExchangeSyncModal from "./ExchangeSyncModal";
 import PlanLimitsCard from "./PlanLimitsCard";
 import TradingRules, { useTradingRules } from "./TradingRules";
-import { useTheme } from "./Sidebar";
+import { useTheme } from "@/utils/theme";
 import { getFromIndexedDB, saveToIndexedDB } from "@/utils/indexedDB";
 import { getCurrencySymbol } from "@/utils/currencySymbol";
 import { backupToDrive, restoreFromDrive, isDriveConfigured } from "@/utils/driveBackup";
 
+const SETTINGS_TABS = [
+  { id: "profile", label: "Profile", sub: "Your name and photo, as they appear on what you share." },
+  { id: "billing", label: "Plan and billing", sub: "What you are on and how much of it you use." },
+  { id: "preferences", label: "Preferences", sub: "Where new trades go, the currency you see, and your goal." },
+  { id: "rules", label: "Trading rules", sub: "Tick these on each trade to see what breaking them costs you." },
+  { id: "integrations", label: "Exchanges", sub: "Bring trades in by themselves with a read-only key." },
+  { id: "backup", label: "Backup", sub: "Keep a private copy in your own Google Drive." },
+  { id: "notifications", label: "Notifications", sub: "Not ready yet." },
+  { id: "refer", label: "Invite a friend", sub: "They start free, with no card." },
+];
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL;
 const CURRENCIES = ["USD", "USDT", "EUR", "INR", "GBP"];
+const EXCHANGES = [["binance", "Binance", "Crypto"], ["bybit", "Bybit", "Crypto"], ["tradovate", "Tradovate", "Futures"]];
+const LIVE = EXCHANGES.map(([id]) => id);
+const COMING = PLATFORMS.filter((p) => p.kind === "prop").map((p) => p.name);
+const BY_FILE = PLATFORMS.filter((p) => p.kind !== "prop" && !LIVE.includes(p.id)).map((p) => p.name);
 
-/* ---------------- primitives ---------------- */
-
-function Row({ title, sub, children, disabled }) {
+/* one line of the phone list */
+function Item({ icon: Icon, tone, label, value, onClick, disabled }) {
   return (
-    <div className="jx-setrow" style={disabled ? { opacity: 0.5, pointerEvents: "none" } : undefined}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 180 }}>
-        <span className="jx-setrow__title">
-          {title} {disabled && <Badge variant="neutral">Soon</Badge>}
-        </span>
-        {sub && <span className="jx-setrow__sub">{sub}</span>}
-      </div>
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>{children}</div>
-    </div>
+    <li>
+      <button type="button" className={s.item} onClick={onClick} disabled={disabled}>
+        <i data-tone={tone} aria-hidden="true"><Icon size={19} /></i>
+        <span>{label}</span>
+        <em>{value}</em>
+        <ChevronRight size={18} aria-hidden="true" />
+      </button>
+    </li>
   );
 }
 
-function Switch({ on, onChange, disabled }) {
-  return (
-    <button
-      type="button"
-      className={`jx-switch ${on ? "jx-switch--on" : ""}`}
-      onClick={() => !disabled && onChange(!on)}
-      aria-pressed={on}
-      disabled={disabled}
-      style={disabled ? { opacity: 0.5, cursor: "not-allowed" } : undefined}
-    />
-  );
+function Avatar({ url, name, size = 40 }) {
+  return url
+    /* eslint-disable-next-line @next/next/no-img-element */
+    ? <img className={s.face} src={url} alt={name ? `Photo of ${name}` : "Your photo"} style={{ width: size, height: size }} />
+    : <span className={s.face} style={{ width: size, height: size }}><User size={Math.round(size * 0.42)} aria-hidden="true" /></span>;
 }
 
-/* one tappable row in the mobile Settings hub: icon tile, label (+ sub),
-   current value on the right, chevron */
-function MRow({ icon: Icon, label, sub, value, hint, gold, onClick, disabled }) {
-  return (
-    <button type="button" className="jx-ms__row" onClick={onClick} disabled={disabled}>
-      <span className={`jx-ms__ico ${gold ? "is-gold" : ""}`} aria-hidden="true"><Icon size={17} /></span>
-      <span className="jx-ms__txt">
-        <b>{label}</b>
-        {sub && <small>{sub}</small>}
-      </span>
-      {value && <span className="jx-ms__val">{value}</span>}
-      {hint && <span className="jx-ms__hint">{hint}</span>}
-      <ChevronRight size={16} className="jx-ms__chev" aria-hidden="true" />
-    </button>
-  );
-}
-
-/* Refer a friend, shares the /refer landing link via native share + fallbacks */
-function ReferAFriend({ userId }) {
+/* Sends people to /refer with this trader's id */
+function Refer({ userId }) {
   const [copied, setCopied] = useState(false);
   const [link, setLink] = useState("");
   const message =
-    "I'm using JournalX to journal my trades and find my edge, start free, no card:";
+    "I keep my trading journal on JournalX. It's free to start, no card needed:";
 
   useEffect(() => {
     const origin =
@@ -107,83 +90,26 @@ function ReferAFriend({ userId }) {
   const canNativeShare = typeof navigator !== "undefined" && !!navigator.share;
   const enc = encodeURIComponent;
   const shareLinks = [
-    { label: "WhatsApp", icon: MessageCircle, href: `https://wa.me/?text=${enc(`${message} ${link}`)}` },
-    { label: "Telegram", icon: Send, href: `https://t.me/share/url?url=${enc(link)}&text=${enc(message)}` },
-    { label: "X", icon: Twitter, href: `https://twitter.com/intent/tweet?text=${enc(message)}&url=${enc(link)}` },
-    { label: "Email", icon: Mail, href: `mailto:?subject=${enc("Join me on JournalX")}&body=${enc(`${message}\n\n${link}`)}` },
+    { label: "WhatsApp", href: `https://wa.me/?text=${enc(`${message} ${link}`)}` },
+    { label: "Telegram", href: `https://t.me/share/url?url=${enc(link)}&text=${enc(message)}` },
+    { label: "X", href: `https://twitter.com/intent/tweet?text=${enc(message)}&url=${enc(link)}` },
+    { label: "Email", href: `mailto:?subject=${enc("Join me on JournalX")}&body=${enc(`${message}\n\n${link}`)}` },
   ];
 
   return (
-    <div className="jx-card jx-sub">
-      <div className="jx-sub__hero">
-        <span className="jx-sub__heroIco is-gold" aria-hidden="true"><Gift size={20} /></span>
-        <div>
-          <h3>Invite a trader to JournalX</h3>
-          <p>They start free with no card. Share your personal link below.</p>
-        </div>
+    <div className={s.sec}>
+      <div className={s.inline}>
+        <Field label="Your link" value={link} readOnly onFocus={(e) => e.target.select()} />
+        <button type="button" className="st-btn st-btn--sm st-btn--gold" onClick={copy}>{copied ? "Copied" : "Copy"}</button>
       </div>
-
-      <ol className="jx-sub__steps">
-        <li><b>1</b><span>Share your link</span></li>
-        <li><b>2</b><span>They sign up free</span></li>
-        <li><b>3</b><span>They start journaling</span></li>
-      </ol>
-
-      <div className="jx-sub__field">
-        <span className="jx-sub__lbl" id="jx-ref-lbl">Your referral link</span>
-        <div className="jx-sub__link">
-          <input value={link} readOnly onFocus={(e) => e.target.select()} aria-labelledby="jx-ref-lbl" />
-          <button type="button" className={`jx-sub__copy ${copied ? "is-done" : ""}`} onClick={copy}>
-            {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
-            {copied ? "Copied" : "Copy"}
-          </button>
-        </div>
-      </div>
-
-      {canNativeShare && (
-        <button type="button" className="jx-btn jx-btn--primary jx-sub__wide" onClick={nativeShare}>
-          <Share2 size={15} aria-hidden="true" /> Share invite
-        </button>
-      )}
-
-      <div className="jx-sub__field">
-        <span className="jx-sub__lbl">Or send it on</span>
-        <div className="jx-sub__shares">
-          {shareLinks.map((x) => (
-            <a key={x.label} href={x.href} target="_blank" rel="noopener noreferrer">
-              <x.icon size={16} aria-hidden="true" /> {x.label}
-              <span className="jx-sr">(opens in a new tab)</span>
-            </a>
-          ))}
+      <div className={s.group}>
+        <span>Send it</span>
+        <div className={s.chips}>
+          {shareLinks.map((x) => <a key={x.label} data-tone="plan" href={x.href} target="_blank" rel="noopener noreferrer">{x.label}</a>)}
+          {canNativeShare && <button type="button" data-tone="plan" onClick={nativeShare}>More</button>}
         </div>
       </div>
     </div>
-  );
-}
-
-function Spinner() {
-  return (
-    <motion.span
-      animate={{ rotate: 360 }}
-      transition={{ repeat: Infinity, duration: 0.8, ease: "linear" }}
-      style={{
-        width: 14, height: 14, borderRadius: "50%", display: "inline-block",
-        border: "2px solid color-mix(in srgb, currentColor 30%, transparent)",
-        borderTopColor: "currentColor",
-      }}
-    />
-  );
-}
-
-function Avatar({ url, name, size = 40 }) {
-  // photo when set, otherwise a glossy tile with a person icon (never initials)
-  return url ? (
-    /* eslint-disable-next-line @next/next/no-img-element */
-    <img className="jx-avatar" src={url} alt={name || "avatar"} style={{ width: size, height: size, objectFit: "cover" }} />
-  ) : (
-    <span className="jx-avatar jx-avatar--empty" role="img" aria-label={name ? `${name}, no photo` : "No photo"} style={{ width: size, height: size }}>
-      <User size={Math.round(size * 0.42)} aria-hidden="true" />
-    </span>
   );
 }
 
@@ -217,8 +143,7 @@ function compressImage(file, max = 256, quality = 0.85) {
   });
 }
 
-/* ---------------- avatar upload modal ---------------- */
-function AvatarModal({ open, currentUrl, name, onClose, onSaved }) {
+function PhotoWindow({ open, currentUrl, name, onClose, onSaved }) {
   const fileRef = useRef(null);
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -227,15 +152,15 @@ function AvatarModal({ open, currentUrl, name, onClose, onSaved }) {
 
   const pick = (f) => {
     if (!f) return;
-    if (!f.type.startsWith("image/")) return setError("Pick an image file");
-    if (f.size > 2 * 1024 * 1024) return setError("Max 2MB");
+    if (!f.type.startsWith("image/")) return setError("Pick an image file.");
+    if (f.size > 2 * 1024 * 1024) return setError("That photo is over 2 MB.");
     setError(null);
     setFile(f);
     setPreview(URL.createObjectURL(f));
   };
 
   const save = async () => {
-    if (!file) return setError("Choose an image first");
+    if (!file) return setError("Choose a photo first.");
     setSaving(true);
     try {
       // Always produce a compressed local data URL so the photo is saved
@@ -264,107 +189,34 @@ function AvatarModal({ open, currentUrl, name, onClose, onSaved }) {
       onClose?.();
     } catch (err) {
       console.error(err);
-      setError("Upload failed, try again");
+      setError("That did not save. Try again.");
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className="jx-modal-overlay jx-modal-overlay--blur"
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-          onMouseDown={(e) => e.target === e.currentTarget && !saving && onClose?.()}
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 16 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 10 }}
-            transition={{ type: "spring", stiffness: 380, damping: 30 }}
-            className="jx-ltmodal jx-ltmodal--narrow jx-ltmodal--popup"
-            style={{ width: "min(420px, 96vw)" }}
-          >
-            <div className="jx-ltmodal__header" style={{ alignItems: "center" }}>
-              <span style={{ font: "var(--text-h3)", fontWeight: 600 }}>Profile photo</span>
-              <button className="jx-btn jx-btn--secondary jx-btn--sm" onClick={onClose} aria-label="Close" style={{ padding: 8 }} disabled={saving}>
-                <X size={16} />
-              </button>
-            </div>
-
-            <div style={{ padding: "var(--space-5) var(--space-6)", display: "flex", flexDirection: "column", alignItems: "center", gap: "var(--space-4)" }}>
-              <Avatar url={preview || currentUrl} name={name} size={120} />
-              {error && <span style={{ font: "var(--text-small)", color: "var(--color-danger)" }}>{error}</span>}
-              <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
-              <Button variant="outline" size="sm" icon={Upload} onClick={() => fileRef.current?.click()}>
-                {preview ? "Choose another" : "Choose image"}
-              </Button>
-              <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)" }}>
-                PNG or JPG · up to 2MB
-              </span>
-            </div>
-
-            <div className="jx-ltmodal__footer" style={{ justifyContent: "flex-end" }}>
-              <button className="jx-btn jx-btn--ghost" onClick={onClose} disabled={saving}>Cancel</button>
-              <button className="jx-btn jx-btn--primary" onClick={save} disabled={saving || !file} style={{ minWidth: 120 }}>
-                {saving ? <><Spinner /> Saving…</> : "Save photo"}
-              </button>
-            </div>
-          </motion.div>
-        </motion.div>
+    <Window
+      open={open} onClose={onClose} busy={saving} size="sm" title="Your photo"
+      foot={(
+        <>
+          <span className={v.gap} />
+          <button type="button" className="st-btn st-btn--sm" onClick={() => fileRef.current?.click()} disabled={saving}>{preview ? "Choose another" : "Choose a photo"}</button>
+          {file && <button type="button" className="st-btn st-btn--sm st-btn--gold" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save"}</button>}
+        </>
       )}
-    </AnimatePresence>
-  );
-}
-
-/* Secondary app destinations surfaced inside the mobile Settings hub (on
-   desktop these live in the left sidebar, so they're mobile-only here). */
-const MORE_LINKS = [
-  { id: "tools", label: "Trading calculators", icon: Calculator },
-  { id: "blogs", label: "Learn & Focus", icon: BookOpen },
-  { id: "share", label: "Share logs", icon: Share2 },
-  { id: "importexport", label: "Import / Export", icon: ArrowUpDown },
-];
-
-/* Quick controls shown at the very top of Settings (above profile): switch the
-   active journal, and flip the theme. */
-function TopControls({ journalName, onSwitchJournal, theme, toggleTheme }) {
-  return (
-    <div className="jx-settings__quick">
-      <button type="button" className="jx-settings__quickrow" onClick={() => onSwitchJournal?.()} disabled={!onSwitchJournal}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-          <Wallet size={18} style={{ color: "var(--yellow-500)", flexShrink: 0 }} />
-          <span style={{ display: "flex", flexDirection: "column", minWidth: 0, textAlign: "left" }}>
-            <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)" }}>Active journal</span>
-            <span className="jx-settings__mname" style={{ font: "var(--text-body-md)", fontWeight: 600 }}>{journalName || "Default journal"}</span>
-          </span>
-        </span>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--color-text-muted)", font: "var(--text-caption)", flexShrink: 0 }}>
-          Switch <ChevronRight size={15} />
-        </span>
-      </button>
-
-      <div className="jx-settings__quickrow" style={{ cursor: "default" }}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-          <Palette size={18} style={{ color: "var(--yellow-500)" }} />
-          <span style={{ font: "var(--text-body-md)", fontWeight: 600 }}>Theme</span>
-        </span>
-        <div className="jx-seg jx-seg--inline">
-          {["light", "dark"].map((t) => (
-            <button key={t} type="button" className={`jx-seg__btn ${theme === t ? "jx-seg__btn--active" : ""}`} onClick={() => theme !== t && toggleTheme()}>
-              {t === "light" ? "Light" : "Dark"}
-            </button>
-          ))}
-        </div>
+    >
+      <div className={s.none}>
+        <Avatar url={preview || currentUrl} name={name} size={132} />
+        <p>PNG or JPG, up to 2 MB.</p>
+        {error && <p className={s.bad} role="alert">{error}</p>}
       </div>
-    </div>
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
+    </Window>
   );
 }
 
-/* ================================================================ */
-export default function SettingsPanel({ user, onNavigate, onSupport, onSwitchJournal }) {
+export default function SettingsPanel({ user, onNavigate, onSupport, onSwitchJournal, titleAs: Title = "h2" }) {
   const { theme, toggleTheme } = useTheme();
 
   /* responsive: mobile shows a list → full-screen section drill-in */
@@ -379,18 +231,14 @@ export default function SettingsPanel({ user, onNavigate, onSupport, onSwitchJou
     return () => mq.removeEventListener?.("change", sync);
   }, []);
 
-  // when drilling into (or out of) a mobile section, bring it to the top of the
-  // screen so it's centred in view rather than mid-scroll
+  // a new section starts at its top: the window scrolls when there is one, else the page
+  const root = useRef(null);
+  const [tab, setTab] = useState("profile");
   useEffect(() => {
-    if (typeof document === "undefined") return;
-    // modal mode scrolls the dialog body; page mode scrolls the dashboard main
-    // (on desktop the modal's content pane scrolls, not the body)
-    const modal = document.querySelectorAll(".jx-settings-modal__body, .jx-settings-modal .jx-settings__content");
-    const target = modal.length ? null : document.querySelector(".jx-shell__main");
-    modal.forEach((el) => el.scrollTo({ top: 0, behavior: "auto" }));
-    if (target) target.scrollTo({ top: 0, behavior: "auto" });
-    else if (!modal.length) window.scrollTo({ top: 0, behavior: "auto" });
-  }, [mobileSection]);
+    const box = root.current?.closest("[data-body]") || document.querySelector(".jx-shell__main");
+    box?.scrollTo({ top: 0 });
+    if (!root.current?.closest("[data-body]")) window.scrollTo({ top: 0 });
+  }, [mobileSection, tab]);
 
   /* ---- URL param sync for mobile drill-in ----
      Opening a section pushes ?settings=<id> so the phone/browser Back button
@@ -443,7 +291,6 @@ export default function SettingsPanel({ user, onNavigate, onSupport, onSwitchJou
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || "");
   const [baseCurrency, setBaseCurrency] = useState(user?.baseCurrency || "USD");
   const [savingProfile, setSavingProfile] = useState(false);
-  const [tab, setTab] = useState("profile"); // active settings section
   const [showAvatar, setShowAvatar] = useState(false);
   const profileDirty = name.trim() !== (initialName || "").trim();
 
@@ -453,10 +300,6 @@ export default function SettingsPanel({ user, onNavigate, onSupport, onSwitchJou
   const [monthlyTarget, setMonthlyTarget] = useState("");
 
   /* exchanges */
-  const [connectPlatform, setConnectPlatform] = useState(null);
-  const [binanceConnected, setBinanceConnected] = useState(false);
-  const [autoSync, setAutoSync] = useState(true);
-  const [lastSync, setLastSync] = useState(null);
   /* live exchange sync (Binance / Bybit) */
   const [exchStatus, setExchStatus] = useState({ pro: false, exchanges: {} });
   const [syncModal, setSyncModal] = useState(null); // 'binance' | 'bybit' | 'tradovate' | null
@@ -474,6 +317,7 @@ export default function SettingsPanel({ user, onNavigate, onSupport, onSwitchJou
   const [lastRestore, setLastRestore] = useState(null);
   const [backingUp, setBackingUp] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  const [askRestore, setAskRestore] = useState(false);
 
   useEffect(() => {
     const loadSub = async () => {
@@ -509,9 +353,6 @@ export default function SettingsPanel({ user, onNavigate, onSupport, onSwitchJou
     }
     setDefaultJournal(localStorage.getItem("jx-default-journal") || Cookies.get("accountId") || "");
     setMonthlyTarget(localStorage.getItem("jx-monthly-target") || "");
-    setBinanceConnected(!!localStorage.getItem("binance_api_key"));
-    setAutoSync(localStorage.getItem("binance_auto_sync") !== "0");
-    setLastSync(localStorage.getItem("binance_last_sync"));
     setLastBackup(localStorage.getItem("jx-last-backup"));
     setLastRestore(localStorage.getItem("jx-last-restore"));
   }, [user]);
@@ -534,7 +375,7 @@ export default function SettingsPanel({ user, onNavigate, onSupport, onSwitchJou
       flash(
         "danger",
         e.message === "not-configured"
-          ? "Google Drive backup isn't configured yet"
+          ? "Google Drive backup isn't set up yet"
           : e.message || "Backup failed, try again",
       );
     } finally {
@@ -543,12 +384,11 @@ export default function SettingsPanel({ user, onNavigate, onSupport, onSwitchJou
   };
 
   const doRestore = async () => {
-    if (!window.confirm("Restore will replace your current local data with your last Google Drive backup. Continue?")) return;
     setRestoring(true);
     try {
       const { restoredAt } = await restoreFromDrive({ interactive: true });
       setLastRestore(restoredAt);
-      flash("success", "Data restored from Drive, reloading…");
+      flash("success", "Your data is back. Reloading…");
       setTimeout(() => window.location.reload(), 1200);
     } catch (e) {
       flash(
@@ -558,10 +398,11 @@ export default function SettingsPanel({ user, onNavigate, onSupport, onSwitchJou
           : e.message === "in-progress"
             ? "A restore is already running"
             : e.message === "not-configured"
-              ? "Google Drive backup isn't configured yet"
+              ? "Google Drive backup isn't set up yet"
               : e.message || "Restore failed, try again",
       );
     } finally {
+      setAskRestore(false);
       setRestoring(false);
     }
   };
@@ -609,20 +450,7 @@ export default function SettingsPanel({ user, onNavigate, onSupport, onSwitchJou
     localStorage.setItem("jx-default-journal", id);
     Cookies.set("accountId", id, { expires: 365 });
     Cookies.set("selectedAccount", id, { expires: 365 });
-    flash("success", "Default journal set, new trades log here");
-  };
-
-  const toggleAutoSync = (on) => {
-    setAutoSync(on);
-    localStorage.setItem("binance_auto_sync", on ? "1" : "0");
-    flash("success", on ? "Auto-import enabled (every 30 min)" : "Auto-import paused");
-  };
-
-  const disconnectBinance = () => {
-    localStorage.removeItem("binance_api_key");
-    localStorage.removeItem("binance_secret_key");
-    setBinanceConnected(false);
-    flash("success", "Binance disconnected");
+    flash("success", "New trades go to this journal now");
   };
 
   const logout = () => {
@@ -634,490 +462,224 @@ export default function SettingsPanel({ user, onNavigate, onSupport, onSwitchJou
 
   const visibleTabs = SETTINGS_TABS.filter((t) => t.id !== "backup" || driveReady);
 
-  /* on mobile the section is driven by the drill-in state; on desktop by the nav */
   const active = isMobile ? mobileSection : tab;
+  const cur = SETTINGS_TABS.find((t) => t.id === active);
 
-  /* plan/subscription summary for the mobile header */
   const planRaw = (sub?.plan || "free").toLowerCase();
-  const subActive = sub?.status === "active";
-  const planName = subActive && planRaw.includes("lifetime") ? "Lifetime"
-    : subActive && planRaw.includes("pro") ? "Pro"
-    : "Free";
-  const isTop = subActive && (planRaw.includes("pro") || planRaw.includes("lifetime"));
-  const sectionLabel = SETTINGS_TABS.find((t) => t.id === active)?.label || "Settings";
-
-  /* active journal name for the quick "switch journal" control */
-  const activeJournalName = (() => {
+  const planName = sub?.status !== "active" ? "Free" : planRaw.includes("lifetime") ? "Lifetime" : planRaw.includes("pro") ? "Pro" : "Free";
+  const journal = (() => {
     const id = defaultJournal || (typeof window !== "undefined" ? Cookies.get("accountId") : "");
-    const a = accounts.find((x) => x._id === id) || accounts[0];
-    return a?.name || "";
+    return (accounts.find((x) => x._id === id) || accounts[0])?.name || "Default journal";
   })();
+  const connected = Object.values(exchStatus.exchanges || {}).filter((x) => x?.connected).length;
+  const themeChoice = <Choice label="Theme" value={theme} onChange={(t) => theme !== t && toggleTheme()} options={[["light", "Light", "gold"], ["dark", "Dark", "gold"]]} />;
 
-  /* mobile rows exclude Profile (it already has its own card up top) */
-  const mobileRows = visibleTabs.filter((t) => t.id !== "profile");
+  const pickCurrency = (c) => {
+    /* only changes what is shown: each journal keeps its own currency */
+    setBaseCurrency(c);
+    localStorage.setItem("jx-display-currency", c);
+    window.dispatchEvent(new CustomEvent("jx-currency-changed", { detail: c }));
+    flash("success", `Amounts now show in ${c}`);
+  };
+  const saveTarget = (e) => {
+    e.preventDefault();
+    const n = Number(monthlyTarget);
+    if (!n || n <= 0) return flash("danger", "Enter a target above 0");
+    try {
+      localStorage.setItem("jx-monthly-target", String(n));
+      window.dispatchEvent(new CustomEvent("jx-target-changed", { detail: n }));
+      flash("success", `Monthly target set to ${getCurrencySymbol(baseCurrency)}${n.toLocaleString()}`);
+    } catch (err) {
+      console.error(err);
+      flash("danger", "That did not save on this device");
+    }
+    return undefined;
+  };
+
+  const sections = {
+    profile: () => (
+      <>
+        <div className={s.who} data-tone="gold">
+          <button type="button" className={s.photo} onClick={() => setShowAvatar(true)} aria-label={avatarUrl ? "Change your photo" : "Add a photo"}>
+            <Avatar url={avatarUrl} name={name} size={68} />
+            <span aria-hidden="true"><Camera size={14} /></span>
+          </button>
+          <div>
+            <b>{initialName || "Your name"}</b>
+            <small>{planName} plan</small>
+          </div>
+        </div>
+        <form className={s.inline} onSubmit={(e) => { e.preventDefault(); if (profileDirty && !savingProfile) saveProfile(); }}>
+          <Field label="Name" value={name} maxLength={60} required autoComplete="name" onChange={(e) => setName(e.target.value)} />
+          <button type="submit" className={`st-btn st-btn--sm ${profileDirty ? "st-btn--gold" : ""}`} disabled={savingProfile || !profileDirty}>{savingProfile ? "Saving…" : "Save"}</button>
+        </form>
+        <p className={s.hint}>You sign in with {user?.email || "your email"}, so it cannot be changed here.</p>
+        {!isMobile && (
+          <ul className={s.rows}>
+            <li>
+              <div><b>{journal}</b><small>The journal you are in</small></div>
+              <button type="button" className={`st-link ${s.plain}`} onClick={() => onSwitchJournal?.()} disabled={!onSwitchJournal}>Switch</button>
+            </li>
+            <li><div><b>Theme</b></div><div data-seg="">{themeChoice}</div></li>
+            <li><div><b>Log out</b><small>On this device</small></div><button type="button" className="st-btn st-btn--sm" onClick={logout}>Log out</button></li>
+          </ul>
+        )}
+      </>
+    ),
+    billing: () => <PlanLimitsCard />,
+    rules: () => <TradingRules onToast={flash} />,
+    refer: () => <Refer userId={user?._id || user?.id} />,
+    preferences: () => (
+      <>
+        <div className={s.group}>
+          <span>New trades go to</span>
+          <Dropdown value={defaultJournal} onChange={pickDefaultJournal} label="Your journals" placeholder="Pick a journal" options={accounts.map((a) => ({ value: a._id, label: a.name, hint: a.currency }))} triggerStyle={{ height: 48 }} />
+        </div>
+        <div className={s.group}>
+          <span id="jx-cur">Show amounts in</span>
+          <div className={s.chips} role="group" aria-labelledby="jx-cur">
+            {CURRENCIES.map((c) => <button key={c} type="button" data-tone="gold" aria-pressed={baseCurrency === c} onClick={() => pickCurrency(c)}>{getCurrencySymbol(c)} {c}</button>)}
+          </div>
+          <p className={s.hint}>Only changes what you see. Each journal keeps its own currency.</p>
+        </div>
+        <form className={s.group} onSubmit={saveTarget}>
+          <div className={s.inline}>
+            <Field label="Monthly profit target" pre={getCurrencySymbol(baseCurrency)} type="number" min="0" placeholder="1500" value={monthlyTarget} onChange={(e) => setMonthlyTarget(e.target.value)} />
+            <button type="submit" className="st-btn st-btn--sm">Set</button>
+          </div>
+          <p className={s.hint}>Your progress shows on the overview.</p>
+        </form>
+      </>
+    ),
+    backup: () => driveReady && (
+      <ul className={s.rows}>
+        <li>
+          <div><b>Back up</b><small>Last one: {fmtWhen(lastBackup)}</small></div>
+          <button type="button" className="st-btn st-btn--sm st-btn--gold" onClick={doBackup} disabled={backingUp || restoring}>{backingUp ? "Backing up…" : "Back up now"}</button>
+        </li>
+        <li>
+          <div><b>Restore</b><small>Last one: {fmtWhen(lastRestore)}</small></div>
+          <button type="button" className="st-btn st-btn--sm" onClick={() => setAskRestore(true)} disabled={backingUp || restoring}>{restoring ? "Restoring…" : "Restore"}</button>
+        </li>
+      </ul>
+    ),
+    notifications: () => (
+      <div className={s.none}>
+        <b>We are still building these</b>
+        <p>A nudge when your session opens, a summary at the end of the day, and a weekly recap.</p>
+      </div>
+    ),
+    integrations: () => (
+      <>
+        <ul className={s.rows}>
+          {EXCHANGES.map(([id, title, kind]) => {
+            const st = exchStatus.exchanges?.[id] || {};
+            const synced = st.lastSyncAt && new Date(st.lastSyncAt).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+            return (
+              <li key={id}>
+                <div><b>{title}</b><small>{st.connected ? `Key ending ${st.keyHint || "hidden"}${synced ? `, last sync ${synced}` : ""}` : kind}</small></div>
+                {st.connected && <span className={s.pill} data-tone="win">Connected</span>}
+                <button type="button" className="st-btn st-btn--sm" onClick={() => setSyncModal(id)}>{st.connected ? "Manage" : exchStatus.pro ? "Connect" : "Get Pro"}</button>
+              </li>
+            );
+          })}
+        </ul>
+        <div className={s.group}>
+          <h2 className={s.h3}>Bring in a file instead</h2>
+          <p>For {BY_FILE.slice(0, -1).join(", ")} or {BY_FILE.at(-1)}, export your trades as a CSV and add the file here. {onNavigate && <button type="button" className={`st-link ${s.plain}`} style={{ minHeight: 0 }} onClick={() => onNavigate("importexport")}>Import trades</button>}</p>
+        </div>
+        <p className={s.hint}>We are building {COMING.join(" and ")} connections.</p>
+      </>
+    ),
+  };
 
   return (
-    <div className={`jx-settings ${isMobile ? "jx-settings--mobile" : ""}`}>
+    <div ref={root} className={`st st-over jxs ${s.root} ${isMobile ? "jx-settings--mobile" : ""}`} data-phone={isMobile || undefined}>
       <Toast toast={toast} />
 
-      {/* desktop: left nav */}
       {!isMobile && (
-      <aside className="jx-settings__nav">
-        <div className="jx-settings__navtitle">Settings</div>
-        {visibleTabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            className={`jx-settings__navitem ${tab === t.id ? "jx-settings__navitem--active" : ""}`}
-            onClick={() => setTab(t.id)}
-          >
-            <t.icon size={16} /> <span>{t.label}</span>
-          </button>
-        ))}
-      </aside>
+        <nav className={s.nav} aria-label="Settings">
+          {visibleTabs.map((t) => <button key={t.id} type="button" aria-current={tab === t.id ? "page" : undefined} onClick={() => setTab(t.id)}>{t.label}</button>)}
+        </nav>
       )}
 
-      {/* mobile: grouped hub, each row shows its current value */}
-      {isMobile && !mobileSection && (() => {
-        const connectedN = Object.values(exchStatus.exchanges || {}).filter((x) => x?.connected).length;
-        const more = Object.fromEntries(MORE_LINKS.map((m) => [m.id, m]));
-        const go = (id) => onNavigate?.(id);
-        return (
-        <div className="jx-ms">
-          <h1 className="jx-ms__title">Settings</h1>
-
-          <button type="button" className="jx-ms__profile" onClick={() => openMobileSection("profile")}>
-            <Avatar url={avatarUrl} name={name} size={52} />
-            <span className="jx-ms__who">
-              <b>{name || "Your name"}</b>
-              <small>{user?.email || ""}</small>
-              <span className={`jx-ms__plan ${isTop ? "is-top" : ""}`}>
-                {isTop && <Crown size={11} aria-hidden="true" />} {planName}{subActive ? " · Active" : ""}
-              </span>
-            </span>
-            <ChevronRight size={18} className="jx-ms__chev" aria-hidden="true" />
+      {isMobile && !cur && (
+        <div className={s.hub}>
+          <h1 className={s.h1}>Settings</h1>
+          <button type="button" className={s.who} data-tone="gold" onClick={() => openMobileSection("profile")}>
+            <Avatar url={avatarUrl} name={name} size={54} />
+            <span><b>{name || "Your name"}</b><small>{user?.email || ""}</small></span>
+            <ChevronRight size={20} aria-hidden="true" />
           </button>
 
-          <section className="jx-ms__sec" aria-labelledby="jx-ms-journal">
-            <h2 id="jx-ms-journal">Journal</h2>
-            <div className="jx-ms__group">
-              <MRow icon={Wallet} label={activeJournalName || "Default journal"} sub="Active journal" onClick={onSwitchJournal} hint="Switch" disabled={!onSwitchJournal} />
-              <MRow icon={SlidersHorizontal} label="Trading preferences" value={baseCurrency} sub="Display currency, default journal, target" onClick={() => openMobileSection("preferences")} />
-              <MRow icon={ListChecks} label="Trading rules" value={tradingRules ? (tradingRules.length ? `${tradingRules.length} rule${tradingRules.length === 1 ? "" : "s"}` : "Not set") : ""} sub="Your checklist for every trade" onClick={() => openMobileSection("rules")} />
-              {onNavigate && <MRow icon={ArrowUpDown} label={more.importexport.label} sub="CSV in, CSV or JSON out" onClick={() => go("importexport")} />}
-              {onNavigate && <MRow icon={Share2} label={more.share.label} sub="A read-only link to your results" onClick={() => go("share")} />}
-            </div>
-          </section>
-
-          <section className="jx-ms__sec" aria-labelledby="jx-ms-account">
-            <h2 id="jx-ms-account">Account</h2>
-            <div className="jx-ms__group">
-              <MRow icon={CreditCard} label="Plan & billing" value={`${planName}${subActive ? "" : " plan"}`} gold={isTop} onClick={() => openMobileSection("billing")} />
-              <MRow icon={Plug} label="Integrations" value={connectedN ? `${connectedN} connected` : exchStatus.pro ? "Not connected" : "Pro"} onClick={() => openMobileSection("integrations")} />
-              {driveReady && <MRow icon={CloudUpload} label="Backup & restore" value={lastBackup ? "Backed up" : "Never"} onClick={() => openMobileSection("backup")} />}
-              <MRow icon={Bell} label="Notifications" value="Soon" onClick={() => openMobileSection("notifications")} />
-            </div>
-          </section>
-
-          <section className="jx-ms__sec" aria-labelledby="jx-ms-look">
-            <h2 id="jx-ms-look">Appearance</h2>
-            <div className="jx-ms__group">
-              <div className="jx-ms__row is-static">
-                <span className="jx-ms__ico" aria-hidden="true"><Palette size={17} /></span>
-                <span className="jx-ms__txt"><b id="jx-ms-theme">Theme</b></span>
-                <div className="jx-ms__seg" role="radiogroup" aria-labelledby="jx-ms-theme">
-                  {["light", "dark"].map((t) => (
-                    <button key={t} type="button" role="radio" aria-checked={theme === t} onClick={() => theme !== t && toggleTheme()}>
-                      {t === "light" ? "Light" : "Dark"}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
+          <section className={s.set}>
+            <h2 className={s.h3}>Trading</h2>
+            <ul>
+              <Item icon={Wallet} tone="gold" label={journal} value="Switch" onClick={onSwitchJournal} disabled={!onSwitchJournal} />
+              <Item icon={SlidersHorizontal} tone="violet" label="Preferences" value={baseCurrency} onClick={() => openMobileSection("preferences")} />
+              <Item icon={ListChecks} tone="win" label="Trading rules" value={tradingRules?.length || "None"} onClick={() => openMobileSection("rules")} />
+              <Item icon={Plug} tone="plan" label="Exchanges" value={connected ? `${connected} on` : exchStatus.pro ? "" : "Pro"} onClick={() => openMobileSection("integrations")} />
+              {onNavigate && <Item icon={ArrowUpDown} tone="peach" label="Import and export" onClick={() => onNavigate("importexport")} />}
+              {onNavigate && <Item icon={Share2} tone="violet" label="Share your results" onClick={() => onNavigate("share")} />}
+            </ul>
           </section>
 
           {onNavigate && (
-            <section className="jx-ms__sec" aria-labelledby="jx-ms-tools">
-              <h2 id="jx-ms-tools">Tools &amp; learning</h2>
-              <div className="jx-ms__group">
-                <MRow icon={Calculator} label={more.tools.label} sub="Position size, R-multiple, P&L" onClick={() => go("tools")} />
-                <MRow icon={BookOpen} label={more.blogs.label} sub="Articles and focus games" onClick={() => go("blogs")} />
-              </div>
+            <section className={s.set}>
+              <h2 className={s.h3}>Tools</h2>
+              <ul>
+                <Item icon={Calculator} tone="gold" label="Calculators" onClick={() => onNavigate("tools")} />
+                <Item icon={BookOpen} tone="plan" label="Learn" onClick={() => onNavigate("blogs")} />
+              </ul>
             </section>
           )}
 
-          <section className="jx-ms__sec" aria-labelledby="jx-ms-help">
-            <h2 id="jx-ms-help">Help</h2>
-            <div className="jx-ms__group">
-              {onSupport && <MRow icon={LifeBuoy} label="Support & feedback" onClick={() => onSupport()} />}
-              <MRow icon={Gift} label="Refer a friend" onClick={() => openMobileSection("refer")} />
-            </div>
+          <section className={s.set}>
+            <h2 className={s.h3}>Account</h2>
+            <ul>
+              <Item icon={CreditCard} tone="gold" label="Plan and billing" value={planName} onClick={() => openMobileSection("billing")} />
+              <li><div className={s.item}><i data-tone="violet" aria-hidden="true"><Palette size={19} /></i><span>Theme</span><div>{themeChoice}</div></div></li>
+              {driveReady && <Item icon={CloudUpload} tone="plan" label="Backup" value={lastBackup ? "On" : "Never"} onClick={() => openMobileSection("backup")} />}
+              <Item icon={Bell} tone="peach" label="Notifications" value="Soon" onClick={() => openMobileSection("notifications")} />
+            </ul>
           </section>
 
-          <button type="button" className="jx-ms__logout" onClick={logout}>
-            <LogOut size={17} aria-hidden="true" /> Log out
-          </button>
+          <section className={s.set}>
+            <h2 className={s.h3}>Help</h2>
+            <ul>
+              {onSupport && <Item icon={LifeBuoy} tone="plan" label="Support" onClick={() => onSupport()} />}
+              <Item icon={Gift} tone="win" label="Invite a friend" onClick={() => openMobileSection("refer")} />
+              <Item icon={LogOut} tone="none" label="Log out" onClick={logout} />
+            </ul>
+          </section>
         </div>
-        );
-      })()}
+      )}
 
-      {/* desktop content, or mobile drilled-in section (full screen) */}
-      {(!isMobile || mobileSection) && (
-      <div className="jx-settings__content">
-      {isMobile && mobileSection && (
-        <div className="jx-settings__mhead">
-          <button type="button" className="jx-settings__mback" onClick={closeMobileSection} aria-label="Back to settings">
-            <ChevronLeft size={20} />
-          </button>
-          <span className="jx-settings__mtitle">{sectionLabel}</span>
-        </div>
-      )}
-      {/* desktop quick controls (switch journal + theme) above profile */}
-      {!isMobile && active === "profile" && (
-        <TopControls journalName={activeJournalName} onSwitchJournal={onSwitchJournal} theme={theme} toggleTheme={toggleTheme} />
-      )}
-      {/* ===== Profile ===== */}
-      {active === "profile" && (
-      <div className="jx-card jx-pf">
-        {/* identity: the avatar is the photo control, no separate photo row */}
-        <div className="jx-pf__hero">
-          <button type="button" className="jx-pf__avatar" onClick={() => setShowAvatar(true)} aria-label="Change profile photo">
-            <Avatar url={avatarUrl} name={name} size={72} />
-            <span className="jx-pf__cam" aria-hidden="true"><Camera size={13} /></span>
-          </button>
-          <div className="jx-pf__who">
-            <b>{name || "Your name"}</b>
-            <small>{user?.email || ""}</small>
-            <span className={`jx-pf__plan ${isTop ? "is-top" : ""}`}>
-              {isTop && <Crown size={11} aria-hidden="true" />} {planName} plan{subActive ? " · Active" : ""}
-            </span>
-          </div>
-          {!isMobile && (
-            <button type="button" className="jx-btn jx-btn--outline jx-btn--sm jx-logout" onClick={logout}>
-              <LogOut size={15} /> Log out
-            </button>
+      {cur && (
+        <div className={s.sec}>
+          {isMobile ? (
+            <div>
+              <div className="jx-settings__mhead">
+                <button type="button" className="jx-settings__mback" onClick={closeMobileSection} aria-label="Back to settings"><ChevronLeft size={20} /></button>
+                <h1 className="jx-settings__mtitle">{cur.label}</h1>
+              </div>
+              <p>{cur.sub}</p>
+            </div>
+          ) : (
+            <div className={s.head}>
+              <Title className={s.h2}>{cur.label}</Title>
+              <p>{cur.sub}</p>
+            </div>
           )}
+          {sections[cur.id]()}
         </div>
-        <button type="button" className="jx-pf__photo" onClick={() => setShowAvatar(true)}>
-          <Upload size={14} aria-hidden="true" /> {avatarUrl ? "Change photo" : "Add a photo"}
-          <small>PNG or JPG, up to 2MB</small>
-        </button>
-
-        <form
-          className="jx-pf__form"
-          onSubmit={(e) => { e.preventDefault(); if (profileDirty && !savingProfile) saveProfile(); }}
-        >
-          <label className="jx-pf__field">
-            <span className="jx-pf__lbl">Display name <i aria-hidden="true">*</i><span className="jx-sr">(required)</span></span>
-            <span className="jx-pf__input">
-              <User size={15} aria-hidden="true" />
-              <input value={name} placeholder="Your name" maxLength={60} required onChange={(e) => setName(e.target.value)} />
-            </span>
-            <span className="jx-pf__help">Shown on your shared reports</span>
-          </label>
-
-          <label className="jx-pf__field">
-            <span className="jx-pf__lbl">Email</span>
-            <span className="jx-pf__input is-locked">
-              <Mail size={15} aria-hidden="true" />
-              <input value={user?.email || ""} disabled readOnly />
-              <Lock size={14} aria-hidden="true" />
-            </span>
-            <span className="jx-pf__help">Your login email can't be changed</span>
-          </label>
-
-          <div className={`jx-pf__save ${profileDirty ? "is-dirty" : ""}`}>
-            <span className="jx-pf__state" aria-live="polite">{profileDirty ? "Unsaved changes" : "All changes saved"}</span>
-            {profileDirty && (
-              <button type="button" className="jx-btn jx-btn--ghost" onClick={() => setName(initialName || "")} disabled={savingProfile}>
-                Discard
-              </button>
-            )}
-            <button type="submit" className="jx-btn jx-btn--primary" disabled={savingProfile || !profileDirty} style={{ minWidth: 130 }}>
-              {savingProfile ? <><Spinner /> Saving…</> : "Save changes"}
-            </button>
-          </div>
-        </form>
-      </div>
       )}
 
-      {/* ===== Refer a friend ===== */}
-      {active === "refer" && <ReferAFriend userId={user?._id || user?.id} />}
-
-      {/* ===== Plan & billing ===== */}
-      {active === "billing" && <div className="jx-sub-wrap"><PlanLimitsCard /></div>}
-
-      {/* ===== Trading rules ===== */}
-      {active === "rules" && <TradingRules onToast={flash} />}
-
-      {/* ===== Trading preferences ===== */}
-      {active === "preferences" && (
-      <div className="jx-card jx-sub jx-prefs">
-        <div className="jx-card__title jx-sub__dup">Trading preferences</div>
-        <div className="jx-sub__hero">
-          <span className="jx-sub__heroIco" aria-hidden="true"><SlidersHorizontal size={20} /></span>
-          <div>
-            <h3>Your trading defaults</h3>
-            <p>Where new trades go, which currency you see, and the goal you're working towards.</p>
-          </div>
-        </div>
-
-        <div className="jx-pf__field">
-          <span className="jx-pf__lbl" id="jx-pref-journal">Default journal</span>
-          <Dropdown
-            value={defaultJournal}
-            onChange={pickDefaultJournal}
-            label="Your journals"
-            placeholder="Pick a journal"
-            options={accounts.map((a) => ({ value: a._id, label: a.name, hint: a.currency }))}
-            triggerStyle={{ height: 46 }}
-          />
-          <span className="jx-pf__help">New trades are logged here</span>
-        </div>
-
-        <div className="jx-pf__field">
-          <span className="jx-pf__lbl" id="jx-dispcur">Display currency</span>
-          <div className="jx-curchips" role="radiogroup" aria-labelledby="jx-dispcur">
-            {CURRENCIES.map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="radio"
-                aria-checked={baseCurrency === c}
-                onClick={() => {
-                  /* Display-only override (no DB). Dashboard converts journal→display
-                     at view time; journal balances stay in their own currency. */
-                  setBaseCurrency(c);
-                  localStorage.setItem("jx-display-currency", c);
-                  window.dispatchEvent(new CustomEvent("jx-currency-changed", { detail: c }));
-                  flash("success", `Values now shown in ${c}`);
-                }}
-              >
-                <b>{getCurrencySymbol(c)}</b> {c}
-              </button>
-            ))}
-          </div>
-          <span className="jx-pf__help">Applies instantly to the dashboard, Trades log, Markets and Share. Each journal still stores its own currency.</span>
-        </div>
-
-        <form
-          className="jx-pf__field"
-          onSubmit={(e) => {
-            e.preventDefault();
-            /* localStorage only, no DB */
-            const v = Number(monthlyTarget);
-            if (!v || v <= 0) return flash("danger", "Enter a positive target");
-            try {
-              localStorage.setItem("jx-monthly-target", String(v));
-              window.dispatchEvent(new CustomEvent("jx-target-changed", { detail: v }));
-              flash("success", `Monthly target set to ${v.toLocaleString()}, see the goal card`);
-            } catch (err) {
-              console.error(err);
-              flash("danger", "Could not save locally");
-            }
-          }}
-        >
-          <label className="jx-pf__lbl" htmlFor="jx-pref-target">Monthly P&amp;L target</label>
-          <div className="jx-pref__inline">
-            <span className="jx-pf__input">
-              <span className="jx-pref__sym" aria-hidden="true">{getCurrencySymbol(baseCurrency)}</span>
-              <input
-                id="jx-pref-target"
-                type="number"
-                inputMode="decimal"
-                min="0"
-                placeholder="e.g. 15000"
-                value={monthlyTarget}
-                onChange={(e) => setMonthlyTarget(e.target.value)}
-              />
-            </span>
-            <button type="submit" className="jx-btn jx-btn--secondary">Set</button>
-          </div>
-          <span className="jx-pf__help">Tracked on the dashboard goal card</span>
-        </form>
-
-        <div className="jx-pf__field">
-          <span className="jx-pf__lbl">Coming soon</span>
-          <ul className="jx-pref__soon">
-            <li><span><b>Default risk per trade</b><small>Suggests a position size · 1.0%</small></span><em>Soon</em></li>
-            <li><span><b>Position sizing model</b><small>How size is calculated · Fixed fractional</small></span><em>Soon</em></li>
-          </ul>
-        </div>
-      </div>
-
-      )}
-
-      {/* ===== Backup & restore (Google Drive) ===== */}
-      {active === "backup" && driveReady && (
-      <div className="jx-card jx-sub jx-int">
-        <div className="jx-card__title jx-sub__dup">Backup &amp; restore</div>
-        <div className="jx-setrow__sub" style={{ marginBottom: "var(--space-2)" }}>
-          Save a private copy of your journal to your Google Drive, and restore it on any device.
-        </div>
-
-        <Row title="Back up to Google Drive" sub={`Last backup: ${fmtWhen(lastBackup)}`}>
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={CloudUpload}
-            onClick={doBackup}
-            disabled={!driveReady || backingUp || restoring}
-          >
-            {backingUp ? <><Spinner /> Backing up…</> : "Back up now"}
-          </Button>
-        </Row>
-
-        <Row title="Restore from Google Drive" sub={`Last restore: ${fmtWhen(lastRestore)}`}>
-          <Button
-            variant="outline"
-            size="sm"
-            icon={CloudDownload}
-            onClick={doRestore}
-            disabled={!driveReady || backingUp || restoring}
-          >
-            {restoring ? <><Spinner /> Restoring…</> : "Restore"}
-          </Button>
-        </Row>
-
-        {!driveReady && (
-          <div
-            style={{
-              marginTop: "var(--space-2)",
-              padding: "var(--space-3)",
-              borderRadius: "var(--radius-md)",
-              background: "var(--color-bg-muted)",
-              border: "1px solid var(--color-border)",
-              font: "var(--text-caption)",
-              color: "var(--color-text-muted)",
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-            }}
-          >
-            <HardDriveDownload size={14} />
-            Google Drive backup isn&apos;t configured yet. Add a Google OAuth Client ID to enable it.
-          </div>
-        )}
-      </div>
-      )}
-
-      {/* ===== Notifications (disabled) ===== */}
-      {active === "notifications" && (
-      <div className="jx-card jx-sub jx-int" style={{ position: "relative" }}>
-        <div className="jx-card__title jx-sub__dup">
-          Notifications <Badge variant="neutral">Coming soon</Badge>
-        </div>
-        <div className="jx-sub__soon">
-          <Bell size={16} aria-hidden="true" />
-          <span><b>Coming soon.</b> Pick what you want to hear about; these switch on when alerts launch.</span>
-        </div>
-        {[
-          ["Session reminders", "A nudge to log trades when each market session opens"],
-          ["Trade fill alerts", "Notify when an order fills"],
-          ["Daily summary email", "A recap of your day at market close"],
-          ["Weekly performance recap", "Your stats every Monday"],
-        ].map(([t, s]) => (
-          <Row key={t} title={t} sub={s} disabled>
-            <Switch on={false} onChange={() => {}} disabled />
-          </Row>
-        ))}
-      </div>
-
-      )}
-
-      {/* ===== Connected exchanges (read-only API key) ===== */}
-      {active === "integrations" && (
-      <div className="jx-card jx-sub jx-int">
-        <div className="jx-card__title" style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
-          Connected exchanges &amp; brokers
-          {!exchStatus.pro && <Badge variant="brand"><Crown size={11} /> Pro</Badge>}
-        </div>
-        <div className="jx-setrow__sub" style={{ marginBottom: "var(--space-2)" }}>
-          {exchStatus.pro
-            ? <>Connect Binance, Bybit or Tradovate with a <strong>read-only</strong> API key to auto-import your trades. Others are coming soon — for now use CSV from <strong>Import / Export</strong>.</>
-            : <>Live exchange &amp; broker sync is a <strong>Pro</strong> feature. Switch to Pro to auto-import from Binance, Bybit &amp; Tradovate. You can still bring trades in via CSV from <strong>Import / Export</strong>.</>}
-        </div>
-
-        {[
-          { group: "Crypto exchanges · live", ids: ["binance", "bybit"] },
-          { group: "Futures brokers · live", ids: ["tradovate"] },
-        ].map(({ group, ids }) => (
-        <div key={group}>
-        <div className="jx-int__group">{group}</div>
-        {ids.map((id) => {
-          const st = exchStatus.exchanges?.[id] || {};
-          const name = { binance: "Binance", bybit: "Bybit", tradovate: "Tradovate" }[id];
-          return (
-            <Row
-              key={id}
-              title={name}
-              sub={st.connected
-                ? `Connected · ••••${st.keyHint || ""}${st.lastSyncAt ? ` · synced ${new Date(st.lastSyncAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}` : ""}`
-                : id === "tradovate" ? "Login + API key · syncs hourly" : "Read-only API key · auto-sync"}
-            >
-              {st.connected && <Badge variant="success">Connected</Badge>}
-              {!exchStatus.pro && <Badge variant="brand"><Crown size={11} /> Pro</Badge>}
-              <Button variant={st.connected ? "outline" : "primary"} size="sm" onClick={() => setSyncModal(id)}>
-                {st.connected ? "Manage" : exchStatus.pro ? "Connect" : "Upgrade"}
-              </Button>
-            </Row>
-          );
-        })}
-        </div>
-        ))}
-
-        {/* Forex & prop-firm platforms, in development */}
-        <div className="jx-int__group">Forex &amp; prop-firm platforms</div>
-        {PLATFORMS.filter((p) => p.kind === "prop").map((p) => (
-          <Row key={p.id} title={p.name} sub={p.note}>
-            <Badge variant="neutral">In development</Badge>
-          </Row>
-        ))}
-
-        {/* Coming soon: everything else */}
-        <div className="jx-int__group">More exchanges &amp; brokers · use CSV import for now</div>
-        {PLATFORMS.filter((p) => !["binance", "bybit", "tradovate"].includes(p.id) && p.kind !== "prop").map((p) => (
-          <Row key={p.id} title={p.name}>
-            <Badge variant="neutral">Coming soon</Badge>
-          </Row>
-        ))}
-      </div>
-      )}
-
-      {/* ===== Danger zone ===== */}
-      {active === "danger" && (
-      <div className="jx-card" style={{ borderColor: "var(--color-danger)" }}>
-        <div className="jx-card__title" style={{ color: "var(--color-danger)" }}>Danger zone</div>
-        <div className="jx-setrow__sub" style={{ marginBottom: "var(--space-2)" }}>Irreversible actions, proceed with care.</div>
-        <Row title="Export account data" sub="Download everything as a ZIP" disabled>
-          <Button variant="outline" size="sm" disabled>Export</Button>
-        </Row>
-        <Row title="Delete account" sub="Permanently remove your account and data">
-          <Button variant="danger" size="sm" onClick={() => flash("danger", "Contact support to delete your account")}>
-            Delete account
-          </Button>
-        </Row>
-      </div>
-      )}
-      </div>
-      )}
-
-      {/* modals */}
-      <AvatarModal
-        open={showAvatar}
-        currentUrl={avatarUrl}
-        name={name}
-        onClose={() => setShowAvatar(false)}
-        onSaved={onAvatarSaved}
-      />
-      <ExchangeConnectModal
-        open={!!connectPlatform}
-        platform={connectPlatform}
-        onClose={() => {
-          setConnectPlatform(null);
-          setBinanceConnected(!!localStorage.getItem("binance_api_key"));
-        }}
-        onImported={() => setLastSync(new Date().toISOString())}
+      <PhotoWindow open={showAvatar} currentUrl={avatarUrl} name={name} onClose={() => setShowAvatar(false)} onSaved={onAvatarSaved} />
+      <ConfirmDialog
+        open={askRestore} variant="danger" title="Restore your backup?" confirmLabel="Restore" loading={restoring}
+        message="What is saved on this device now is replaced with your last Google Drive backup."
+        onClose={() => setAskRestore(false)} onConfirm={doRestore}
       />
       <ExchangeSyncModal
         open={!!syncModal}

@@ -1,251 +1,80 @@
-"use client";
+/* /create-account: make a journal, or edit the current one with ?mode=edit.
+   ("Account" in the API is a journal in the product.) */
 
-import axios from "axios";
-import { motion } from "framer-motion";
-import Cookies from "js-cookie";
-import { ArrowUpRight, ChevronLeft } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-
-import { childVariants, containerVariants } from "@/animations/motionVariants";
-import { getCurrencySymbol } from "@/utils/currencySymbol";
+import Head from "next/head";
+import { useRouter } from "next/router";
+import axios from "axios";
+import Cookies from "js-cookie";
+import AuthPage from "@/components/site/auth/AuthPage";
+import { Say, Submit, errText, formCss as s, useSay } from "@/components/site/auth/parts";
+import { JournalFields, JournalPreview } from "@/components/authFlow/JournalParts";
 import { getFromIndexedDB, saveToIndexedDB } from "@/utils/indexedDB";
 import { canAddAccount } from "@/utils/planRestrictions";
 
-import BackgroundBlur from "@/components/ui/BackgroundBlur";
-import Dropdown from "@/components/ui/Dropdown";
-import PlanLimitModal from "@/components/ui/PlanLimitModal";
-import SectionHeader from "@/components/ui/SectionHeader";
-import ToastMessage from "@/components/ui/ToastMessage";
+const API = `${process.env.NEXT_PUBLIC_API_URL}/api/account`;
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL;
-
-const CreateAccount = () => {
+export default function JournalPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const mode = searchParams.get("mode");
-  const isEdit = mode === "edit";
-
-  const [accountName, setAccountName] = useState("");
+  const editing = router.query.mode === "edit";
+  const [name, setName] = useState("");
   const [currency, setCurrency] = useState("INR");
   const [balance, setBalance] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [alertType, setAlertType] = useState("");
-  const [alertMessage, setAlertMessage] = useState("");
-  const [toastKey, setToastKey] = useState(0);
-  const [showPlanModal, setShowPlanModal] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [full, setFull] = useState(false);
+  const { m, say, at } = useSay();
 
-  // 🔹 Pre-fill existing account if editing
   useEffect(() => {
-    if (!isEdit) return;
+    if (!editing) return;
+    getFromIndexedDB("user-data").then((user) => {
+      const j = user?.accounts?.find((a) => a._id === Cookies.get("accountId"));
+      if (!j) return;
+      setName(j.name || "");
+      setCurrency((j.currency || "INR").toUpperCase());
+      setBalance(String(j.startingBalance?.amount ?? ""));
+    }).catch(() => {});
+  }, [editing]);
 
-    const prefillAccount = async () => {
-      const accountId = Cookies.get("accountId");
-      if (!accountId) return;
-
-      const userData = await getFromIndexedDB("user-data");
-      const accountData = userData?.accounts?.find((a) => a._id === accountId);
-
-      if (accountData) {
-        setAccountName(accountData.name || "");
-        setCurrency(accountData.currency || "INR");
-        setBalance(accountData.startingBalance?.amount || "");
-      }
-    };
-
-    prefillAccount();
-  }, [isEdit]);
-
-  // 🔹 Handle submit (create or edit journal)
-  const handleSubmit = async (e) => {
+  const save = async (e) => {
     e.preventDefault();
-
-    const userData = await getFromIndexedDB("user-data");
-    const accountCount = userData?.accounts?.length || 0;
-
-    // ✅ Apply plan restriction only when creating new
-    if (!isEdit && !canAddAccount(userData, accountCount)) {
-      setShowPlanModal(true);
-      return;
-    }
-
-    // ✅ Validate fields
-    if (!accountName.trim() || !currency || !balance) {
-      triggerToast("error", "Please fill in all details");
-      return;
-    }
-
-    if (isNaN(parseFloat(balance))) {
-      triggerToast("error", "Please enter a valid balance amount");
-      return;
-    }
-
-    setLoading(true);
-
+    if (!name.trim()) return say("bad", "Give your journal a name", "name");
+    if (balance === "" || Number.isNaN(Number(balance))) return say("bad", "Enter a balance, or 0", "balance");
+    setBusy(true);
     try {
-      const payload = {
-        accountName: accountName.toUpperCase(),
-        currency,
-        balance: parseFloat(balance),
-      };
-
-      let url = `${API_BASE}/api/account/create`;
-
-      if (isEdit) {
-        const accountId = Cookies.get("accountId");
-        if (!accountId) throw new Error("Journal ID not found for editing");
-        payload.accountId = accountId;
-        url = `${API_BASE}/api/account/update`;
+      if (!editing) {
+        const user = await getFromIndexedDB("user-data");
+        if (!canAddAccount(user, user?.accounts?.length || 0)) { setFull(true); return; }
       }
-
-      const res = await axios.post(url, payload, { withCredentials: true });
-      const { userData: updatedUser, message } = res.data;
-
-      await saveToIndexedDB("user-data", updatedUser);
-
-      triggerToast(
-        "success",
-        message ||
-          (isEdit
-            ? "Journal updated successfully!"
-            : "Journal created successfully!"),
-      );
-
-      setTimeout(() => router.push("/accounts"), 1200);
-    } catch (error) {
-      triggerToast(
-        "error",
-        error.response?.data?.message || "Failed to save account",
-      );
-    } finally {
-      setLoading(false);
-    }
+      const body = { accountName: name.trim(), currency, balance: Number(balance) };
+      if (editing) {
+        body.accountId = Cookies.get("accountId");
+        if (!body.accountId) { say("bad", "Open the journal you want to edit first."); return; }
+      }
+      const res = await axios.post(`${API}/${editing ? "update" : "create"}`, body, { withCredentials: true });
+      await saveToIndexedDB("user-data", res.data.userData);
+      router.push("/accounts");
+    } catch (err) {
+      say("bad", err.response?.status === 401 ? "Log in first, then save your journal." : errText(err, "We could not save your journal. Try again."));
+    } finally { setBusy(false); }
   };
-
-  const triggerToast = (type, message) => {
-    setAlertType(type);
-    setAlertMessage(message);
-    setToastKey((prev) => prev + 1);
-  };
-
-  const currencyOptions = [
-    { value: "USD", label: `USD (${getCurrencySymbol("USD")})` },
-    { value: "INR", label: `INR (${getCurrencySymbol("INR")})` },
-    { value: "EUR", label: `EUR (${getCurrencySymbol("EUR")})` },
-    { value: "GBP", label: `GBP (${getCurrencySymbol("GBP")})` },
-    { value: "JPY", label: `JPY (${getCurrencySymbol("JPY")})` },
-    { value: "USDT", label: `USDT (${getCurrencySymbol("USDT")})` },
-  ];
-
-  const handleCancel = () => router.push("/accounts");
 
   return (
-    <div
-      className="createAccount flexClm gap_32"
-      style={{
-        maxWidth: "1200px",
-        minWidth: "300px",
-        margin: "24px auto",
-        padding: "0 12px 100px 12px",
-      }}
-    >
-      <div className="flexRow gap_8">
-        <div
-          className=" flexRow gap_4"
-          onClick={() => router.push("/accounts")}
-          style={{ cursor: "pointer" }}
-        >
-          <ChevronLeft size={20} />
-          <span className="font_20">
-            {isEdit ? "Edit Journal" : "Create Journal"}
-          </span>
-        </div>
-      </div>
-
-      <motion.form
-        onSubmit={handleSubmit}
-        className="formContent flexClm gap_24"
-        variants={containerVariants}
-        initial="hidden"
-        animate="visible"
+    <>
+      <Head><title>{editing ? "Edit journal" : "New journal"} | JournalX</title><meta name="robots" content="noindex, nofollow" /></Head>
+      <AuthPage
+        title={editing ? "Edit your journal" : "Start a new journal"}
+        lead="Keep one journal for each account you trade, so their results never mix."
+        aside={<JournalPreview name={name} note={currency} currency={currency} balance={balance} />}
       >
-        <div className="flexClm">
-          <label className="font_14">Name</label>
-          <input
-            type="text"
-            value={accountName}
-            placeholder="Journal name"
-            onChange={(e) => setAccountName(e.target.value.toUpperCase())}
-            required
-          />
-        </div>
-
-        <div className="flexClm">
-          <label className="font_14">Balance</label>
-          <input
-            type="number"
-            value={balance}
-            placeholder="Balance"
-            min="0"
-            onChange={(e) => setBalance(Math.max(0, Number(e.target.value)))}
-            required
-          />
-        </div>
-
-        <div className="flexClm ">
-          <span className="font_14">Choose currency</span>
-          <Dropdown
-            options={currencyOptions}
-            value={currency}
-            onChange={setCurrency}
-            placeholder="Select Currency"
-          />
-        </div>
-
-        <motion.div
-          className="flexRow flexRow_stretch gap_12"
-          variants={childVariants}
-        >
-          <button
-            className="primary-btn secondary-btn width100 flex_center flexRow gap_8"
-            type="button"
-            onClick={handleCancel}
-          >
-            Cancel
-          </button>
-          <button
-            className="primary-btn width100 flex_center flexRow gap_8"
-            type="submit"
-            disabled={loading}
-          >
-            {loading ? (
-              <div className="spinner"></div>
-            ) : (
-              <>
-                {isEdit ? "Update Journal" : "Create"}{" "}
-                <ArrowUpRight size={16} />
-              </>
-            )}
-          </button>
-        </motion.div>
-      </motion.form>
-
-      <ToastMessage
-        key={toastKey}
-        type={alertType}
-        message={alertMessage}
-        duration={3000}
-      />
-
-      <BackgroundBlur />
-
-      <PlanLimitModal
-        isOpen={showPlanModal}
-        onKeep={() => setShowPlanModal(false)}
-        onUpgrade={() => router.push("/pricing")}
-      />
-    </div>
+        <form className={s.form} onSubmit={save} noValidate>
+          <Say m={m} />
+          {full && <p className={s.say} data-tone="gold">Your plan has no room for another journal. <a className="st-link" href="/pricing">See plans</a></p>}
+          <JournalFields name={name} onName={setName} currency={currency} onCurrency={setCurrency} balance={balance} onBalance={setBalance} at={at} />
+          <Submit busy={busy} busyText="Saving">{editing ? "Save changes" : "Create journal"}</Submit>
+          <a className="st-btn" href="/accounts">Cancel</a>
+        </form>
+      </AuthPage>
+    </>
   );
-};
-
-export default CreateAccount;
+}
+JournalPage.site = true;

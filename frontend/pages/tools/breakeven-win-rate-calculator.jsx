@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import ToolPage, { toolCard, toolInput, toolLabel, TC, WorkedExample, Glossary } from "@/components/tools/ToolPage";
+import ToolPage, { Calc, Big, Say, Facts, Field, WorkedExample, Glossary } from "@/components/tools/ToolPage";
 
 const RELATED = [
   { href: "/tools/r-multiple-calculator", label: "R-Multiple Calculator" },
@@ -24,23 +22,14 @@ export default function BreakevenWinRateCalculator() {
   const expectancyR = p * R - (1 - p);
   const profitable = wr > beWinRate;
   const fmt = (n) => n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
-  const eColor = expectancyR >= 0 ? TC.green : TC.red;
 
   const worked = R > 0
     ? [
         `Breakeven win rate = 1 ÷ (1 + reward:risk) = 1 ÷ (1 + ${fmt(R)}) = ${fmt(beWinRate / 100)}`,
-        `= ${fmt(beWinRate)}%, above this win rate, this reward:risk makes money`,
+        `${fmt(beWinRate / 100)} × 100 = ${fmt(beWinRate)}%. Above this win rate, this reward:risk makes money`,
         `Your expectancy = (win% × R) − loss% = (${fmt(wr)}% × ${fmt(R)}) − ${fmt(100 - wr)}% = ${expectancyR >= 0 ? "+" : ""}${fmt(expectancyR)}R per trade`,
       ]
     : [];
-
-  const Result = ({ label, value, accent, sub }) => (
-    <div style={{ ...toolCard, padding: 16, flex: 1, minWidth: 150 }}>
-      <div style={{ font: "400 12px Poppins", color: TC.dim, marginBottom: 4 }}>{label}</div>
-      <div style={{ font: "700 22px Poppins", color: accent || TC.text, letterSpacing: "-0.5px" }}>{value}</div>
-      {sub && <div style={{ font: "400 11.5px Poppins", color: TC.dim, marginTop: 3 }}>{sub}</div>}
-    </div>
-  );
 
   return (
     <ToolPage
@@ -62,38 +51,31 @@ export default function BreakevenWinRateCalculator() {
       ]}
       related={RELATED}
     >
-      <div style={{ ...toolCard }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 14 }}>
-          <div>
-            <label style={toolLabel} htmlFor="bw-rr">Reward : risk (R)</label>
-            <input id="bw-rr" style={toolInput} inputMode="decimal" value={rr} onChange={(e) => setRr(e.target.value)} />
-          </div>
-          <div>
-            <label style={toolLabel} htmlFor="bw-wr">Your win rate (%), optional</label>
-            <input id="bw-wr" style={toolInput} inputMode="decimal" value={winRate} onChange={(e) => setWinRate(e.target.value)} />
-          </div>
-        </div>
-
+      <Calc
+        tone={R <= 0 ? "none" : profitable ? "win" : "loss"}
+        inputs={<>
+          <Field id="bw-rr" label="Reward : risk" value={rr} onChange={setRr} unit="R" end />
+          <Field id="bw-wr" label="Your win rate (optional)" value={winRate} onChange={setWinRate} unit="%" end />
+        </>}
+      >
         {R <= 0 ? (
-          <p style={{ font: "400 12.5px Poppins", color: TC.red, margin: "16px 0 0" }}>Enter a reward:risk above 0 (e.g. 2 means a typical winner is twice your risk).</p>
+          <Say>Enter a reward:risk above 0 (e.g. 2 means a typical winner is twice your risk).</Say>
         ) : (
           <>
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 18 }}>
-              <Result label="Breakeven win rate" value={`${fmt(beWinRate)}%`} accent={TC.yellow} sub={`at ${fmt(R)}R reward:risk`} />
-              <Result label="Your expectancy" value={`${expectancyR >= 0 ? "+" : ""}${fmt(expectancyR)}R`} accent={eColor} sub="per trade" />
-              <Result label="Edge" value={profitable ? "Positive ✓" : "Negative ✗"} accent={profitable ? TC.green : TC.red} />
-            </div>
-
-            <p style={{ font: "400 13px/1.6 Poppins", color: TC.muted, margin: "14px 0 0" }}>
-              At {fmt(R)}R you need to win <strong style={{ color: TC.yellow }}>{fmt(beWinRate)}%</strong> of trades just to break even.
-              {" "}Your {fmt(wr)}% win rate is <strong style={{ color: profitable ? TC.green : TC.red }}>{profitable ? "above" : "below"}</strong> that, 
-              {" "}{profitable ? "you have a real edge." : "this combination loses money over time."}
-            </p>
-
-            <WorkedExample lines={worked} />
+            <Big label="Breakeven win rate" value={`${fmt(beWinRate)}%`} />
+            <Say>
+              Your {fmt(wr)}% win rate is <b>{profitable ? "above" : "not above"}</b> that line at {fmt(R)}R,{" "}
+              {profitable ? "so you have a real edge." : expectancyR < 0 ? "so this combination loses money over time." : "so you only break even."}
+            </Say>
+            <Facts rows={[
+              ["Your expectancy", `${expectancyR >= 0 ? "+" : ""}${fmt(expectancyR)}R`, { tone: expectancyR >= 0 ? "up" : "down", sub: "per trade" }],
+              ["Edge", profitable ? "Positive" : expectancyR < 0 ? "Negative" : "None", { tone: profitable ? "up" : "down" }],
+            ]} />
           </>
         )}
-      </div>
+      </Calc>
+
+      <WorkedExample lines={worked} />
 
       <Glossary
         items={[
@@ -106,3 +88,4 @@ export default function BreakevenWinRateCalculator() {
     </ToolPage>
   );
 }
+BreakevenWinRateCalculator.site = true;

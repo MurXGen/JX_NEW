@@ -1,19 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+/* Import from an exchange with a read-only key (Binance). Platforms without a
+   live connection get directions to a file import instead. */
+
+import { useState } from "react";
 import axios from "axios";
-import {
-  ArrowLeft,
-  CheckSquare,
-  Download,
-  ExternalLink,
-  KeyRound,
-  Square,
-  X,
-} from "lucide-react";
-import Badge from "./Badge";
-import Button from "./Button";
+import Window from "@/components/app/Window";
+import { Field } from "@/components/app/LogParts";
+import { Tick } from "@/components/app/TradeRows";
+import { tone, useMoney } from "@/components/app/overviewParts";
+import v from "@/components/app/TradeWindows.module.css";
 import Toast from "./Toast";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL;
@@ -46,28 +42,6 @@ export const PLATFORMS = [
   { id: "tradovate", name: "Tradovate", kind: "broker", live: true, apiPage: "https://api.tradovate.com/" },
 ];
 
-const fmt = (v, d = 2) => Number(v).toLocaleString(undefined, { maximumFractionDigits: d });
-
-function Spinner() {
-  return (
-    <motion.span
-      animate={{ rotate: 360 }}
-      transition={{ repeat: Infinity, duration: 0.8, ease: "linear" }}
-      style={{
-        width: 14, height: 14, borderRadius: "50%", display: "inline-block",
-        border: "2px solid color-mix(in srgb, currentColor 30%, transparent)",
-        borderTopColor: "currentColor",
-      }}
-    />
-  );
-}
-
-/**
- * ExchangeConnectModal, connect an exchange with API keys, preview
- * trade activity, multi-select and import into the trades log.
- * Binance is live (reuses /api/integrations/binance/*); other
- * platforms are scaffolded as coming soon.
- */
 export default function ExchangeConnectModal({ open, platform, onClose, onImported }) {
   const meta = PLATFORMS.find((p) => p.id === platform) || PLATFORMS[0];
   const [creds, setCreds] = useState({});
@@ -90,7 +64,7 @@ export default function ExchangeConnectModal({ open, platform, onClose, onImport
 
   const connect = async () => {
     if (meta.fields.some((f) => !creds[f.key]?.trim())) {
-      return flash("danger", "Fill in all the credentials first");
+      return flash("danger", "Fill in the key and the secret first");
     }
     setLoading(true);
     try {
@@ -109,10 +83,10 @@ export default function ExchangeConnectModal({ open, platform, onClose, onImport
       setActivities(trades);
       setSelected(new Set(trades.map((_, i) => i)));
       setStep("preview");
-      if (!trades.length) flash("info", "Connected, no recent activity found (last 7 days)");
+      if (!trades.length) flash("info", "Connected. There were no trades in the last 7 days.");
     } catch (err) {
       console.error("Exchange connect failed:", err);
-      flash("danger", err.response?.data?.message || "Could not connect, check your keys");
+      flash("danger", err.response?.data?.message || "Could not connect. Check the key and the secret.");
     } finally {
       setLoading(false);
     }
@@ -128,7 +102,7 @@ export default function ExchangeConnectModal({ open, platform, onClose, onImport
         { trades: list },
         { withCredentials: true },
       );
-      flash("success", `${res.data?.imported ?? list.length} trades imported, refreshing…`);
+      flash("success", `${res.data?.imported ?? list.length} trades imported`);
       onImported?.();
       setTimeout(() => window.location.reload(), 1200);
     } catch (err) {
@@ -140,200 +114,76 @@ export default function ExchangeConnectModal({ open, platform, onClose, onImport
 
   const allSelected = selected.size === activities.length && activities.length > 0;
 
+  const money = useMoney("$");
+  const close = () => { reset(); onClose?.(); };
+  const pick = (i) => setSelected((prev) => {
+    const next = new Set(prev);
+    if (!next.delete(i)) next.add(i);
+    return next;
+  });
+  const day = (x) => new Date(x).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const preview = step === "preview";
+  const keys = meta.live && meta.autoImport;
+
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className="jx-modal-overlay jx-modal-overlay--blur"
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-          onMouseDown={(e) => e.target === e.currentTarget && !loading && onClose?.()}
-        >
-          <Toast toast={toast} />
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 16 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 10 }}
-            transition={{ type: "spring", stiffness: 380, damping: 30 }}
-            className="jx-ltmodal jx-ltmodal--narrow jx-ltmodal--popup"
-            style={{ width: "min(620px, 96vw)" }}
-          >
-            {/* header */}
-            <div className="jx-ltmodal__header" style={{ alignItems: "center" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
-                {step === "preview" && (
-                  <button className="jx-btn jx-btn--secondary jx-btn--sm" style={{ padding: 8, borderRadius: "50%" }} onClick={() => setStep("credentials")} aria-label="Back">
-                    <ArrowLeft size={15} />
-                  </button>
-                )}
-                <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                  <span style={{ font: "var(--text-h3)", fontWeight: 600 }}>
-                    Connect {meta.name}
-                  </span>
-                  <span style={{ font: "var(--text-small)", color: "var(--color-text-muted)" }}>
-                    {step === "credentials"
-                      ? meta.note || "Enter your read-only API credentials"
-                      : `Recent activity · select what to import`}
-                  </span>
-                </div>
-              </div>
-              <button className="jx-btn jx-btn--secondary jx-btn--sm" onClick={() => { reset(); onClose?.(); }} aria-label="Close" style={{ padding: 8 }} disabled={loading}>
-                <X size={16} />
-              </button>
-            </div>
-
-            <div style={{ padding: "var(--space-5) var(--space-6)", display: "flex", flexDirection: "column", gap: "var(--space-4)", overflowY: "auto", minHeight: 220 }}>
-              {!meta.live ? (
-                <div className="jx-banner jx-banner--warn">
-                  <KeyRound size={16} style={{ color: "var(--yellow-500)" }} />
-                  <span>
-                    <strong>{meta.name} is coming soon.</strong> Binance is available today, more exchanges are on the way.
-                  </span>
-                </div>
-              ) : step === "credentials" && meta.autoImport ? (
-                <>
-                  {meta.apiPage && (
-                    <a
-                      href={meta.apiPage}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="jx-btn jx-btn--secondary"
-                      style={{ textDecoration: "none", justifyContent: "center", marginBottom: "var(--space-2)" }}
-                    >
-                      <ExternalLink size={15} /> Open {meta.name} API page
-                    </a>
-                  )}
-                  <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)", marginBottom: "var(--space-2)" }}>
-                    Create a <strong>read-only</strong> key on {meta.name}, then paste it below.
-                  </span>
-                  {(meta.fields || []).map((f) => (
-                    <div className="jx-field" key={f.key}>
-                      <span className="jx-sidebar__section" style={{ padding: 0 }}>{f.label}</span>
-                      <div className="jx-input">
-                        <span className="jx-input__icon"><KeyRound size={14} /></span>
-                        <input
-                          type="password"
-                          autoComplete="off"
-                          placeholder={`Paste your ${f.label.toLowerCase()}`}
-                          value={creds[f.key] || ""}
-                          onChange={(e) => setCreds((c) => ({ ...c, [f.key]: e.target.value }))}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                  <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)" }}>
-                    Keys are stored locally on this device and only used to fetch your trades. Use read-only keys.
-                  </span>
-                </>
-              ) : step === "credentials" ? (
-                /* No live key backend yet, guide to the API/statement page + CSV import */
-                <>
-                  <div className="jx-banner jx-banner--warn" style={{ alignItems: "flex-start" }}>
-                    <span style={{ font: "var(--text-caption)" }}>
-                      {meta.kind === "mt"
-                        ? `In ${meta.name}, open the Account History tab, right-click → “Report” and save it, then import that file from the Import / Export page.`
-                        : `Direct auto-import for ${meta.name} is on the way. For now, export your trade history${meta.apiPage ? " (or open the API page)" : ""} and import the CSV from the Import / Export page.`}
-                    </span>
-                  </div>
-                  <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
-                    {meta.apiPage && (
-                      <a
-                        href={meta.apiPage}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="jx-btn jx-btn--secondary"
-                        style={{ textDecoration: "none" }}
-                      >
-                        <ExternalLink size={15} /> Open {meta.name}
-                      </a>
-                    )}
-                  </div>
-                </>
-              ) : (
-                <>
-                  {/* select all */}
-                  <button
-                    type="button"
-                    className="jx-dd__option"
-                    style={{ border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)" }}
-                    onClick={() =>
-                      setSelected(allSelected ? new Set() : new Set(activities.map((_, i) => i)))
-                    }
-                  >
-                    {allSelected ? <CheckSquare size={15} style={{ color: "var(--yellow-500)" }} /> : <Square size={15} />}
-                    <span style={{ flex: 1, fontWeight: 600 }}>Select all</span>
-                    <Badge variant="brand">{selected.size}/{activities.length}</Badge>
-                  </button>
-
-                  <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", maxHeight: 320, overflowY: "auto" }}>
-                    {activities.map((t, i) => {
-                      const sel = selected.has(i);
-                      const pnl = Number(t.pnl ?? t.unrealizedPnl ?? 0);
-                      return (
-                        <button
-                          key={i}
-                          type="button"
-                          className={`jx-journalrow ${sel ? "jx-journalrow--active" : ""}`}
-                          style={{ padding: "var(--space-2) var(--space-3)" }}
-                          onClick={() =>
-                            setSelected((prev) => {
-                              const next = new Set(prev);
-                              next.has(i) ? next.delete(i) : next.add(i);
-                              return next;
-                            })
-                          }
-                        >
-                          {sel ? <CheckSquare size={15} style={{ color: "var(--yellow-500)", flexShrink: 0 }} /> : <Square size={15} style={{ flexShrink: 0 }} />}
-                          <span style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0, textAlign: "left" }}>
-                            <span style={{ font: "var(--text-body-md)", fontWeight: 600 }}>
-                              {t.symbol}{" "}
-                              <Badge variant={t.side === "LONG" ? "success" : "danger"}>{t.side === "LONG" ? "Long" : "Short"}</Badge>
-                              {t.status === "OPEN" && <Badge variant="brand"> Open</Badge>}
-                            </span>
-                            <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)" }}>
-                              {t.entry ? `in $${fmt(t.entry)}` : ""}{t.exit ? ` → out $${fmt(t.exit)}` : ""}
-                              {t.closeTime ? ` · ${new Date(t.closeTime).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}` : ""}
-                            </span>
-                          </span>
-                          <span style={{ fontWeight: 600, color: pnl >= 0 ? "var(--color-success-strong)" : "var(--color-danger-strong)", whiteSpace: "nowrap" }}>
-                            {pnl >= 0 ? "+" : "−"}${fmt(Math.abs(pnl))}
-                          </span>
-                        </button>
-                      );
-                    })}
-                    {activities.length === 0 && (
-                      <span style={{ font: "var(--text-body)", color: "var(--color-text-muted)", textAlign: "center", padding: "var(--space-6)" }}>
-                        No activity in the last 7 days.
-                      </span>
-                    )}
-                  </div>
-
-                  <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)" }}>
-                    Already-imported trades are replaced, not duplicated. Auto-import runs every 30 min while enabled in Settings.
-                  </span>
-                </>
-              )}
-            </div>
-
-            {/* footer */}
-            <div className="jx-ltmodal__footer" style={{ justifyContent: "flex-end" }}>
-              <button className="jx-btn jx-btn--ghost" onClick={() => { reset(); onClose?.(); }} disabled={loading}>
-                Cancel
-              </button>
-              {meta.autoImport && step === "credentials" && (
-                <button className="jx-btn jx-btn--primary" onClick={connect} disabled={loading} style={{ minWidth: 130 }}>
-                  {loading ? <><Spinner /> Connecting…</> : "Connect"}
-                </button>
-              )}
-              {meta.autoImport && step === "preview" && (
-                <button className="jx-btn jx-btn--primary" onClick={doImport} disabled={loading || selected.size === 0} style={{ minWidth: 160 }}>
-                  {loading ? <><Spinner /> Importing…</> : <><Download size={15} /> Import {selected.size} trades</>}
-                </button>
-              )}
-            </div>
-          </motion.div>
-        </motion.div>
+    <Window
+      open={!!open} onClose={close} busy={loading} title={preview ? "Choose what to import" : keys ? `Connect ${meta.name}` : `Import from ${meta.name}`}
+      onBack={preview ? () => setStep("credentials") : undefined}
+      foot={keys && (
+        <>
+          <span className={v.gap} />
+          {preview
+            ? <button type="button" className="st-btn st-btn--sm st-btn--gold" onClick={doImport} disabled={loading || !selected.size}>{loading ? "Importing…" : `Import ${selected.size} trade${selected.size === 1 ? "" : "s"}`}</button>
+            : <button type="button" className="st-btn st-btn--sm st-btn--gold" onClick={connect} disabled={loading}>{loading ? "Connecting…" : "Connect"}</button>}
+        </>
       )}
-    </AnimatePresence>
+    >
+      <Toast toast={toast} />
+      <div className={v.stack}>
+        {!keys ? (
+          <>
+            <p>
+              {meta.kind === "mt"
+                ? `In ${meta.name}, open Account History, right-click it, choose Report and save the file. Copy those trades into our template on the Import and export page.`
+                : `JournalX cannot connect to ${meta.name} by itself yet. Export your trade history there, copy it into our template, and upload it on the Import and export page.`}
+            </p>
+            {meta.apiPage && <p><a className="st-link" href={meta.apiPage} target="_blank" rel="noopener noreferrer">Open {meta.name}</a></p>}
+          </>
+        ) : !preview ? (
+          <>
+            <p>Make a key with read permission only, and leave trading and withdrawals off. {meta.apiPage && <a className="st-link" href={meta.apiPage} target="_blank" rel="noopener noreferrer">Open the {meta.name} key page</a>}</p>
+            {meta.fields.map((f) => (
+              <Field key={f.key} label={f.label} type="password" value={creds[f.key] || ""} onChange={(e) => setCreds((c) => ({ ...c, [f.key]: e.target.value }))} />
+            ))}
+            <p className={v.quiet}>The keys are kept in this browser and are only used to fetch your trades.</p>
+          </>
+        ) : (
+          <>
+            {activities.length > 0 ? (
+              <ul className={v.rows}>
+                <li>
+                  <Tick on={allSelected || (selected.size ? "mixed" : false)} label="Select all" onChange={() => setSelected(allSelected ? new Set() : new Set(activities.map((_, i) => i)))} />
+                  <div><b>Select all</b></div><span className="st-num">{selected.size} of {activities.length}</span>
+                </li>
+                {activities.map((t, i) => {
+                  const pnl = Number(t.pnl ?? t.unrealizedPnl ?? 0);
+                  return (
+                    <li key={i}>
+                      <Tick on={selected.has(i)} label={`Import ${t.symbol}`} onChange={() => pick(i)} />
+                      <div>
+                        <b>{t.symbol}</b>
+                        <span>{[t.side === "LONG" ? "Long" : "Short", t.status === "OPEN" && "still open", t.entry && `in at ${Number(t.entry).toLocaleString()}`, t.exit && `out at ${Number(t.exit).toLocaleString()}`, t.closeTime && day(t.closeTime)].filter(Boolean).join(", ")}</span>
+                      </div>
+                      <b className={`st-num ${tone(pnl)}`}>{money.full(pnl, true)}</b>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : <p>There were no trades in the last 7 days.</p>}
+            <p className={v.quiet}>A trade you imported before is replaced, not added twice.</p>
+          </>
+        )}
+      </div>
+    </Window>
   );
 }

@@ -3,16 +3,16 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
-  SlidersHorizontal, Check, Clock, Coffee, Crown, EyeOff, Flame, Info, Plus, Shield, Sparkles, Sprout, Trophy, TrendingUp,
+  Check, Clock, Coffee, Flame, Info, Plus, Sprout, Trophy, TrendingUp,
   AlertTriangle, BookOpen, CalendarCheck, Coins, ShieldCheck, Gem, Landmark, Medal, NotebookPen, Rocket, Target, Zap } from "lucide-react";
 
-/* embedded (new dashboard) uses line icons instead of emoji for milestones */
+/* line icons for milestones */
 const BADGE_ICONS = {
   first: Target, ten: NotebookPen, fifty: BookOpen, hundred: Landmark, streak5: Flame,
   streak10: Zap, green5: CalendarCheck, wr60: Medal, profit1k: Coins, profit10k: Gem,
 };
 
-/* embedded risk cards: a quiet verdict pill (healthy vs watch) */
+/* risk cards: a quiet verdict pill (healthy vs watch) */
 const Verdict = ({ ok, children }) => (
   <span className="jx-risk__verdict" data-warn={ok ? undefined : true}>
     {ok ? <ShieldCheck size={13} aria-hidden="true" /> : <AlertTriangle size={13} aria-hidden="true" />}
@@ -27,8 +27,16 @@ const RiskHead = ({ title, info, children }) => (
     {children}
   </div>
 );
+/* tile tint by what the number is about; green and red only for money won or lost */
+const TILE_TONES = {
+  "Win rate": "gold", "Profit factor": "plan", "Payoff ratio": "violet", "Avg win vs loss": "none", "Avg hold · W/L": "none",
+  "Largest win": "win", "Largest loss": "loss", "Win streak": "gold", Sharpe: "plan",
+  "Trades per day": "plan", "Busiest day": "violet", "Most in 1 hour": "peach", "Post-loss rushes": "gold",
+  "Expectancy per trade": "gold", "Expectancy in R": "plan", "Recovery factor": "peach",
+  "Max drawdown": "loss", "Current drawdown": "peach",
+};
 const RiskTile = ({ label, value, sub, tone }) => (
-  <div className="jx-risk__tile">
+  <div className="jx-risk__tile" data-tone={TILE_TONES[label] || "plan"}>
     <span className="jx-risk__lbl">{label}</span>
     <b className={`jx-risk__val${tone ? ` is-${tone}` : ""}`}>{value}</b>
     {sub && <small>{sub}</small>}
@@ -40,37 +48,18 @@ const RiskBar = ({ pct, tone, label }) => (
     {label && <small>{label}</small>}
   </div>
 );
+
 import Badge from "./Badge";
-import Button from "./Button";
 import CountUp from "./CountUp";
 import Dropdown from "./Dropdown";
 import Tip from "./Tip";
-import SampleDataBanner from "./SampleDataBanner";
-import CustomizeSections, { useHiddenSections, openCustomize } from "./CustomizeSections";
-import { PnlCalendar, TradesHeatmap } from "./TradesLogPanel";
 import { compactNumber } from "@/utils/formatNumbers";
 import { convertTrade } from "@/utils/fx";
 import { ruleStatusOf } from "@/utils/tradeRules";
 import { jxEase } from "./easing";
 
-/* sections the user can show/hide on the overview dashboard */
-const OVERVIEW_SECTIONS = [
-  { id: "progress", label: "Progress cards" },
-  { id: "capital", label: "Capital growth (to 2×)" },
-  { id: "pace", label: "Trading pace & composure" },
-  { id: "payoff", label: "Payoff (avg win vs loss)" },
-  { id: "drawdown", label: "Drawdown & risk" },
-  { id: "holdtime", label: "Hold time (winners vs losers)" },
-  { id: "revenge", label: "Revenge-trading cost" },
-  { id: "timeframe", label: "Timeframe analysis" },
-  { id: "sessions", label: "Session performance" },
-  { id: "edge", label: "Your trading edge" },
-  { id: "calendar", label: "Calendar & heatmap" },
-  { id: "dayOfWeek", label: "Day-of-week P&L" },
-  { id: "streaks", label: "Streaks & achievements" },
-  { id: "keyMetrics", label: "Key metrics" },
-  { id: "analytics", label: "Analytics" },
-];
+/* section order on the page; the Home tabs in Overview.jsx pick which ones show */
+const SECTION_ORDER = ["capital", "pace", "payoff", "drawdown", "holdtime", "revenge", "timeframe", "edge", "streaks", "analytics"];
 
 /* ---- chart morphing: animate between datasets on range switches ---- */
 const resample = (arr, n) => {
@@ -119,16 +108,6 @@ function useMorph(values, duration = 0.7) {
 const BAR_EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 
 /* short, plain explanations for the Key-metrics tiles */
-const KPI_TIPS = {
-  "Net P&L (all-time)": "Total realised profit/loss, all trades",
-  "Total trades": "Trades logged in this journal",
-  "Average win": "Average profit on winning trades",
-  "Average loss": "Average loss on losing trades",
-  "Largest win": "Your single best trade",
-  "Avg hold time": "Median time held per trade",
-  "Sharpe ratio": "Return per unit of volatility, higher is steadier",
-  "Win streak": "Current run of consecutive wins",
-};
 
 /* tiny info icon + tooltip for analytics labels (kept short & plain) */
 function InfoTip({ text }) {
@@ -140,133 +119,11 @@ function InfoTip({ text }) {
 }
 
 /* format a UTC hour-of-day as the viewer's LOCAL time, e.g. 8 → "1:30 PM" */
-const localFromUtcHour = (h) => {
-  const d = new Date();
-  d.setUTCHours(h % 24, 0, 0, 0);
-  return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-};
-const localTz = () => {
-  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "local"; } catch { return "local"; }
-};
 
 /* live local + UTC clock, isolated so it doesn't re-render the whole panel */
-function LiveClock() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  const local = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  const utc = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
-  return (
-    <div style={{ display: "flex", gap: "var(--space-4)", flexWrap: "wrap", font: "var(--text-caption)", color: "var(--color-text-muted)" }}>
-      <span>Local <strong style={{ color: "var(--color-text-primary)" }}>{local}</strong> · {localTz()}</span>
-      <span>UTC <strong style={{ color: "var(--color-text-primary)" }}>{utc}</strong></span>
-    </div>
-  );
-}
 
 /* ---- Profit-day celebration: gradient stars + confetti rising and
    fading from bottom to top. Rendered only when today is in profit. ---- */
-function Celebration() {
-  const id = useId().replace(/[:]/g, "");
-  // deterministic-per-mount particle field
-  const particles = useMemo(() => {
-    const STAR = "star";
-    const CONFETTI = "confetti";
-    const colors = [
-      "var(--yellow-400)",
-      "var(--yellow-500)",
-      "#34d399",
-      "#22d3ee",
-      "#f472b6",
-      "#a78bfa",
-    ];
-    return Array.from({ length: 26 }, (_, i) => {
-      const isStar = i % 3 === 0;
-      return {
-        i,
-        type: isStar ? STAR : CONFETTI,
-        left: Math.random() * 100, // %
-        size: isStar ? 8 + Math.random() * 10 : 4 + Math.random() * 6,
-        delay: Math.random() * 3.5, // s
-        dur: 3.2 + Math.random() * 2.6, // s
-        drift: (Math.random() - 0.5) * 40, // px horizontal sway
-        spin: Math.random() * 360,
-        color: colors[i % colors.length],
-      };
-    });
-  }, []);
-
-  return (
-    <div
-      aria-hidden="true"
-      style={{
-        position: "absolute",
-        inset: 0,
-        overflow: "hidden",
-        pointerEvents: "none",
-        borderRadius: "inherit",
-        zIndex: 0,
-      }}
-    >
-      {/* soft gradient glow at the top */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          background:
-            "radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--yellow-400) 18%, transparent) 0%, transparent 60%)",
-        }}
-      />
-      <style>{`
-        @keyframes jx-rise-${id} {
-          0%   { transform: translateY(0) translateX(0) rotate(0deg) scale(0.6); opacity: 0; }
-          12%  { opacity: 1; }
-          70%  { opacity: 0.9; }
-          100% { transform: translateY(-110%) translateX(var(--jx-drift)) rotate(var(--jx-spin)) scale(1); opacity: 0; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .jx-celebrate-${id} { display: none !important; }
-        }
-      `}</style>
-      {particles.map((p) => (
-        <span
-          key={p.i}
-          className={`jx-celebrate-${id}`}
-          style={{
-            position: "absolute",
-            bottom: "-12px",
-            left: `${p.left}%`,
-            width: `${p.size}px`,
-            height: `${p.size}px`,
-            color: p.color,
-            "--jx-drift": `${p.drift}px`,
-            "--jx-spin": `${p.spin}deg`,
-            animation: `jx-rise-${id} ${p.dur}s ${p.delay}s ease-in-out infinite`,
-            willChange: "transform, opacity",
-          }}
-        >
-          {p.type === "star" ? (
-            <svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor">
-              <path d="M12 2l2.6 6.3L21 9l-5 4.3L17.5 21 12 17.3 6.5 21 8 13.3 3 9l6.4-.7z" />
-            </svg>
-          ) : (
-            <span
-              style={{
-                display: "block",
-                width: "100%",
-                height: "60%",
-                background: "currentColor",
-                borderRadius: "1px",
-              }}
-            />
-          )}
-        </span>
-      ))}
-    </div>
-  );
-}
 
 /* Figma "Dashboard / Desktop" (22721:51429) + "Components / Analytics
    & Charts" (22688:51368). Dependency-free inline SVG charts; every
@@ -402,7 +259,7 @@ function BarChart({ values, height = 140, tips, mode = "signed", color = "var(--
 
   if (mode === "value") {
     return (
-      <div style={{ display: "flex", alignItems: "flex-end", gap: "3%", height, width: "100%" }}>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: bars.length > 12 ? 3 : "3%", height, width: "100%" }}>
         {bars.map((v, i) => {
           const fillPct = v === 0 ? 0 : Math.max(6, (Math.abs(v) / max) * 100);
           return (
@@ -421,7 +278,7 @@ function BarChart({ values, height = 140, tips, mode = "signed", color = "var(--
   }
 
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: "3%", height, width: "100%" }}>
+    <div style={{ display: "flex", alignItems: "center", gap: bars.length > 12 ? 3 : "3%", height, width: "100%" }}>
       {bars.map((v, i) => {
         const hPct = Math.max(8, (Math.abs(v) / max) * 48);
         return (
@@ -897,115 +754,25 @@ function Progress({ pct, color = "var(--color-success)" }) {
   );
 }
 
-const SESSION_COLORS = {
-  sydney: "#a78bfa",
-  asia: "#38bdf8",
-  london: "#34d399",
-  newyork: "#fbbf24",
-};
-
 /* 24-hour radial session clock: each FX session is an arc on the ring, the
    live one glows, and a hand sweeps to the current UTC time (live). */
-function SessionClock({ sessions }) {
-  const [now, setNow] = useState(() => new Date());
-  const [h12, setH12] = useState(false); // 12-hour (AM/PM) vs 24-hour
-  useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(t);
-  }, []);
-  const cx = 100, cy = 100, r = 78;
-  const C = 2 * Math.PI * r;
-  const utcHNow = now.getUTCHours();
-  const utcFrac = utcHNow + now.getUTCMinutes() / 60;
-  const handAngle = (utcFrac / 24) * 360;
-  const pad = (n) => String(n).padStart(2, "0");
-  const hh = now.getHours();
-  const ampm = hh >= 12 ? "PM" : "AM";
-  const localTime = h12
-    ? `${((hh + 11) % 12) + 1}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
-    : `${pad(hh)}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-  const utcHM = now.toLocaleTimeString("en-GB", { timeZone: "UTC", hour: "2-digit", minute: "2-digit" });
 
-  return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "var(--space-3)" }}>
-    <svg viewBox="0 0 200 200" style={{ width: "100%", maxWidth: 260, display: "block", margin: "0 auto", overflow: "visible" }}>
-      <circle cx={cx} cy={cy} r={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth={15} />
-      {/* hour ticks */}
-      {[...Array(24)].map((_, h) => {
-        const ang = (h / 24) * 2 * Math.PI - Math.PI / 2;
-        const major = h % 6 === 0;
-        const r1 = r + 10, r2 = r + (major ? 17 : 14);
-        return (
-          <line key={h}
-            x1={cx + r1 * Math.cos(ang)} y1={cy + r1 * Math.sin(ang)}
-            x2={cx + r2 * Math.cos(ang)} y2={cy + r2 * Math.sin(ang)}
-            stroke={major ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.13)"}
-            strokeWidth={major ? 1.5 : 1} />
-        );
-      })}
-      {[0, 6, 12, 18].map((h) => {
-        const ang = (h / 24) * 2 * Math.PI - Math.PI / 2;
-        const rr = r + 28;
-        return (
-          <text key={h} x={cx + rr * Math.cos(ang)} y={cy + rr * Math.sin(ang) + 3.5} textAnchor="middle" fill="var(--color-text-muted)" style={{ font: "600 9px Poppins" }}>
-            {String(h).padStart(2, "0")}
-          </text>
-        );
-      })}
-      {/* session arcs */}
-      <g transform={`rotate(-90 ${cx} ${cy})`}>
-        {sessions.map((s) => {
-          const live = s.test(utcHNow);
-          const col = SESSION_COLORS[s.id] || "var(--color-primary)";
-          const startLen = (s.lo / 24) * C;
-          const arcLen = ((s.hi - s.lo) / 24) * C;
-          return (
-            <circle key={s.id} cx={cx} cy={cy} r={r} fill="none"
-              stroke={col} strokeWidth={live ? 17 : 13}
-              strokeDasharray={`${Math.max(0, arcLen - 2)} ${C - arcLen + 2}`}
-              strokeDashoffset={-startLen}
-              opacity={s.trades > 0 ? 1 : 0.45}
-              style={{ transition: "stroke-width .3s ease, opacity .3s ease", filter: live ? `drop-shadow(0 0 5px ${col})` : "none" }}>
-              {live && <animate attributeName="opacity" values="1;0.6;1" dur="2.4s" repeatCount="indefinite" />}
-            </circle>
-          );
-        })}
-      </g>
-      {/* now hand — rotate in view-box space so it pivots on the true centre */}
-      <g style={{ transform: `rotate(${handAngle}deg)`, transformBox: "view-box", transformOrigin: "100px 100px", transition: "transform 0.9s cubic-bezier(0.4,0,0.2,1)" }}>
-        <line x1={cx} y1={cy} x2={cx} y2={cy - r - 5} stroke="#fff" strokeWidth={2} strokeLinecap="round" opacity="0.9" />
-        <circle cx={cx} cy={cy - r} r={4.5} fill="#fff" style={{ filter: "drop-shadow(0 0 4px rgba(255,255,255,0.6))" }} />
-      </g>
-      {/* center face */}
-      <circle cx={cx} cy={cy} r={52} fill="var(--color-bg-elevated)" stroke="rgba(255,255,255,0.06)" />
-      <text x={cx} y={cy - 4} textAnchor="middle" fill="var(--color-text-primary)" style={{ font: "600 17px Poppins", letterSpacing: "-0.3px", fontVariantNumeric: "tabular-nums" }}>{localTime}</text>
-      <text x={cx} y={cy + 13} textAnchor="middle" fill="var(--color-text-muted)" style={{ font: "600 9px Poppins", letterSpacing: "0.6px" }}>{h12 ? `${ampm} · ` : ""}{utcHM} UTC</text>
-    </svg>
-    <div className="jx-seg jx-seg--inline" role="tablist" aria-label="Time format">
-      <button type="button" className={`jx-seg__btn${!h12 ? " jx-seg__btn--active" : ""}`} aria-pressed={!h12} onClick={() => setH12(false)}>24H</button>
-      <button type="button" className={`jx-seg__btn${h12 ? " jx-seg__btn--active" : ""}`} aria-pressed={h12} onClick={() => setH12(true)}>AM/PM</button>
-    </div>
-    </div>
-  );
-}
-
-const LABEL = {
-  font: "var(--text-label)",
-  letterSpacing: "0.6px",
-  textTransform: "uppercase",
-  color: "var(--color-text-muted)",
+/* fixed order, checked for colour-blind separation between
+   neighbours. No green or red, which mean money. */
+const DONUT_THEME = ["#8b6fe0", "#c99000", "#4a88dc", "#e0703a", "#c4609f", "#8a8984"];
+/* at most 30 bars: longer histories add neighbouring days together so bars stay readable */
+const volumeBars = (values, labels) => {
+  const step = Math.max(1, Math.ceil(values.length / 30));
+  const out = [];
+  for (let i = 0; i < values.length; i += step) {
+    const end = Math.min(i + step, values.length) - 1;
+    out.push({
+      v: values.slice(i, end + 1).reduce((a, x) => a + Number(x || 0), 0),
+      label: end > i ? `${labels[i]} to ${labels[end]}` : labels[i] || "",
+    });
+  }
+  return out;
 };
-const DONUT_COLORS = [
-  "var(--yellow-300)",
-  "var(--green-500)",
-  "var(--red-500)",
-  "var(--gray-400)",
-  "#3b82f6",
-  "#8b5cf6",
-];
-/* embedded (new Overview): neutral silver scale so symbol slices never read
-   as profit (green) or loss (red) */
-const DONUT_SILVER = ["#f1f3f5", "#c7ccd4", "#9aa1ad", "#6f7785", "#4b515b", "#33373f"];
 
 /* range helpers, windows are anchored to the latest trade so sample
    data from any date still renders */
@@ -1051,10 +818,8 @@ export default function OverviewPanel({
   onLogTrade,
   onImport,
   onSetBalance,
-  embedded = false, // rendered inside the new Overview: no greeting/banner, all charts on by default
-  only = null, // embedded: section ids to render (the new Overview's tabs pick a group)
-  showStrip = true, // embedded: the capital-growth / performance live card
-  showHead = true, // embedded: the "All analytics" header
+  only = [], // section ids to show
+  showStrip = true, // the capital-growth card
 }) {
   // Convert NATIVE trades to the chosen display currency here (Overview never
   // edits trades, so converting for display is safe). All downstream code uses
@@ -1064,7 +829,7 @@ export default function OverviewPanel({
     [tradesProp, fxRate],
   );
   const startingBalance = (Number(startingBalanceProp) || 0) * fxRate;
-  const [heroRange, setHeroRange] = useState("30D");
+
   const [candleTF, setCandleTF] = useState("1D");
   const [equityRange, setEquityRange] = useState("All"); // 7D | 14D | 30D | All
   const [equityZoom] = useState(18); // candle px width in scroll mode
@@ -1198,118 +963,11 @@ export default function OverviewPanel({
   }, [trades, closed]);
 
   /* ---- today's realized P&L (drives profit celebration) ---- */
-  const todayPnl = useMemo(() => {
-    if (usingDummy) return 0; // never celebrate on sample data
-    const today = new Date().toDateString();
-    return closed
-      .filter((t) => new Date(t.closeTime).toDateString() === today)
-      .reduce((s, t) => s + (Number(t.pnl) || 0), 0);
-  }, [closed, usingDummy]);
-  const celebrate = todayPnl > 0;
 
   /* ---- hero (range-filtered) ---- */
-  const hero = useMemo(() => {
-    const list = inWindow(closed, heroRange);
-    const prevCutoff = list.length ? new Date(list[0].closeTime).getTime() : 0;
-    const pnl = list.reduce((s, t) => s + (Number(t.pnl) || 0), 0);
-    const wins = list.filter((t) => t.pnl > 0).length;
-    const byDay = {};
-    list.forEach((t) => {
-      const d = new Date(t.closeTime).toDateString();
-      byDay[d] = (byDay[d] || 0) + (Number(t.pnl) || 0);
-    });
-    const bestDay = Object.values(byDay).length
-      ? Math.max(...Object.values(byDay))
-      : 0;
-    const volume = list.reduce(
-      (s, t) =>
-        s +
-        Math.abs(
-          (t.avgEntryPrice || t.entryPrice || 0) * (t.totalQuantity || 0),
-        ),
-      0,
-    );
-    let run = 0;
-    const spark = list.map((t) => (run += Number(t.pnl) || 0));
-    const prev = closed
-      .filter((t) => new Date(t.closeTime).getTime() < prevCutoff)
-      .reduce((s, t) => s + (Number(t.pnl) || 0), 0);
-    const delta = prev !== 0 ? (pnl / Math.abs(prev)) * 100 : null;
-    return {
-      pnl,
-      trades: list.length,
-      winRate: list.length ? (wins / list.length) * 100 : 0,
-      bestDay,
-      volume,
-      spark,
-      delta,
-    };
-  }, [closed, heroRange]);
 
   /* a confidence / encouragement line for the Total profit card, based on
      recent daily performance, so a rough patch doesn't crush momentum. */
-  const encourage = useMemo(() => {
-    if (!closed.length) return null;
-    const byDay = new Map();  // day ts -> net pnl
-    const cntDay = new Map(); // day ts -> trade count
-    closed.forEach((t) => {
-      const d = new Date(t.closeTime);
-      if (Number.isNaN(d.getTime())) return;
-      const key = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-      byDay.set(key, (byDay.get(key) || 0) + (Number(t.pnl) || 0));
-      cntDay.set(key, (cntDay.get(key) || 0) + 1);
-    });
-    const days = [...byDay.entries()].sort((a, b) => a[0] - b[0]); // [ts, net] asc
-    if (!days.length) return null;
-    const now = Date.now();
-    const ago = (n) => now - n * 864e5;
-    const between = (lo, hi) => days.filter(([ts]) => ts >= lo && ts < hi).reduce((s, [, v]) => s + v, 0);
-    const last7 = between(ago(7), now + 864e5);
-    const prev7 = between(ago(14), ago(7));
-
-    // consecutive winning / losing days, counting back from the most recent
-    let greenStreak = 0;
-    for (let i = days.length - 1; i >= 0; i--) { if (days[i][1] > 0) greenStreak++; else break; }
-    let redStreak = 0;
-    for (let i = days.length - 1; i >= 0; i--) { if (days[i][1] < 0) redStreak++; else break; }
-    const lastDayNet = days[days.length - 1][1];
-    let priorGreen = 0;
-    if (lastDayNet < 0) {
-      for (let i = days.length - 2; i >= 0; i--) { if (days[i][1] > 0) priorGreen++; else break; }
-    }
-
-    // overtrading: today's trade count vs the trader's usual active-day count
-    const t0 = new Date();
-    const todayKey = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate()).getTime();
-    const todayCount = cntDay.get(todayKey) || 0;
-    const todayNet = byDay.get(todayKey) || 0;
-    const priorCounts = [...cntDay.entries()].filter(([ts]) => ts !== todayKey).map(([, c]) => c);
-    const typical = priorCounts.length ? priorCounts.reduce((s, c) => s + c, 0) / priorCounts.length : 0;
-    const overtrading = todayCount >= 8 || (todayCount >= 5 && typical > 0 && todayCount >= typical * 2.5);
-
-    const recent = days.slice(-7).map(([, v]) => v);
-    const base = { recent };
-
-    // ---- wellbeing first: cushion losses, gently flag overtrading.
-    //      One short line, this renders as a slim stripe, not a card. ----
-    if (overtrading && todayNet < 0)
-      return { ...base, tone: "warn", icon: "coffee", text: `${todayCount} trades and red, step away, come back fresh tomorrow.` };
-    if (overtrading)
-      return { ...base, tone: "info", icon: "coffee", text: `${todayCount} trades today, wait for only your A+ setups.` };
-    if (redStreak >= 2)
-      return { ...base, tone: "warn", icon: "shield", text: `A ${redStreak}-day dip is normal, protect capital, stick to your plan.` };
-    if (prev7 < 0 && last7 > 0)
-      return { ...base, tone: "success", icon: "up", text: "Nice turnaround this week, keep doing what's working." };
-    if (lastDayNet < 0 && priorGreen >= 3)
-      return { ...base, tone: "warn", icon: "shield", text: `One red day after ${priorGreen} green, nothing to fix, run your plan.` };
-    if (greenStreak >= 3)
-      return { ...base, tone: "success", icon: "flame", text: `${greenStreak}-day green streak, protect your gains, keep risk tight.` };
-    if (last7 < 0)
-      return { ...base, tone: "warn", icon: "shield", text: "A losing week is part of the game, size down, trust your setups." };
-    if (lastDayNet < 0 && last7 > 0)
-      return { ...base, tone: "info", icon: "up", text: "Down day, winning week, the trend's still your friend." };
-    return null;
-  }, [closed]);
 
   /* ---- all-time + per-window analytics ---- */
   const S = useMemo(() => {
@@ -1656,7 +1314,7 @@ export default function OverviewPanel({
     const id = setInterval(() => setMinuteTick((t) => t + 1), 60000);
     return () => clearInterval(id);
   }, []);
-  const [barHover, setBarHover] = useState(null); // index of hovered day bar
+   // index of hovered day bar
   const liveSession = useMemo(() => {
     const now = new Date();
     const h = now.getUTCHours();
@@ -1804,7 +1462,7 @@ export default function OverviewPanel({
   const wrSeries = useMemo(() => {
     const list = inWindow(closed, wrRange);
     if (list.length < 2) return [];
-    if (embedded) {
+    {
       // rolling win rate over the last 10 trades: smooth and readable
       const N = 10;
       return list.map((_, i) => {
@@ -1832,25 +1490,10 @@ export default function OverviewPanel({
     return [...buckets.entries()]
       .sort((a, b) => a[0] - b[0])
       .map(([, e]) => (e.w / e.n) * 100);
-  }, [closed, wrRange, embedded]);
+  }, [closed, wrRange]);
 
   /* Short, trader-flavoured greeting that varies through the day (and a bit
      day to day), in the spirit of Claude's brief hellos. */
-  const greeting = useMemo(() => {
-    const now = new Date();
-    const h = now.getHours();
-    const tod = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-    const traderLines = [
-      "Markets are open",
-      "Ready to trade",
-      "Back to the charts",
-      "Let's find your edge",
-      "Time to journal",
-    ];
-    // alternate day-to-day between a time hello and a trader line
-    const day = now.getDate();
-    return day % 2 === 0 ? tod : traderLines[day % traderLines.length];
-  }, []);
 
   /* ---- capital growth toward doubling (gamified) ---- */
   const capital = useMemo(() => {
@@ -1967,7 +1610,6 @@ export default function OverviewPanel({
     };
   }, [closed]);
 
-  const goalPct = Math.min(100, (Math.max(0, S.monthPnl) / target) * 100);
   const maxSym = S.symPnl.length
     ? Math.max(...S.symPnl.map(([, v]) => Math.abs(v)), 1)
     : 1;
@@ -1977,85 +1619,9 @@ export default function OverviewPanel({
     ? Math.max(...S.stratList.map(([, v]) => Math.abs(v.pnl)), 1)
     : 1;
 
-  const kpis = [
-    {
-      label: "Net P&L (all-time)",
-      value: <CountUp value={S.net} format={(v) => k(v, currencySymbol)} />,
-      sub: usingDummy ? "sample journal" : "across this journal",
-      up: S.net >= 0,
-    },
-    {
-      label: "Total trades",
-      value: <CountUp value={S.total} />,
-      sub: "across this journal",
-    },
-    {
-      label: "Average win",
-      value: <CountUp value={S.avgWin} format={(v) => k(v, currencySymbol)} />,
-      sub: "per winning trade",
-      up: true,
-    },
-    {
-      label: "Average loss",
-      value: (
-        <CountUp
-          value={S.avgLoss}
-          format={(v) => `−${currencySymbol}${fmt(v, 0)}`}
-        />
-      ),
-      sub: "per losing trade",
-      up: false,
-    },
-    {
-      label: "Largest win",
-      value: (
-        <CountUp value={S.largestWin} format={(v) => k(v, currencySymbol)} />
-      ),
-      sub: "single best trade",
-      up: true,
-    },
-    { label: "Avg hold time", value: S.holdStr, sub: "median per trade" },
-    {
-      label: "Sharpe ratio",
-      value: S.sharpe ? fmt(S.sharpe, 2) : "—",
-      sub: "risk-adjusted return",
-      up: (S.sharpe || 0) > 1,
-    },
-    {
-      label: "Win streak",
-      value: S.streak,
-      sub: `best: ${S.bestStreak}`,
-      up: S.streak > 0,
-    },
-  ];
-
-  const { hidden, toggle, reset, isVisible: isVisibleBase, order, reorder, orderIndex } = useHiddenSections(
-    embedded ? "jx-overview-analytics-v2" : "jx-overview-sections",
-    // Embedded (new Overview): every chart on by default, except the calendar
-    // and weekday chart which the new Overview already shows above.
-    // Standalone: trimmed for focus, deeper cuts one tap away in Customize.
-    embedded
-      ? ["calendar", "dayOfWeek"]
-      : ["capital", "pace", "payoff", "drawdown", "holdtime", "revenge", "timeframe"],
-    OVERVIEW_SECTIONS.map((s) => s.id),
-  );
-  const isVisible = (id) => isVisibleBase(id) && (!only || only.includes(id));
-  // CSS flex `order` for a section card, so Customize can reorder the dashboard.
-  // Greeting/live-strip stay pinned above via their own negative order.
-  const secOrder = (id) => ({ order: orderIndex(id) });
-
-  // small hover "hide" eye shown on each section card; re-show via Customize
-  const HideBtn = ({ id }) => (
-    <button
-      type="button"
-      className="jx-sec__hide"
-      title="Hide this section, re-enable from Customize"
-      aria-label="Hide this section"
-      onClick={(e) => { e.stopPropagation(); toggle(id); }}
-    >
-      <EyeOff size={14} />
-    </button>
-  );
+  // each Home tab picks its sections; they show in the order of SECTION_ORDER
+  const isVisible = (id) => only.includes(id);
+  const secOrder = (id) => ({ order: SECTION_ORDER.indexOf(id) });
 
   return (
     <div
@@ -2066,84 +1632,7 @@ export default function OverviewPanel({
         gap: "var(--space-5)",
       }}
     >
-      {embedded && (
-        <div className="jx-embed-head" style={{ order: -3, display: showHead ? undefined : "none" }}>
-          <div>
-            <h2 className="jx-embed-head__title">All analytics</h2>
-            <p className="jx-embed-head__sub">Capital growth, candles, timeframes, sessions, risk and more. Hide or reorder any of them.</p>
-          </div>
-          <button type="button" className="jx-embed-head__btn" onClick={openCustomize}>
-            <SlidersHorizontal size={14} aria-hidden="true" /> Customize
-          </button>
-          <CustomizeSections
-            sections={OVERVIEW_SECTIONS}
-            hidden={hidden}
-            onToggle={toggle}
-            onReset={reset}
-            order={order}
-            onReorder={reorder}
-            fab={false}
-          />
-        </div>
-      )}
       {/* ===== Greeting ===== */}
-      {!embedded && (
-      <div
-        style={{
-          order: -2,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "nowrap",
-          gap: "var(--space-3)",
-        }}
-      >
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <div className="jx-overview-greeting" style={{ font: "var(--text-h2)", width: "fit-content" }}>
-            {greeting}{userName?.trim() ? `, ${userName.trim().split(" ")[0]}` : ""}
-          </div>
-          <div
-            style={{
-              font: "var(--text-body)",
-              color: "var(--color-text-muted)",
-            }}
-          >
-            Here&apos;s your trading performance.
-            {usingDummy && (
-              <>
-                {" "}
-                <Badge variant="brand">Sample data</Badge>
-              </>
-            )}
-          </div>
-        </div>
-        {/* hide the header CTA while on sample data, the banner below
-            carries the primary Import / Log actions (avoids double CTA) */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "var(--space-2)",
-            flexShrink: 0,
-          }}
-        >
-          <CustomizeSections
-            sections={OVERVIEW_SECTIONS}
-            hidden={hidden}
-            onToggle={toggle}
-            onReset={reset}
-            order={order}
-            onReorder={reorder}
-          />
-          {!usingDummy && (
-            <Button variant="primary" icon={Plus} onClick={onLogTrade}>
-              <span className="jx-lbl-full">Log trade</span>
-              <span className="jx-lbl-short">Log</span>
-            </Button>
-          )}
-        </div>
-      </div>
-      )}
 
       {/* ===== Live session strip — which session is open now + time left.
           Shown even before the first trade (stats fall back to dashes). ===== */}
@@ -2192,8 +1681,7 @@ export default function OverviewPanel({
           {(() => {
             const candles = buildEquityCandles(closed, startingBalance, "1D").slice(-30);
             const equityNow = candles.length ? candles[candles.length - 1].c : startingBalance;
-            const growth =
-              startingBalance > 0 ? ((equityNow - startingBalance) / startingBalance) * 100 : null;
+
             const up = equityNow >= startingBalance;
 
             // ── projection pace: blend the all-time average daily change with
@@ -2220,7 +1708,7 @@ export default function OverviewPanel({
             const perMonth = perDay * 30;
 
             // month-based projection: slide 1–12 months ahead at the blended pace
-            const MAX_MONTHS = 12;
+
             const projFor = (months) => equityNow + perMonth * months;
             const projTarget = projFor(heroMonths);
             const projPct = startingBalance > 0 ? ((projTarget - startingBalance) / startingBalance) * 100 : null;
@@ -2299,7 +1787,7 @@ export default function OverviewPanel({
                     ) : (
                       <span className="jx-journey__stmt">Log a few trades to see your pace &amp; projection.</span>
                     )}
-                    {embedded && hasData && (
+                    {hasData && (
                       <div className="jx-horizon" role="group" aria-label="Projection horizon">
                         {[1, 3, 6, 12].map((mo) => (
                           <button key={mo} type="button" aria-pressed={heroMonths === mo} onClick={() => setMonths(mo)}>
@@ -2357,46 +1845,14 @@ export default function OverviewPanel({
                       transition={{ left: { duration: 0.4, ease: [0.22, 1, 0.36, 1] }, scale: { duration: 0.35, ease: "backOut" } }}
                     />
                   </div>
-                  <div className="jx-journey__labels">
+                  <div className="jx-journey__labels" style={{ position: "relative" }}>
                     <span>Start · {currencySymbol}{fmt(startingBalance, 0)}</span>
-                    <span style={{ color: "var(--color-text-secondary)", fontWeight: 600 }}>
+                    <span className="jx-journey__here" style={{ left: `${Math.min(74, Math.max(26, jPos(equityNow)))}%` }}>
                       You are here · {currencySymbol}{fmt(equityNow, 0)}
                     </span>
                     <span>{monthLabel} · {currencySymbol}{fmt(projTarget, 0)}</span>
                   </div>
 
-                  {/* month slider — drag to look 1→12 months ahead at this pace
-                      (embedded uses the horizon chips in the headline instead) */}
-                  {!embedded && (() => {
-                    const pct = ((heroMonths - 1) / (MAX_MONTHS - 1)) * 100;
-                    const bubbleLeft = Math.max(7, Math.min(93, pct));
-                    return (
-                      <div className="jx-journey__slider">
-                        <div className="jx-slider">
-                          {/* value bubble floating above the thumb */}
-                          <div
-                            className="jx-slider__bubble"
-                            style={{ left: `${bubbleLeft}%`, background: projTarget >= equityNow ? "var(--color-success)" : "var(--color-danger)" }}
-                          >
-                            {monthLabel} · {currencySymbol}{fmt(projTarget, 0)}
-                          </div>
-                          <input
-                            className="jx-range"
-                            type="range"
-                            min={1}
-                            max={MAX_MONTHS}
-                            step={1}
-                            value={heroMonths}
-                            onChange={(e) => setMonths(Number(e.target.value))}
-                            aria-label="Months ahead"
-                            style={{
-                              background: `linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ${pct}%, color-mix(in srgb, var(--color-primary) 22%, transparent) ${pct}%, color-mix(in srgb, var(--color-primary) 22%, transparent) 100%)`,
-                            }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })()}
 
                   <span className="jx-journey__note">Estimate if your current pace holds, based on recent results and your average trade. Not a guarantee.</span>
                 </motion.div>
@@ -2463,7 +1919,7 @@ export default function OverviewPanel({
             const payoff = S.avgLoss > 0 ? S.avgWin / S.avgLoss : null;
             const wl = S.avgWin + S.avgLoss;
             const winShare = wl > 0 ? (S.avgWin / wl) * 100 : 50;
-            const maxMag = Math.max(Math.abs(S.largestWin || 0), Math.abs(S.largestLoss || 0), 1);
+
             const hw = S.holdWinMs;
             const hl = S.holdLossMs;
             const holdTotal = (hw || 0) + (hl || 0);
@@ -2478,24 +1934,24 @@ export default function OverviewPanel({
             // every metric is a uniform grid cell: label · value · bar
             const perfCells = [
               { label: "Win rate", value: `${fmt(S.winRate, 0)}%`, bar: <Progress pct={S.winRate} color="var(--color-success)" /> },
-              { label: "Profit factor", value: S.profitFactor ? fmt(S.profitFactor, 2) : fmt(0, 2), sub: embedded ? (S.profitFactor >= 1.5 ? "Healthy · above 1.5" : S.profitFactor >= 1 ? "Thin · aim for 1.5+" : "Below 1 · losing money") : undefined, bar: embedded ? null : <Progress pct={S.profitFactor ? Math.min(100, (S.profitFactor / 3) * 100) : 0} color="var(--color-primary)" /> },
-              { label: "Payoff ratio", value: payoff ? `1 : ${fmt(payoff, 1)}` : "—", sub: embedded ? "Avg win ÷ avg loss · aim for 1 : 2" : undefined, bar: embedded ? null : <Progress pct={payoff ? Math.min(100, (payoff / 2) * 100) : 0} color="#7c9cff" /> },
+              { label: "Profit factor", value: S.profitFactor ? fmt(S.profitFactor, 2) : fmt(0, 2), sub: S.profitFactor >= 1.5 ? "Healthy · above 1.5" : S.profitFactor >= 1 ? "Thin · aim for 1.5+" : "Below 1 · losing money", bar: null },
+              { label: "Payoff ratio", value: payoff ? `1 : ${fmt(payoff, 1)}` : "—", sub: "Avg win ÷ avg loss · aim for 1 : 2", bar: null },
               { label: "Avg win vs loss", valueEl: (<><span style={{ color: "var(--color-success-strong)" }}>{k(S.avgWin || 0, currencySymbol)}</span> <span style={{ opacity: 0.5 }}>·</span> <span style={{ color: "var(--color-danger-strong)" }}>−{currencySymbol}{fmt(S.avgLoss || 0, 0)}</span></>), bar: wlbar(winShare) },
               { label: "Avg hold · W/L", valueEl: (<><span style={{ color: "var(--color-success-strong)" }}>{hw != null ? fmtDur(hw) : fmtDur(0)}</span> <span style={{ opacity: 0.5 }}>·</span> <span style={{ color: "var(--color-danger-strong)" }}>{hl != null ? fmtDur(hl) : fmtDur(0)}</span></>), bar: wlbar(holdWinShare) },
-              { label: "Largest win", value: S.winCount ? k(S.largestWin, currencySymbol) : k(0, currencySymbol), color: S.winCount ? "var(--color-success-strong)" : undefined, sub: embedded ? "Best single trade" : undefined, bar: embedded ? null : <Progress pct={S.winCount ? (Math.abs(S.largestWin) / maxMag) * 100 : 0} color="var(--color-success)" /> },
-              { label: "Largest loss", value: S.lossCount ? k(S.largestLoss, currencySymbol) : k(0, currencySymbol), color: S.lossCount ? "var(--color-danger-strong)" : undefined, sub: embedded ? "Worst single trade" : undefined, bar: embedded ? null : <Progress pct={S.lossCount ? (Math.abs(S.largestLoss) / maxMag) * 100 : 0} color="var(--color-danger)" /> },
-              { label: "Win streak", value: S.streak, sub: S.streak ? `best ${S.bestStreak}` : `best ${S.bestStreak} · next win starts one`, bar: embedded ? null : <Progress pct={S.bestStreak > 0 ? Math.min(100, (S.streak / S.bestStreak) * 100) : (S.streak > 0 ? 100 : 0)} color="var(--color-primary)" /> },
-              { label: "Sharpe", value: S.sharpe != null && S.total >= 20 ? fmt(S.sharpe, 2) : "—", sub: S.total < 20 ? `after ${20 - S.total} more trades` : embedded ? "Return per unit of risk" : undefined, bar: embedded ? null : <Progress pct={S.sharpe != null ? Math.min(100, Math.max(0, (S.sharpe / 3) * 100)) : 0} color="#7c9cff" /> },
+              { label: "Largest win", value: S.winCount ? k(S.largestWin, currencySymbol) : k(0, currencySymbol), color: S.winCount ? "var(--color-success-strong)" : undefined, sub: "Best single trade", bar: null },
+              { label: "Largest loss", value: S.lossCount ? k(S.largestLoss, currencySymbol) : k(0, currencySymbol), color: S.lossCount ? "var(--color-danger-strong)" : undefined, sub: "Worst single trade", bar: null },
+              { label: "Win streak", value: S.streak, sub: S.streak ? `best ${S.bestStreak}` : `best ${S.bestStreak} · next win starts one`, bar: null },
+              { label: "Sharpe", value: S.sharpe != null && S.total >= 20 ? fmt(S.sharpe, 2) : "—", sub: S.total < 20 ? `after ${20 - S.total} more trades` : "Return per unit of risk", bar: null },
             ];
             return (
               <div className="jx-livestrip__perf">
                 <div className="jx-livestrip__chart-head">
                   <span style={{ fontWeight: 600, color: "var(--color-text-secondary)" }}>Performance</span>
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--color-success)" }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--color-success-strong)" }}>
                       <span style={{ width: 7, height: 7, borderRadius: "50%", background: "var(--color-success)" }} /> {S.winCount}W
                     </span>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--color-danger)" }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--color-danger-strong)" }}>
                       <span style={{ width: 7, height: 7, borderRadius: "50%", background: "var(--color-danger)" }} /> {S.lossCount}L
                     </span>
                   </span>
@@ -2504,7 +1960,7 @@ export default function OverviewPanel({
                 {/* every metric as a uniform bordered grid cell */}
                 <div className="jx-perfgrid">
                   {perfCells.map((c) => (
-                    <div key={c.label} className="jx-perfgrid__cell">
+                    <div key={c.label} className="jx-perfgrid__cell" data-tone={TILE_TONES[c.label]}>
                       <span className="jx-perfgrid__lbl">{c.label}</span>
                       <span className="jx-perfgrid__val" style={{ color: c.color || "var(--color-text-primary)" }}>{c.valueEl || c.value}</span>
                       {c.sub && <span className="jx-perfgrid__sub">{c.sub}</span>}
@@ -2531,344 +1987,17 @@ export default function OverviewPanel({
       )}
 
       {/* sample-data nudge */}
-      {usingDummy && !embedded && (
-        <SampleDataBanner onLog={onLogTrade} onImport={onImport} />
-      )}
 
       {/* ===== Hero card removed — its headline numbers are merged into the
           live strip above; kept out of render so the top is a single card ===== */}
-      {false && (
-      <div
-        className="jx-card jx-hero-grid"
-        style={{
-          order: -2,
-          position: "relative",
-          overflow: "hidden",
-          display: "grid",
-          gridTemplateColumns: "minmax(0,1.2fr) minmax(180px,1fr)",
-          gap: "var(--space-5)",
-          alignItems: "center",
-        }}
-      >
-        {celebrate && <Celebration />}
-        <div
-          style={{
-            position: "relative",
-            zIndex: 1,
-            display: "flex",
-            flexDirection: "column",
-            gap: "var(--space-3)",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              flexWrap: "wrap",
-              gap: "var(--space-2)",
-            }}
-          >
-            <span style={LABEL}>
-              Total profit ·{" "}
-              {heroRange === "1D"
-                ? "last day"
-                : `last ${heroRange.toLowerCase()}`}
-            </span>
-            <MiniSeg
-              items={["1D", "7D", "21D", "30D"]}
-              value={heroRange}
-              onChange={setHeroRange}
-            />
-          </div>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "var(--space-3)",
-            }}
-          >
-            <span
-              style={{
-                font: "600 28px/34px var(--jx-font)",
-                letterSpacing: "-0.5px",
-                color:
-                  hero.pnl >= 0
-                    ? "var(--color-text-primary)"
-                    : "var(--color-danger-strong)",
-              }}
-            >
-              <CountUp value={hero.pnl} format={(v) => k(v, currencySymbol)} />
-            </span>
-            {hero.delta != null && (
-              <Badge variant={hero.delta >= 0 ? "success" : "danger"}>
-                {hero.delta >= 0 ? "▲" : "▼"} {fmt(Math.abs(hero.delta), 1)}%
-              </Badge>
-            )}
-          </div>
-          <div
-            style={{ display: "flex", gap: "var(--space-6)", flexWrap: "wrap" }}
-          >
-            {[
-              ["Trades", hero.trades],
-              ["Win rate", `${fmt(hero.winRate, 1)}%`],
-              ["Best day", k(hero.bestDay, currencySymbol)],
-              ["Volume", `${currencySymbol}${fmt(hero.volume / 1000, 0)}k`],
-            ].map(([l, v]) => (
-              <span
-                key={l}
-                style={{ display: "flex", flexDirection: "column" }}
-              >
-                <span
-                  style={{
-                    font: "var(--text-caption)",
-                    color: "var(--color-text-muted)",
-                  }}
-                >
-                  {l}
-                </span>
-                <span style={{ font: "var(--text-body-md)", fontWeight: 600 }}>
-                  {v}
-                </span>
-              </span>
-            ))}
-          </div>
-          {encourage && (() => {
-            const accent =
-              encourage.tone === "success" ? "var(--color-success)"
-              : encourage.tone === "warn" ? "var(--color-text-secondary)"
-              : "var(--color-primary)";
-            const bg =
-              encourage.tone === "success" ? "var(--color-success-subtle)"
-              : encourage.tone === "warn" ? "var(--color-bg-muted)"
-              : "var(--color-primary-subtle)";
-            const Icon =
-              encourage.icon === "flame" ? Flame
-              : encourage.icon === "spark" ? Sparkles
-              : encourage.icon === "sprout" ? Sprout
-              : encourage.icon === "shield" ? Shield
-              : encourage.icon === "coffee" ? Coffee
-              : TrendingUp;
-            // slim single-line stripe, deliberately compact, not a card
-            return (
-              <div
-                style={{
-                  marginTop: "var(--space-3)",
-                  padding: "6px 10px",
-                  borderRadius: "var(--radius-md)",
-                  background: bg,
-                  border: `1px solid ${accent}33`,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                }}
-              >
-                <Icon size={14} style={{ color: accent, flexShrink: 0 }} />
-                <span style={{ font: "var(--text-caption)", color: "var(--color-text-secondary)", lineHeight: 1.35 }}>
-                  {encourage.text}
-                </span>
-              </div>
-            );
-          })()}
-        </div>
-        <div style={{ position: "relative", zIndex: 1, minWidth: 0 }}>
-          <AreaChart
-            values={hero.spark.length > 1 ? hero.spark : [0, 0]}
-            height={120}
-          />
-        </div>
-      </div>
-      )}
 
       {/* ===== Progress cards — removed; this data now lives in the Performance grid above ===== */}
-      {false && isVisible("progress") && (
-      <div
-        style={{
-          order: -2,
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-          gap: "var(--space-4)",
-        }}
-      >
-        <div
-          className="jx-card"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "var(--space-2)",
-          }}
-        >
-          <span style={{ ...LABEL, display: "inline-flex", alignItems: "center", gap: 4 }}>Win rate <InfoTip text="Share of closed trades that ended in profit" /></span>
-          <Tip
-            content={`${S.winCount} wins ÷ ${S.winCount + S.lossCount} closed trades`}
-          >
-            <span
-              style={{
-                font: "var(--text-stat)",
-                letterSpacing: "-1px",
-                cursor: "help",
-              }}
-            >
-              <CountUp value={S.winRate} format={(v) => `${fmt(v, 1)}%`} />
-            </span>
-          </Tip>
-          <Progress pct={S.winRate} />
-          <span
-            style={{
-              font: "var(--text-caption)",
-              color: "var(--color-text-muted)",
-            }}
-          >
-            {S.winCount} W · {S.lossCount} L
-          </span>
-        </div>
-
-        <div
-          className="jx-card"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "var(--space-2)",
-          }}
-        >
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <span style={{ ...LABEL, display: "inline-flex", alignItems: "center", gap: 4 }}>Monthly goal <InfoTip text="Progress to your monthly profit target" /></span>
-            <span
-              style={{
-                font: "var(--text-caption)",
-                color: "var(--color-text-muted)",
-              }}
-            >
-              {fmt(goalPct, 0)}%
-            </span>
-          </div>
-          <Tip
-            content={`This month's P&L vs your ${currencySymbol}${fmt(target, 0)} target\n${fmt(goalPct, 0)}% reached`}
-          >
-            <span
-              style={{
-                font: "var(--text-stat)",
-                letterSpacing: "-1px",
-                cursor: "help",
-                color:
-                  S.monthPnl >= 0
-                    ? "var(--color-text-primary)"
-                    : "var(--color-danger-strong)",
-              }}
-            >
-              <CountUp
-                value={S.monthPnl}
-                format={(v) => k(v, currencySymbol)}
-              />
-            </span>
-          </Tip>
-          <Progress pct={goalPct} color="var(--color-primary)" />
-          <span
-            style={{
-              font: "var(--text-caption)",
-              color: "var(--color-text-muted)",
-            }}
-          >
-            of {currencySymbol}
-            {fmt(target / 1000, target >= 10000 ? 0 : 1)}k target this month ·
-            set in Settings
-          </span>
-        </div>
-
-        <div
-          className="jx-card"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "var(--space-2)",
-          }}
-        >
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <span style={{ ...LABEL, display: "inline-flex", alignItems: "center", gap: 4 }}>Profit factor <InfoTip text="Gross profit ÷ gross loss; above 1 is profitable" /></span>
-            <span
-              style={{
-                font: "var(--text-caption)",
-                color: "var(--color-text-muted)",
-              }}
-            >
-              target 3.0
-            </span>
-          </div>
-          <Tip
-            content={
-              S.profitFactor
-                ? `Gross win ${k(S.grossWin, currencySymbol)} ÷ gross loss ${k(-S.grossLoss, currencySymbol)}`
-                : "Needs at least one win and one loss"
-            }
-          >
-            <span
-              style={{
-                font: "var(--text-stat)",
-                letterSpacing: "-1px",
-                cursor: "help",
-              }}
-            >
-              {S.profitFactor ? (
-                <CountUp value={S.profitFactor} format={(v) => fmt(v, 2)} />
-              ) : (
-                "—"
-              )}
-            </span>
-          </Tip>
-          <Progress pct={S.profitFactor ? (S.profitFactor / 3) * 100 : 0} />
-          <span
-            style={{
-              font: "var(--text-caption)",
-              color: "var(--color-text-muted)",
-            }}
-          >
-            gross win ÷ gross loss
-          </span>
-        </div>
-
-        <div
-          className="jx-card"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "var(--space-2)",
-          }}
-        >
-          <span style={{ ...LABEL, display: "inline-flex", alignItems: "center", gap: 4 }}>Discipline <InfoTip text="Share of trades where you followed every rule. Partly followed counts as not followed." /></span>
-          <span style={{ font: "var(--text-stat)", letterSpacing: "-1px" }}>
-            {S.discipline.plannedN + S.discipline.unplannedN > 0
-              ? `${fmt((S.discipline.plannedN / (S.discipline.plannedN + S.discipline.unplannedN)) * 100, 0)}%`
-              : "—"}
-          </span>
-          <Progress
-            pct={
-              S.discipline.plannedN + S.discipline.unplannedN > 0
-                ? (S.discipline.plannedN /
-                    (S.discipline.plannedN + S.discipline.unplannedN)) *
-                  100
-                : 0
-            }
-            color="var(--color-success)"
-          />
-          <span
-            style={{
-              font: "var(--text-caption)",
-              color: "var(--color-text-muted)",
-            }}
-          >
-            trades where you followed every rule
-            {S.discipline.avgConfidence != null &&
-              ` · avg confidence ${fmt(S.discipline.avgConfidence, 1)}★`}
-          </span>
-        </div>
-      </div>
-      )}
 
       {/* ===== Reorderable sections — single column so Customize drag-order maps
           1:1 to the on-screen order ===== */}
       <div className="jx-analytics-grid">
       {/* ===== Capital growth toward doubling (gamified) ===== */}
-      {embedded && isVisible("capital") && (() => {
+      {isVisible("capital") && (() => {
         const g = capital.growthPct;
         const TierIcon = g >= 100 ? Gem : g >= 75 ? Medal : g >= 25 ? TrendingUp : g > 0 ? Sprout : Rocket;
         const fill = Math.min(100, Math.max(0, g));
@@ -2978,118 +2107,10 @@ export default function OverviewPanel({
         </div>
         );
       })()}
-      {!embedded && isVisible("capital") && (
-        <div className="jx-card" style={{ ...secOrder("capital"), display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-3)", flexWrap: "wrap" }}>
-            <span className="jx-card__title" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              Capital growth <InfoTip text="Progress toward doubling your starting balance (100% = 2×). Based on net P&L." />
-            </span>
-            <span
-              style={{
-                display: "inline-flex", alignItems: "center", gap: 6,
-                padding: "4px 12px", borderRadius: 999,
-                background: "var(--color-bg-muted)", border: "1px solid var(--color-border)",
-                font: "var(--text-caption)", fontWeight: 700, color: capital.tier.color,
-              }}
-            >
-              <span style={{ fontSize: 15 }}>{capital.tier.emoji}</span> {capital.tier.label}
-            </span>
-          </div>
 
-          {capital.base > 0 ? (
-            <>
-              <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-                <span style={{ font: "var(--text-stat)", letterSpacing: "-1px", color: capital.growthPct >= 0 ? "var(--color-text-primary)" : "var(--color-danger-strong)" }}>
-                  <CountUp value={capital.growthPct} format={(v) => `${v >= 0 ? "" : ""}${fmt(v, 1)}%`} />
-                </span>
-                <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)" }}>
-                  of the way to 2× · {currencySymbol}{fmt(capital.netAll, 0)} / {currencySymbol}{fmt(capital.base, 0)}
-                </span>
-              </div>
-
-              {/* milestone progress bar with ticks at 25/50/75/100 */}
-              <div style={{ position: "relative", height: 12, marginTop: 2 }}>
-                <div className="jx-progress" style={{ height: 12, borderRadius: 999 }}>
-                  <div
-                    style={{
-                      width: `${Math.min(100, Math.max(0, capital.growthPct))}%`,
-                      height: "100%",
-                      borderRadius: 999,
-                      background: "linear-gradient(90deg, var(--color-primary), var(--color-success))",
-                      transition: `width 0.9s ${BAR_EASE}`,
-                    }}
-                  />
-                </div>
-                {[25, 50, 75, 100].map((m) => (
-                  <span
-                    key={m}
-                    title={`${m}%`}
-                    style={{
-                      position: "absolute", top: -2, left: `calc(${m}% - 1px)`,
-                      width: 2, height: 16,
-                      background: capital.growthPct >= m ? "var(--color-success-strong)" : "var(--color-border-strong)",
-                      borderRadius: 2,
-                    }}
-                  />
-                ))}
-              </div>
-
-              {/* milestone chips */}
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {capital.milestones.map((m) => {
-                  const done = capital.growthPct >= m;
-                  return (
-                    <span
-                      key={m}
-                      style={{
-                        display: "inline-flex", alignItems: "center", gap: 5,
-                        padding: "4px 10px", borderRadius: 999,
-                        font: "var(--text-caption)", fontWeight: 600,
-                        background: done ? "var(--color-success-subtle)" : "var(--color-bg-muted)",
-                        color: done ? "var(--color-success-strong)" : "var(--color-text-muted)",
-                        border: `1px solid ${done ? "var(--color-success)" : "var(--color-border)"}`,
-                      }}
-                    >
-                      {done ? "✓" : "○"} {m}%
-                    </span>
-                  );
-                })}
-              </div>
-
-              <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)" }}>
-                {capital.growthPct >= 100
-                  ? "🎉 You've doubled your starting capital, outstanding discipline."
-                  : capital.nextMs != null
-                    ? `${currencySymbol}${fmt(Math.max(0, capital.amountToNext), 0)} more in net profit to hit the ${capital.nextMs}% milestone.`
-                    : "Keep logging trades to track your growth."}
-              </span>
-            </>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--space-3)" }}>
-              <span style={{ font: "var(--text-body)", color: "var(--color-text-muted)" }}>
-                Set your journal&apos;s starting balance to track progress toward doubling your capital.
-              </span>
-              <button
-                type="button"
-                onClick={() => onSetBalance?.()}
-                style={{
-                  display: "inline-flex", alignItems: "center", gap: 6,
-                  padding: "8px 14px", borderRadius: "var(--radius-md)",
-                  border: "1px solid var(--color-border-strong)", background: "transparent",
-                  color: "var(--yellow-500)", font: "var(--text-body-md)", fontWeight: 600, cursor: "pointer",
-                }}
-              >
-                Set starting balance <span aria-hidden>→</span>
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ===== Risk & behaviour cards: embedded (new dashboard) versions ===== */}
-      {embedded && isVisible("pace") && pace && (
+      {/* ===== Risk & behaviour ===== */}
+      {isVisible("pace") && pace && (
         <div className="jx-card jx-sec jx-risk jx-risk--wide" style={secOrder("pace")}>
-          <HideBtn id="pace" />
           <RiskHead title="Trading pace" info="How fast and how often you trade. A calm, selective pace usually beats rapid-fire trading.">
             <Verdict ok={pace.band.tone === "success"}>{pace.band.label}</Verdict>
           </RiskHead>
@@ -3107,12 +2128,11 @@ export default function OverviewPanel({
         </div>
       )}
 
-      {embedded && isVisible("payoff") && payoff && (() => {
+      {isVisible("payoff") && payoff && (() => {
         const maxAvg = Math.max(payoff.avgWin, payoff.avgLoss, 1);
         const ok = payoff.payoffRatio >= 1;
         return (
           <div className="jx-card jx-sec jx-risk" style={secOrder("payoff")}>
-            <HideBtn id="payoff" />
             <RiskHead title="Payoff" info="Average win vs average loss. A high win rate still loses money if your losses are bigger than your wins.">
               <Verdict ok={ok}>{ok ? "Wins outsize losses" : "Losses outsize wins"}</Verdict>
             </RiskHead>
@@ -3131,9 +2151,8 @@ export default function OverviewPanel({
         );
       })()}
 
-      {embedded && isVisible("drawdown") && drawdown && (
+      {isVisible("drawdown") && drawdown && (
         <div className="jx-card jx-sec jx-risk" style={secOrder("drawdown")}>
-          <HideBtn id="drawdown" />
           <RiskHead title="Drawdown" info="The biggest drop from an equity peak. Large drawdowns usually come from oversizing or revenge trading.">
             <Verdict ok={drawdown.curDD <= 0}>{drawdown.curDD > 0 ? "In drawdown" : "At equity high"}</Verdict>
           </RiskHead>
@@ -3158,12 +2177,11 @@ export default function OverviewPanel({
         </div>
       )}
 
-      {embedded && isVisible("holdtime") && holdTime && (() => {
+      {isVisible("holdtime") && holdTime && (() => {
         const maxDur = Math.max(holdTime.winAvg, holdTime.lossAvg, 1);
         const ok = !holdTime.holdsLosersLonger;
         return (
           <div className="jx-card jx-sec jx-risk" style={secOrder("holdtime")}>
-            <HideBtn id="holdtime" />
             <RiskHead title="Hold time" info="Traders tend to hold losers too long and cut winners too early. Aim to hold winners at least as long as losers.">
               <Verdict ok={ok}>{ok ? "Cutting losers" : "Holding losers longer"}</Verdict>
             </RiskHead>
@@ -3182,9 +2200,8 @@ export default function OverviewPanel({
         );
       })()}
 
-      {embedded && isVisible("revenge") && revenge && (
+      {isVisible("revenge") && revenge && (
         <div className="jx-card jx-sec jx-risk" style={secOrder("revenge")}>
-          <HideBtn id="revenge" />
           <RiskHead title="Revenge trading" info="Trades opened within 30 minutes of a loss, often impulsive 'win it back' trades.">
             <Verdict ok={revenge.revPnl >= 0}>{revenge.revPnl >= 0 ? "Holding up" : "Costing you"}</Verdict>
           </RiskHead>
@@ -3210,232 +2227,20 @@ export default function OverviewPanel({
       )}
 
       {/* ===== Trading pace & composure (overtrading vs calm) ===== */}
-      {!embedded && isVisible("pace") && pace && (() => {
-        const toneColor =
-          pace.band.tone === "success" ? "var(--color-success-strong)"
-          : pace.band.tone === "warn" ? "var(--yellow-500)"
-          : "var(--color-danger-strong)";
-        const toneBg =
-          pace.band.tone === "success" ? "var(--color-success-subtle)"
-          : pace.band.tone === "warn" ? "var(--color-primary-subtle)"
-          : "var(--color-danger-subtle)";
-        const tiles = [
-          ["Trades / day", fmt(pace.avgDay, 1)],
-          ["Busiest day", `${pace.busiest}`],
-          ["Most in 1 hr", `${pace.maxHour}`],
-          ["Post-loss rushes", `${Math.round(pace.revengeRate * 100)}%`],
-        ];
-        return (
-          <div className="jx-card jx-sec" style={secOrder("pace")}>
-            <HideBtn id="pace" />
-            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: "var(--space-3)" }}>
-              <span className="jx-card__title">Trading pace</span>
-              <InfoTip text="How fast and how often you trade, a calm, selective pace usually beats rapid-fire trading." />
-              <span
-                style={{
-                  marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 6,
-                  padding: "4px 10px", borderRadius: 999, background: toneBg, color: toneColor,
-                  font: "var(--text-caption)", fontWeight: 700,
-                }}
-              >
-                {pace.band.emoji} {pace.band.label}
-              </span>
-            </div>
-
-            {/* composure meter */}
-            <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-              <span style={{ font: "var(--text-h2)", color: toneColor }}>{pace.score}</span>
-              <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)" }}>/ 100 composure</span>
-            </div>
-            <div style={{ height: 8, borderRadius: 999, background: "var(--color-bg-muted)", overflow: "hidden", margin: "8px 0 var(--space-3)" }}>
-              <div style={{ width: `${pace.score}%`, height: "100%", background: toneColor, borderRadius: 999 }} />
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: "var(--space-2)" }}>
-              {tiles.map(([l, v]) => (
-                <div key={l} style={{ background: "var(--color-bg-muted)", border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)", padding: "var(--space-3)" }}>
-                  <div style={{ font: "var(--text-caption)", color: "var(--color-text-muted)" }}>{l}</div>
-                  <div style={{ font: "var(--text-body-md)", fontWeight: 700, marginTop: 2 }}>{v}</div>
-                </div>
-              ))}
-            </div>
-
-            <p style={{ font: "var(--text-small)", color: "var(--color-text-secondary)", margin: "var(--space-3) 0 0" }}>
-              {pace.tip}
-            </p>
-          </div>
-        );
-      })()}
 
       {/* ===== Payoff ===== */}
-      {!embedded && isVisible("payoff") && payoff && (() => {
-            const maxAvg = Math.max(payoff.avgWin, payoff.avgLoss, 1);
-            const lossBigger = payoff.avgLoss > payoff.avgWin && payoff.avgWin > 0;
-            return (
-              <div className="jx-card jx-sec" style={{ ...secOrder("payoff"), display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
-                <HideBtn id="payoff" />
-                <span className="jx-card__title" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  Payoff <InfoTip text="Average win vs average loss. A high win rate still loses money if your losses are bigger than your wins." />
-                </span>
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <span style={{ width: 64, font: "var(--text-caption)", color: "var(--color-text-muted)" }}>Avg win</span>
-                    <div className="jx-progress" style={{ flex: 1, height: 10 }}>
-                      <div style={{ width: `${(payoff.avgWin / maxAvg) * 100}%`, height: "100%", borderRadius: 999, background: "var(--color-success)", transition: `width 0.9s ${BAR_EASE}` }} />
-                    </div>
-                    <span style={{ width: 72, textAlign: "right", font: "var(--text-caption)", fontWeight: 700, color: "var(--color-success-strong)" }}>{k(payoff.avgWin, currencySymbol)}</span>
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <span style={{ width: 64, font: "var(--text-caption)", color: "var(--color-text-muted)" }}>Avg loss</span>
-                    <div className="jx-progress" style={{ flex: 1, height: 10 }}>
-                      <div style={{ width: `${(payoff.avgLoss / maxAvg) * 100}%`, height: "100%", borderRadius: 999, background: "var(--color-danger)", transition: `width 0.9s ${BAR_EASE}` }} />
-                    </div>
-                    <span style={{ width: 72, textAlign: "right", font: "var(--text-caption)", fontWeight: 700, color: "var(--color-danger-strong)" }}>{k(payoff.avgLoss, currencySymbol)}</span>
-                  </div>
-                </div>
-                <div style={{ display: "flex", gap: "var(--space-5)", flexWrap: "wrap" }}>
-                  <div>
-                    <span style={LABEL}>Payoff ratio</span>
-                    <div style={{ font: "var(--text-h3)", fontWeight: 700, color: payoff.payoffRatio >= 1 ? "var(--color-success-strong)" : "var(--color-danger-strong)" }}>
-                      {payoff.payoffRatio === Infinity ? "∞" : `${fmt(payoff.payoffRatio, 2)} : 1`}
-                    </div>
-                  </div>
-                  <div>
-                    <span style={LABEL}>Win / loss</span>
-                    <div style={{ font: "var(--text-h3)", fontWeight: 700 }}>
-                      {payoff.wins} W · {payoff.losses} L
-                    </div>
-                  </div>
-                </div>
-                <span style={{ font: "var(--text-caption)", color: lossBigger ? "var(--color-danger-strong)" : "var(--color-text-muted)" }}>
-                  {lossBigger
-                    ? "⚠️ Your average loss is bigger than your average win, tighten stops or let winners run longer."
-                    : "Your average win is bigger than your average loss, keep risk consistent."}
-                </span>
-              </div>
-            );
-          })()}
-
-          {!embedded && isVisible("drawdown") && drawdown && (
-            <div className="jx-card jx-sec" style={{ ...secOrder("drawdown"), display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
-              <HideBtn id="drawdown" />
-              <span className="jx-card__title" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                Drawdown &amp; risk <InfoTip text="The biggest drop from an equity peak. Large drawdowns usually come from oversizing or revenge trading." />
-              </span>
-              <div style={{ display: "flex", gap: "var(--space-5)", flexWrap: "wrap" }}>
-                <div>
-                  <span style={LABEL}>Max drawdown</span>
-                  <div style={{ font: "var(--text-stat)", letterSpacing: "-1px", color: "var(--color-danger-strong)" }}>
-                    {drawdown.hasPct ? `${fmt(drawdown.maxDDpct, 1)}%` : k(drawdown.maxDD, currencySymbol)}
-                  </div>
-                  <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)" }}>
-                    {drawdown.hasPct ? `${k(drawdown.maxDD, currencySymbol)} from peak` : "peak-to-trough"}
-                  </span>
-                </div>
-                <div>
-                  <span style={LABEL}>Current drawdown</span>
-                  <div style={{ font: "var(--text-stat)", letterSpacing: "-1px", color: drawdown.curDD > 0 ? "var(--color-danger-strong)" : "var(--color-success-strong)" }}>
-                    {drawdown.curDD > 0 ? (drawdown.hasPct ? `${fmt(drawdown.curDDpct, 1)}%` : k(drawdown.curDD, currencySymbol)) : "At peak"}
-                  </div>
-                  <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)" }}>
-                    {drawdown.curDD > 0 ? "below your equity high" : "you're at a new high 🎉"}
-                  </span>
-                </div>
-              </div>
-              {drawdown.maxDD > 0 && (
-                <div>
-                  <div className="jx-progress" style={{ height: 8 }}>
-                    <div style={{ width: `${drawdown.maxDD > 0 ? Math.min(100, (drawdown.curDD / drawdown.maxDD) * 100) : 0}%`, height: "100%", borderRadius: 999, background: "var(--color-danger)", transition: `width 0.9s ${BAR_EASE}` }} />
-                  </div>
-                  <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)" }}>current vs your worst drawdown</span>
-                </div>
-              )}
-              <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)" }}>
-                Keep risk per trade small (1–2%) so a losing streak never draws your account down too far.
-              </span>
-            </div>
-          )}
 
       {/* ===== Hold time: disposition effect ===== */}
-      {!embedded && isVisible("holdtime") && holdTime && (() => {
-        const maxDur = Math.max(holdTime.winAvg, holdTime.lossAvg, 1);
-        return (
-          <div className="jx-card jx-sec" style={{ ...secOrder("holdtime"), display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
-            <HideBtn id="holdtime" />
-            <span className="jx-card__title" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              Hold time, winners vs losers <InfoTip text="Traders tend to hold losers too long and cut winners too early (the disposition effect). Aim to hold winners at least as long as losers." />
-            </span>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <span style={{ width: 72, font: "var(--text-caption)", color: "var(--color-text-muted)" }}>Winners</span>
-                <div className="jx-progress" style={{ flex: 1, height: 10 }}>
-                  <div style={{ width: `${(holdTime.winAvg / maxDur) * 100}%`, height: "100%", borderRadius: 999, background: "var(--color-success)", transition: `width 0.9s ${BAR_EASE}` }} />
-                </div>
-                <span style={{ width: 56, textAlign: "right", font: "var(--text-caption)", fontWeight: 700 }}>{fmtDur(holdTime.winAvg)}</span>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <span style={{ width: 72, font: "var(--text-caption)", color: "var(--color-text-muted)" }}>Losers</span>
-                <div className="jx-progress" style={{ flex: 1, height: 10 }}>
-                  <div style={{ width: `${(holdTime.lossAvg / maxDur) * 100}%`, height: "100%", borderRadius: 999, background: "var(--color-danger)", transition: `width 0.9s ${BAR_EASE}` }} />
-                </div>
-                <span style={{ width: 56, textAlign: "right", font: "var(--text-caption)", fontWeight: 700 }}>{fmtDur(holdTime.lossAvg)}</span>
-              </div>
-            </div>
-            <span style={{ font: "var(--text-caption)", color: holdTime.holdsLosersLonger ? "var(--color-danger-strong)" : "var(--color-text-muted)" }}>
-              {holdTime.holdsLosersLonger
-                ? `⚠️ You hold losers ${fmt(holdTime.ratio, 1)}× longer than winners. Cut them at your stop.`
-                : "Healthy — you're not clinging to losers. Let winners run."}
-            </span>
-          </div>
-        );
-      })()}
 
       {/* ===== Revenge trading cost ===== */}
-      {!embedded && isVisible("revenge") && revenge && (
-        <div className="jx-card jx-sec" style={{ ...secOrder("revenge"), display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
-          <HideBtn id="revenge" />
-          <span className="jx-card__title" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            Revenge-trading cost <InfoTip text="P&L from trades you opened within 30 minutes of a loss, often impulsive 'win it back' trades." />
-          </span>
-          <div style={{ display: "flex", gap: "var(--space-5)", flexWrap: "wrap" }}>
-            <div>
-              <span style={LABEL}>From revenge trades</span>
-              <div style={{ font: "var(--text-stat)", letterSpacing: "-1px", color: revenge.revPnl >= 0 ? "var(--color-success-strong)" : "var(--color-danger-strong)" }}>
-                {k(revenge.revPnl, currencySymbol)}
-              </div>
-              <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)" }}>{revenge.revCount} trades · {fmt(revenge.revWinRate * 100, 0)}% win</span>
-            </div>
-            <div>
-              <span style={LABEL}>Avg / revenge trade</span>
-              <div style={{ font: "var(--text-stat)", letterSpacing: "-1px", color: revenge.avgRev >= 0 ? "var(--color-success-strong)" : "var(--color-danger-strong)" }}>
-                {k(revenge.avgRev, currencySymbol)}
-              </div>
-              <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)" }}>vs {k(revenge.avgCalm, currencySymbol)} on calm trades</span>
-            </div>
-          </div>
-          {/* win-rate bar, mirrors the Drawdown card's structure */}
-          <div>
-            <div className="jx-progress" style={{ height: 8 }}>
-              <div style={{ width: `${Math.min(100, Math.max(0, revenge.revWinRate * 100))}%`, height: "100%", borderRadius: 999, background: revenge.revPnl >= 0 ? "var(--color-success)" : "var(--color-danger)", transition: `width 0.9s ${BAR_EASE}` }} />
-            </div>
-            <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)" }}>win rate on revenge trades</span>
-          </div>
-          <span style={{ font: "var(--text-caption)", color: revenge.revPnl < 0 ? "var(--color-danger-strong)" : "var(--color-text-muted)" }}>
-            {revenge.revPnl < 0
-              ? `Revenge trades cost you ${k(Math.abs(revenge.revPnl), currencySymbol)}. Pause after a loss.`
-              : "Post-loss trades holding up — keep pausing after reds."}
-          </span>
-        </div>
-      )}
 
       {/* ===== Timeframe analysis (which timeframes they trade most) ===== */}
-      {embedded && isVisible("timeframe") && (() => {
+      {isVisible("timeframe") && (() => {
         const rows = timeframes.arr.filter((tf) => tf.count > 0);
         const best = rows.reduce((b, tf) => (tf.pnl > (b?.pnl ?? 0) ? tf : b), null);
         const maxCount = Math.max(1, ...rows.map((tf) => tf.count));
         return (
           <div className="jx-card jx-sec jx-risk" style={secOrder("timeframe")}>
-            <HideBtn id="timeframe" />
             <RiskHead title="Timeframes" info="How your closed trades spread across chart timeframes, and what each one earns.">
               {best && <span className="jx-risk__verdict">Best: {best.display} · {k(best.pnl, currencySymbol)}</span>}
             </RiskHead>
@@ -3459,134 +2264,12 @@ export default function OverviewPanel({
           </div>
         );
       })()}
-      {!embedded && isVisible("timeframe") && (
-        <div className="jx-card jx-sec" style={secOrder("timeframe")}>
-          <HideBtn id="timeframe" />
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-3)", flexWrap: "wrap", marginBottom: "var(--space-3)" }}>
-            <span className="jx-card__title" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              Timeframe analysis <InfoTip text="How your closed trades are spread across timeframes, so you can see where you trade the most." />
-            </span>
-            {timeframes.most && timeframes.most.count > 0 && (
-              <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)" }}>
-                Most traded: <strong style={{ color: "var(--color-text-primary)" }}>{timeframes.most.display}</strong>
-              </span>
-            )}
-          </div>
-
-          {timeframes.total === 0 ? (
-            <span style={{ font: "var(--text-body)", color: "var(--color-text-muted)" }}>
-              Log trades with a timeframe to see your distribution here.
-            </span>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
-              {timeframes.arr.map((tf) => {
-                const isTop = timeframes.most && tf.display === timeframes.most.display && tf.count > 0;
-                return (
-                  <div key={tf.display} style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
-                    <span style={{
-                      flexShrink: 0, width: 44, textAlign: "center",
-                      padding: "4px 0", borderRadius: "var(--radius-sm)",
-                      font: "var(--text-caption)", fontWeight: 700,
-                      background: isTop ? "var(--color-primary-subtle)" : "var(--color-bg-muted)",
-                      color: isTop ? "var(--yellow-500)" : "var(--color-text-secondary)",
-                    }}>
-                      {tf.display}
-                    </span>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div className="jx-progress" style={{ height: 10, borderRadius: 999 }}>
-                        <div style={{
-                          width: `${Math.max(tf.count > 0 ? 3 : 0, tf.pct)}%`,
-                          height: "100%", borderRadius: 999,
-                          background: isTop ? "var(--color-primary)" : "var(--color-border-strong)",
-                          transition: `width 0.9s ${BAR_EASE}`,
-                        }} />
-                      </div>
-                    </div>
-                    <span style={{ flexShrink: 0, width: 96, textAlign: "right", font: "var(--text-caption)", color: "var(--color-text-muted)" }}>
-                      {tf.count} {tf.count === 1 ? "trade" : "trades"} · {fmt(tf.pct, 0)}%
-                    </span>
-                    <span style={{
-                      flexShrink: 0, width: 64, textAlign: "right", font: "var(--text-caption)", fontWeight: 600,
-                      color: tf.pnl > 0 ? "var(--color-success-strong)" : tf.pnl < 0 ? "var(--color-danger-strong)" : "var(--color-text-muted)",
-                    }}>
-                      {tf.count > 0 ? k(tf.pnl, currencySymbol) : "—"}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
 
       {/* ===== Session performance ===== */}
-      {isVisible("sessions") && (
-      <div className="jx-card jx-sec" style={secOrder("sessions")}>
-        <HideBtn id="sessions" />
-        <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: "var(--space-2)" }}>
-          <span className="jx-card__title">Session performance</span>
-          <InfoTip text="P&L grouped by trading session, by open time" />
-        </div>
-        {/* live 24h session clock + ranked legend */}
-        <div className="jx-sessgrid" style={{ display: "grid", gridTemplateColumns: "minmax(210px, 250px) 1fr", gap: "var(--space-6)", alignItems: "center", marginBottom: "var(--space-3)" }}>
-          <SessionClock sessions={SESSIONS.list} />
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", minWidth: 0 }}>
-            {SESSIONS.list.map((s) => {
-              const pos = s.pnl >= 0;
-              const pct = Math.round((Math.abs(s.pnl) / SESSIONS.maxAbs) * 100);
-              const isBest = SESSIONS.best && s.id === SESSIONS.best.id && s.pnl > 0;
-              const traded = s.trades > 0;
-              const live = s.test(new Date().getUTCHours());
-              const col = SESSION_COLORS[s.id] || "var(--color-primary)";
-              return (
-                <div key={s.id} style={{ display: "flex", flexDirection: "column", gap: 6, padding: "10px 12px", borderRadius: "var(--radius-md)", border: `1px solid ${live ? "var(--color-success)" : "var(--color-border)"}`, background: live ? "color-mix(in srgb, var(--color-success) 8%, transparent)" : "transparent" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span style={{ width: 10, height: 10, borderRadius: 3, background: col, flexShrink: 0, boxShadow: live ? `0 0 6px ${col}` : "none" }} />
-                    <span style={{ font: "var(--text-body-md)", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.label}</span>
-                    {live && (
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, font: "var(--text-caption)", fontWeight: 700, color: "var(--color-success-strong)" }}>
-                        <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--color-success-strong)", boxShadow: "0 0 0 3px color-mix(in srgb, var(--color-success) 30%, transparent)" }} /> Live
-                      </span>
-                    )}
-                    {isBest && <Badge variant="success">Best</Badge>}
-                    <span style={{ marginLeft: "auto", font: "var(--text-body-md)", fontWeight: 700, color: !traded ? "var(--color-text-muted)" : pos ? "var(--color-success-strong)" : "var(--color-danger-strong)" }}>
-                      {traded ? k(s.pnl, currencySymbol) : "—"}
-                    </span>
-                  </div>
-                  <div style={{ height: 5, background: "var(--color-bg-muted)", borderRadius: 999, overflow: "hidden" }}>
-                    <div style={{ width: `${traded ? pct : 0}%`, height: "100%", background: col, borderRadius: 999, transition: "width .8s cubic-bezier(0.16,1,0.3,1)" }} />
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8, font: "var(--text-caption)", color: "var(--color-text-muted)" }}>
-                    <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.window.replace(" UTC", "")} UTC</span>
-                    <span style={{ whiteSpace: "nowrap" }}>{traded ? `${s.trades} · ${fmt(s.winRate, 0)}% win` : "—"}</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {SESSIONS.totalTraded > 0 && (
-          <div className="jx-banner jx-banner--warn" style={{ alignItems: "flex-start", marginTop: "var(--space-3)" }}>
-              <Flame size={14} style={{ color: "var(--yellow-500)", flexShrink: 0, marginTop: 2 }} />
-              <span style={{ font: "var(--text-caption)" }}>
-                {SESSIONS.best && SESSIONS.best.pnl > 0 ? (
-                  <>
-                    Best: <strong>{SESSIONS.best.label}</strong> ({SESSIONS.best.window.replace(" UTC", "")} UTC) — {k(SESSIONS.best.pnl, currencySymbol)} at {fmt(SESSIONS.best.winRate, 0)}% win. Trade A+ setups then.
-                  </>
-                ) : (
-                  <>No session is clearly profitable yet, keep logging with timestamps to find your best UTC window.</>
-                )}
-              </span>
-            </div>
-        )}
-      </div>
-      )}
 
       {/* ===== Trader edge ===== */}
-      {embedded && isVisible("edge") && (
+      {isVisible("edge") && (
         <div className="jx-card jx-sec jx-risk" style={secOrder("edge")}>
-          <HideBtn id="edge" />
           <RiskHead title="Your trading edge" info="Whether your approach makes money over many trades, not just recently.">
             {EDGE.total > 0 && <Verdict ok={EDGE.expectancy >= 0}>{EDGE.expectancy >= 0 ? "Positive expectancy" : "Negative expectancy"}</Verdict>}
           </RiskHead>
@@ -3611,114 +2294,11 @@ export default function OverviewPanel({
           )}
         </div>
       )}
-      {!embedded && isVisible("edge") && (
-      <div className="jx-card jx-sec" style={secOrder("edge")}>
-        <HideBtn id="edge" />
-        <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: "var(--space-2)" }}>
-          <span className="jx-card__title">Your trading edge</span>
-          <InfoTip text="Numbers that show whether your approach makes money over many trades, not just recently" />
-        </div>
-        <div style={{ font: "var(--text-small)", color: "var(--color-text-muted)", marginBottom: "var(--space-4)" }}>
-          What your trades say about your approach over the long run.
-        </div>
-
-        {EDGE.total === 0 ? (
-          <span style={{ font: "var(--text-body)", color: "var(--color-text-muted)" }}>Log trades to reveal your edge metrics.</span>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-            {/* metric tiles, same style as Key metrics for consistency */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "var(--space-4)" }}>
-              {[
-                { label: "Expectancy / trade", value: k(EDGE.expectancy, currencySymbol), sub: "per trade", up: EDGE.expectancy >= 0, tip: "Average $ you make per trade" },
-                { label: "Expectancy (R)", value: EDGE.expectancyR == null ? "—" : `${EDGE.expectancyR >= 0 ? "+" : ""}${fmt(EDGE.expectancyR, 2)}R`, sub: "per unit risked", up: (EDGE.expectancyR || 0) >= 0, tip: "Profit per unit of risk; above 0 is +EV" },
-                { label: "Payoff ratio", value: EDGE.payoff == null ? "—" : `1 : ${fmt(EDGE.payoff, 1)}`, sub: "avg win vs avg loss", up: (EDGE.payoff || 0) >= 1, tip: "Average win ÷ average loss. 1 : 2 means your wins are twice your losses." },
-                { label: "Max drawdown", value: k(-EDGE.maxDD, currencySymbol).replace("+", ""), sub: `${fmt(EDGE.maxDDPct, 1)}% of account at peak`, up: false, tip: "Largest drop from a high point in your account. Smaller is steadier." },
-                { label: "Recovery factor", value: EDGE.recovery == null ? "—" : `${fmt(EDGE.recovery, 2)}×`, sub: "net ÷ drawdown", up: (EDGE.recovery || 0) >= 2, tip: "Net profit ÷ max drawdown; higher is resilient" },
-                { label: "Win rate", value: `${fmt(EDGE.winRate, 0)}%`, sub: "of all trades", up: EDGE.winRate >= 50, tip: "Share of trades that were profitable" },
-              ].map((m) => (
-                <div
-                  key={m.label}
-                  className="jx-card"
-                  style={{ padding: "var(--space-4) var(--space-5)", display: "flex", flexDirection: "column", gap: 4 }}
-                >
-                  <span style={{ ...LABEL, display: "inline-flex", alignItems: "center", gap: 4 }}>
-                    {m.label} <InfoTip text={m.tip} />
-                  </span>
-                  <span style={{ font: "var(--text-h2)", fontVariantNumeric: "tabular-nums", color: m.up ? "var(--color-success-strong)" : "var(--color-text-primary)" }}>
-                    {m.value}
-                  </span>
-                  <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)" }}>{m.sub}</span>
-                </div>
-              ))}
-            </div>
-
-            {EDGE.bestDow && EDGE.bestDow.pnl > 0 && (
-              <div className="jx-banner jx-banner--warn" style={{ alignItems: "flex-start" }}>
-                <Flame size={15} style={{ color: "var(--yellow-500)", flexShrink: 0, marginTop: 2 }} />
-                <span style={{ font: "var(--text-caption)" }}>
-                  {EDGE.expectancy >= 0
-                    ? <><strong>+EV</strong> at {k(EDGE.expectancy, currencySymbol)}/trade. Strongest day: <strong>{EDGE.bestDow.label}</strong>. Keep risk under {k(-EDGE.maxDD, currencySymbol).replace("+", "")} drawdown.</>
-                    : <>Your average trade is currently <strong>negative</strong> ({k(EDGE.expectancy, currencySymbol)}). Focus on raising your payoff (cut losers faster, let winners run) before sizing up.</>}
-                </span>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-      )}
 
       {/* ===== Calendar & heatmap (moved here from Trades log) ===== */}
-      {isVisible("calendar") && (
-        <div className="jx-card jx-sec" style={{ ...secOrder("calendar"), gridColumn: "1 / -1" }}>
-          <HideBtn id="calendar" />
-          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: "var(--space-4)" }}>
-            <span className="jx-card__title">Calendar &amp; heatmap</span>
-            <InfoTip text="Daily P&L calendar and activity heatmap" />
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: "var(--space-4)" }}>
-            <PnlCalendar trades={closed} sym={currencySymbol} />
-            <TradesHeatmap trades={closed} sym={currencySymbol} />
-          </div>
-        </div>
-      )}
 
       {/* ===== Day-of-week P&L (spans both columns) ===== */}
-      {isVisible("dayOfWeek") && EDGE.dowHasData && (
-        <div className="jx-card jx-sec" style={{ ...secOrder("dayOfWeek"), gridColumn: "1 / -1" }}>
-          <HideBtn id="dayOfWeek" />
-          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: "var(--space-2)" }}>
-            <span className="jx-card__title">Day-of-week P&amp;L</span>
-            <InfoTip text="Which weekday you make or lose money" />
-          </div>
-          <div style={{ display: "flex", alignItems: "flex-end", gap: "var(--space-3)", marginTop: "var(--space-4)", height: 240, width: "100%" }}>
-            {EDGE.dow.map((d) => {
-              const empty = d.n === 0;
-              const h = empty ? 6 : Math.max(8, Math.round((Math.abs(d.pnl) / EDGE.dowMax) * 185));
-              const pos = d.pnl >= 0;
-              const content = empty
-                ? { title: d.label, rows: [["Trades", "0"]] }
-                : {
-                    title: d.label,
-                    rows: [
-                      ["P&L", k(d.pnl, currencySymbol)],
-                      ["Trades", String(d.n)],
-                    ],
-                  };
-              return (
-                <Tip key={d.label} content={content} follow style={{ flex: 1, minWidth: 0, height: "100%", display: "flex" }}>
-                  <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: 8, cursor: "help" }}>
-                    <span style={{ font: "var(--text-small)", fontWeight: 700, color: empty ? "var(--color-text-muted)" : pos ? "var(--color-success-strong)" : "var(--color-danger-strong)" }}>
-                      {empty ? "—" : k(d.pnl, currencySymbol)}
-                    </span>
-                    <div style={{ width: "100%", height: h, background: empty ? "var(--color-border)" : pos ? "var(--color-success)" : "var(--color-danger)", borderRadius: "var(--radius-md)", transition: "height .8s cubic-bezier(0.16,1,0.3,1)" }} />
-                    <span style={{ font: "var(--text-caption)", color: "var(--color-text-muted)", fontWeight: 600 }}>{d.label}</span>
-                  </div>
-                </Tip>
-              );
-            })}
-          </div>
-        </div>
-      )}
+
       </div>
       {/* ===== end analytics grid ===== */}
 
@@ -3748,7 +2328,7 @@ export default function OverviewPanel({
           if (b.type === "pct") return b.gate ? `${fmt(Math.max(0, b.target - b.cur), 0)}% to go` : `${Math.max(0, b.gateTarget - b.gateCur)} more trades`;
           return `${Math.max(0, b.target - b.cur)} to go`;
         };
-        if (embedded) {
+        {
           const streakTiles = [
             { key: "win", Icon: Flame, label: "Win streak", cur: ACH.curWin, best: ACH.bestWin, unit: ACH.curWin === 1 ? "winning trade in a row" : "winning trades in a row", segs: winSegs },
             { key: "green", Icon: CalendarCheck, label: "Green-day streak", cur: ACH.curGreenDays, best: ACH.bestGreenDays, unit: ACH.curGreenDays === 1 ? "profitable day in a row" : "profitable days in a row", segs: greenSegs },
@@ -3768,7 +2348,7 @@ export default function OverviewPanel({
             <div className="jx-goals__grid">
               <section className="jx-goals__mom" aria-label="Momentum">
                 {streakTiles.map((t) => (
-                  <div key={t.key} className="jx-goals__tile">
+                  <div key={t.key} className="jx-goals__tile" data-tone={t.key === streakTiles[0].key ? "gold" : "plan"}>
                     <div className="jx-goals__tilehead">
                       <span className="jx-goals__ico" aria-hidden="true"><t.Icon size={14} /></span>
                       <span className="jx-goals__lbl">{t.label}</span>
@@ -3781,12 +2361,12 @@ export default function OverviewPanel({
                   </div>
                 ))}
                 <div className="jx-goals__pair">
-                  <div className="jx-goals__tile">
+                  <div className="jx-goals__tile" data-tone={ACH.streakPnl > 0 ? "win" : ACH.streakPnl < 0 ? "loss" : "violet"}>
                     <span className="jx-goals__lbl">Streak P&amp;L</span>
                     <b className={`jx-goals__money ${ACH.streakPnl > 0 ? "is-pos" : ACH.streakPnl < 0 ? "is-neg" : ""}`}>{money(ACH.streakPnl)}</b>
                     <small>Since your last loss</small>
                   </div>
-                  <div className="jx-goals__tile">
+                  <div className="jx-goals__tile" data-tone="win">
                     <span className="jx-goals__lbl">Biggest win</span>
                     <b className={`jx-goals__money ${ACH.biggestWin > 0 ? "is-pos" : ""}`}>{money(ACH.biggestWin)}</b>
                     <small>Best single trade</small>
@@ -3976,93 +2556,6 @@ export default function OverviewPanel({
       })()}
 
       {/* ===== Performance — merged into the top live card above ===== */}
-      {false && isVisible("keyMetrics") && (() => {
-        const payoff = S.avgLoss > 0 ? S.avgWin / S.avgLoss : null;
-        const wl = S.avgWin + S.avgLoss;
-        const winShare = wl > 0 ? (S.avgWin / wl) * 100 : 50;
-        const meters = [
-          { label: "Win rate", pct: S.winRate, text: `${fmt(S.winRate, 0)}%`, color: "var(--color-success)" },
-          { label: "Profit factor", pct: S.profitFactor ? Math.min(100, (S.profitFactor / 3) * 100) : 0, text: S.profitFactor ? fmt(S.profitFactor, 2) : "—", sub: "target 3.0", color: "var(--color-primary)" },
-          { label: "Payoff (R:R)", pct: payoff ? Math.min(100, (payoff / 2) * 100) : 0, text: payoff ? `1 : ${fmt(payoff, 1)}` : "—", sub: "target 1 : 2", color: "#7c9cff" },
-        ];
-        const chips = [
-          { label: "Net P&L", value: k(S.net, currencySymbol), color: S.net >= 0 ? "var(--color-success-strong)" : "var(--color-danger-strong)" },
-          { label: "Total trades", value: S.total },
-          { label: "Largest win", value: S.winCount ? k(S.largestWin, currencySymbol) : "—", color: S.winCount ? "var(--color-success-strong)" : undefined },
-          { label: "Largest loss", value: S.lossCount ? k(S.largestLoss, currencySymbol) : "—", color: S.lossCount ? "var(--color-danger-strong)" : undefined },
-          { label: "Win streak", value: S.streak, sub: `best ${S.bestStreak}` },
-          { label: "Sharpe", value: S.sharpe != null ? fmt(S.sharpe, 2) : "—" },
-          { label: "Avg hold · win", value: S.holdWinMs != null ? fmtDur(S.holdWinMs) : "—" },
-          { label: "Avg hold · loss", value: S.holdLossMs != null ? fmtDur(S.holdLossMs) : "—" },
-        ];
-        return (
-          <div className="jx-card jx-sec jx-perf" style={{ order: -2 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: "var(--space-4)" }}>
-              <span className="jx-card__title">Performance</span>
-              <InfoTip text="Your headline numbers at a glance" />
-            </div>
-
-            <div className="jx-perf__top">
-              {/* win / loss donut */}
-              <div className="jx-perf__donutwrap">
-                <div style={{ position: "relative", width: 148, height: 148 }}>
-                  <Donut
-                    size={148}
-                    segments={[
-                      { value: S.winCount, color: "var(--color-success)", label: "Wins" },
-                      { value: S.lossCount, color: "var(--color-danger)", label: "Losses" },
-                    ]}
-                  />
-                  <div className="jx-perf__donutctr">
-                    <span className="jx-perf__donutnum">{fmt(S.winRate, 0)}%</span>
-                    <span className="jx-perf__donutlbl">win rate</span>
-                  </div>
-                </div>
-                <div className="jx-perf__legend">
-                  <span><i style={{ background: "var(--color-success)" }} />Wins <b>{S.winCount}</b></span>
-                  <span><i style={{ background: "var(--color-danger)" }} />Losses <b>{S.lossCount}</b></span>
-                </div>
-              </div>
-
-              {/* meters */}
-              <div className="jx-perf__meters">
-                {meters.map((m) => (
-                  <div key={m.label} className="jx-perf__meter">
-                    <div className="jx-perf__meterhead">
-                      <span>{m.label}</span>
-                      <b>{m.text}{m.sub && <em> · {m.sub}</em>}</b>
-                    </div>
-                    <Progress pct={m.pct} color={m.color} />
-                  </div>
-                ))}
-
-                {/* avg win vs avg loss diverging bar */}
-                <div className="jx-perf__meter">
-                  <div className="jx-perf__meterhead">
-                    <span>Avg win vs loss</span>
-                    <b><span style={{ color: "var(--color-success-strong)" }}>{k(S.avgWin, currencySymbol)}</span> · <span style={{ color: "var(--color-danger-strong)" }}>−{currencySymbol}{fmt(S.avgLoss, 0)}</span></b>
-                  </div>
-                  <div className="jx-perf__wlbar">
-                    <div style={{ width: `${winShare}%`, background: "var(--color-success)" }} />
-                    <div style={{ width: `${100 - winShare}%`, background: "var(--color-danger)" }} />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* compact stat chips */}
-            <div className="jx-perf__chips">
-              {chips.map((c) => (
-                <div key={c.label} className="jx-perf__chip">
-                  <span className="jx-perf__chiplbl">{c.label}</span>
-                  <span className="jx-perf__chipval" style={{ color: c.color || "var(--color-text-primary)" }}>{c.value}</span>
-                  {c.sub && <span className="jx-perf__chipsub">{c.sub}</span>}
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-      })()}
 
       {/* ===== Analytics ===== */}
       {isVisible("analytics") && (
@@ -4271,8 +2764,8 @@ export default function OverviewPanel({
             <div style={{ marginTop: "var(--space-3)" }}>
               <AreaChart
                 values={cumSeries.length > 1 ? cumSeries : [0, 0]}
-                color={embedded ? ((cumSeries[cumSeries.length - 1] || 0) >= 0 ? "var(--color-success)" : "var(--color-danger)") : undefined}
-                fillColor={embedded ? ((cumSeries[cumSeries.length - 1] || 0) >= 0 ? "var(--color-success)" : "var(--color-danger)") : undefined}
+                color={(cumSeries[cumSeries.length - 1] || 0) >= 0 ? "var(--color-success)" : "var(--color-danger)"}
+                fillColor={(cumSeries[cumSeries.length - 1] || 0) >= 0 ? "var(--color-success)" : "var(--color-danger)"}
                 height={170}
                 labels={["Start", "", "", "", "", "Now"]}
                 tips={cumTips.length > 1 ? cumTips : null}
@@ -4366,13 +2859,13 @@ export default function OverviewPanel({
             <div style={{ marginTop: "var(--space-3)" }}>
               <LineChart
                 values={wrSeries.length > 1 ? wrSeries : [50, S.winRate || 50]}
-                color={embedded ? "#e9ebee" : undefined}
-                domain={embedded ? [0, 100] : null}
-                refLine={embedded ? 50 : null}
+                color={"#8b6fe0"}
+                domain={[0, 100]}
+                refLine={50}
                 tips={
                   wrSeries.length > 1
                     ? wrSeries.map((v, i) => ({
-                        title: embedded ? `Trade ${i + 1} · last 10 trades` : `Period ${i + 1}`,
+                        title: `Trade ${i + 1} · last 10 trades`,
                         rows: [["Win rate", `${fmt(v, 1)}%`]],
                       }))
                     : null
@@ -4516,7 +3009,7 @@ export default function OverviewPanel({
               <Donut
                 segments={S.allocList.map(([sym, v], i) => ({
                   value: v,
-                  color: (embedded ? DONUT_SILVER : DONUT_COLORS)[i],
+                  color: (DONUT_THEME)[i],
                   label: sym,
                 }))}
               />
@@ -4556,7 +3049,7 @@ export default function OverviewPanel({
                           width: 8,
                           height: 8,
                           borderRadius: "50%",
-                          background: (embedded ? DONUT_SILVER : DONUT_COLORS)[i],
+                          background: (DONUT_THEME)[i],
                         }}
                       />
                       <span style={{ color: "var(--color-text-secondary)" }}>
@@ -4739,10 +3232,10 @@ export default function OverviewPanel({
               {S.vols.length > 0 && S.vols.some((v) => Number(v) !== 0) ? (
                 <BarChart
                   mode="value"
-                  color={embedded ? "#9aa1ad" : "#3b82f6"}
-                  values={S.vols}
-                  tips={S.vols.map((v, i) => ({
-                    title: S.volLabels[i] || "",
+                  color={"#4a88dc"}
+                  values={volumeBars(S.vols, S.volLabels).map((b) => b.v)}
+                  tips={volumeBars(S.vols, S.volLabels).map(({ v, label }) => ({
+                    title: label,
                     rows: [["Traded", `${currencySymbol}${fmt(Math.abs(v), 0)}`]],
                   }))}
                   height={110}

@@ -22,6 +22,24 @@ const nextConfig = {
     return [
       { source: "/blog", destination: "/blogs", permanent: true },
       { source: "/blog/:slug*", destination: "/blogs/:slug*", permanent: true },
+      // pages removed in the redesign, so old bookmarks still land somewhere useful.
+      // /payment-verify asked people to pay a placeholder UPI ID and must never open again.
+      ...Object.entries({
+        "/payment-verify": "/pricing",
+        "/checkoutonline": "/pricing",
+        "/pricingpage": "/pricing",
+        "/login1": "/login",
+        "/register1": "/register",
+        "/dashboard1": "/dashboard",
+        "/dashboard-web": "/dashboard",
+        "/addTrade": "/dashboard?log=1",
+        "/trade": "/dashboard?view=trades",
+        "/export": "/dashboard?view=importexport",
+        "/share-trades": "/dashboard?view=share",
+        "/events": "/dashboard?view=markets",
+        "/settings": "/profile",
+        "/journal-setting": "/accounts",
+      }).map(([source, destination]) => ({ source, destination, permanent: false })),
     ];
   },
 

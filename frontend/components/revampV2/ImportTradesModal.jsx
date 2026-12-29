@@ -1,43 +1,26 @@
 "use client";
 
+/* Bring trades in from a CSV: pick a template, upload, check, import.
+   The file is read in the browser; POST /api/trades/bulk saves it. */
+
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import axios from "axios";
 import Cookies from "js-cookie";
 import Papa from "papaparse";
-import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  CheckCircle2,
-  Download,
-  FileDown,
-  FileSpreadsheet,
-  ListChecks,
-  Upload,
-  X,
-  Zap,
-} from "lucide-react";
-import Badge from "./Badge";
-import Button from "./Button";
+import { Download, Upload } from "lucide-react";
+import Window from "@/components/app/Window";
+import { tone, useMoney } from "@/components/app/overviewParts";
+import v from "@/components/app/TradeWindows.module.css";
 import Toast from "./Toast";
 import { getFromIndexedDB, saveToIndexedDB } from "@/utils/indexedDB";
 import { logTradeToSheet, tradeToSheetPayload } from "@/utils/tradeSheetLog";
 import { scheduleAutoBackup } from "@/utils/driveBackup";
-import { getPlanRules, tradesRemaining } from "@/utils/planRestrictions";
+import { tradesRemaining } from "@/utils/planRestrictions";
 import UpgradeSheet from "./UpgradeSheet";
 import { QUICK_TEMPLATE, DETAILED_TEMPLATE, downloadTemplate } from "@/utils/csvTemplates";
 import { parseImportRows } from "@/utils/importParse";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL;
-
-/* Figma "Import trades" modal, CSV template (quick-log columns),
-   parse + validate with papaparse, then bulk POST /api/trades/bulk. */
-
-/* Required: symbol, direction. Everything else is optional, use the Quick log
-   template (result-only) or the Detailed template (entry/exit, risk, strategy,
-   psychology). Templates are shared with the Import/Export page. */
 
 const compactHdr = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const OUR_COLUMNS = new Set([...QUICK_TEMPLATE.columns, ...DETAILED_TEMPLATE.columns].map(compactHdr));
@@ -54,36 +37,7 @@ function checkTemplate(fields = []) {
   return { ok: true };
 }
 
-function Spinner() {
-  return (
-    <motion.span
-      animate={{ rotate: 360 }}
-      transition={{ repeat: Infinity, duration: 0.8, ease: "linear" }}
-      style={{
-        width: 14, height: 14, borderRadius: "50%", display: "inline-block",
-        border: "2px solid color-mix(in srgb, currentColor 30%, transparent)",
-        borderTopColor: "currentColor",
-      }}
-    />
-  );
-}
-
-/* matches the Log-trade sheet's section header (uppercase label under --sheet) */
-function Sect({ icon: Icon, title, hint }) {
-  return (
-    <div className="jx-sect">
-      <div className="jx-sect__left">
-        <span className="jx-sect__icon">
-          <Icon size={15} />
-        </span>
-        <span className="jx-sect__title">{title}</span>
-      </div>
-      {hint && <span className="jx-sect__hint">{hint}</span>}
-    </div>
-  );
-}
-
-export default function ImportTradesModal({ open, onClose, onImported }) {
+export default function ImportTradesModal({ open, onClose, onImported, file }) {
   const fileRef = useRef(null);
   const [rows, setRows] = useState([]);
   const [errors, setErrors] = useState([]);
@@ -98,15 +52,13 @@ export default function ImportTradesModal({ open, onClose, onImported }) {
   const [step, setStep] = useState(1);
   const [kind, setKind] = useState("quick");
   const [dragOver, setDragOver] = useState(false);
-  const [isMobile, setIsMobile] = useState(
-    () => typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches,
-  );
+  // a file dropped on the page before this window opened
   useEffect(() => {
-    if (!open) return;
-    setIsMobile(window.matchMedia("(max-width: 640px)").matches);
-  }, [open]);
+    if (open && file) { setStep(2); handleFile(file); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, file]);
   // a clean parse jumps straight to the review step
-  useEffect(() => { if (rows.length > 0) setStep(3); }, [rows.length]);
+  useEffect(() => { if (rows.length > 0) setStep(3); }, [rows]);
   useEffect(() => {
     if (!open) return;
     (async () => {
@@ -131,6 +83,8 @@ export default function ImportTradesModal({ open, onClose, onImported }) {
 
   const handleFile = (file) => {
     if (!file) return;
+    setErrors([]);
+    setRows([]);
     setFileName(file.name);
     Papa.parse(file, {
       header: true,
@@ -141,14 +95,13 @@ export default function ImportTradesModal({ open, onClose, onImported }) {
         if (!tpl.ok) {
           const msg =
             tpl.reason === "unknown"
-              ? `That's not a JournalX template (unexpected column “${tpl.unknown[0]}”). Download the template below, paste your trades into it, and upload that.`
+              ? `The column “${tpl.unknown[0]}” is not in our template. Copy your trades into the template from step 1 and upload that.`
               : tpl.reason === "missing"
-                ? `This file is missing the “symbol” and “direction” columns. Please use the JournalX template.`
-                : `This file has no columns. Please use the JournalX template.`;
+                ? `The “symbol” or “direction” column is missing. Use the template from step 1.`
+                : `This file has no columns. Use the template from step 1.`;
           setRows([]);
           setComputedCount(0);
           setErrors([msg]);
-          flash("danger", "Please upload a JournalX template CSV");
           return;
         }
         // 2) parse rows (P&L taken as-is if present; futures point values applied)
@@ -156,9 +109,9 @@ export default function ImportTradesModal({ open, onClose, onImported }) {
         setErrors(errs);
         setRows(errs.length ? [] : clean);
         setComputedCount(computedCount);
-        if (!errs.length && clean.length === 0) setErrors(["No trades found, add rows to the template and upload again."]);
+        if (!errs.length && clean.length === 0) setErrors(["There are no trades in this file. Add a row for each one and upload it again."]);
       },
-      error: () => setErrors(["Could not read this file, is it a valid CSV?"]),
+      error: () => setErrors(["This file could not be read. Save it as CSV and try again."]),
     });
   };
 
@@ -225,275 +178,108 @@ export default function ImportTradesModal({ open, onClose, onImported }) {
     }
   };
 
+  const money = useMoney("");
+  const n = rows.length;
+  const plural = (x) => `${x} trade${x === 1 ? "" : "s"}`;
+  const net = rows.reduce((a, r) => a + (Number(r.pnl) || 0), 0);
+  const wins = rows.filter((r) => Number(r.pnl) > 0).length;
+  const t = kind === "quick" ? QUICK_TEMPLATE : DETAILED_TEMPLATE;
+  // needed by the reader: symbol and direction, plus a P&L or an entry price
+  const required = ["symbol", "direction", kind === "quick" ? "pnl" : "entry"];
+  const cols = t.columns.slice(0, 5);
+  const day = (r) => {
+    const d = new Date(r.closeTime || r.openTime || NaN);
+    return Number.isNaN(d.getTime()) ? "No date" : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  };
+
   return (
     <>
-    <UpgradeSheet open={showUpgrade} onClose={() => setShowUpgrade(false)} title="Import allowance reached" reason={upgradeReason} />
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className={`jx-modal-overlay jx-modal-overlay--blur ${isMobile ? "jx-modal-overlay--sheet" : ""}`}
-          style={isMobile ? { alignItems: "flex-end", justifyContent: "center", padding: 0 } : undefined}
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          onMouseDown={(e) => e.target === e.currentTarget && !saving && onClose?.()}
-        >
-          <Toast toast={toast} />
-          <motion.div
-            initial={isMobile ? { y: "100%", opacity: 1, scale: 1 } : { opacity: 0, scale: 0.96, y: 16 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={isMobile ? { y: "100%" } : { opacity: 0, scale: 0.97, y: 10 }}
-            transition={{ type: "spring", stiffness: 320, damping: 32 }}
-            className={`jx-ltmodal jx-td jx-imp ${isMobile ? "jx-ltmodal--sheet" : ""}`}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="imp-title"
-            style={{ position: "relative" }}
-          >
-            {isMobile && (
-              <div className="jx-lt-grab" aria-hidden="true" style={{ display: "flex", justifyContent: "center", padding: "10px 0 2px" }}>
-                <span style={{ width: 40, height: 4, borderRadius: 999, background: "var(--color-border-strong)" }} />
-              </div>
-            )}
+      <Window
+        open={!!open} onClose={onClose} busy={saving} title="Import trades" onBack={step > 1 ? () => setStep(step - 1) : undefined}
+        sub={["Step 1 of 3: get the template", "Step 2 of 3: upload your file", "Step 3 of 3: check and import"][step - 1]}
+        foot={step === 1 ? (
+          <>
+            <span className={v.gap} />
+            <button type="button" className="st-btn st-btn--sm" onClick={() => downloadTemplate(kind)}><Download size={18} aria-hidden="true" /> Get template</button>
+            <button type="button" className="st-btn st-btn--sm st-btn--gold" onClick={() => setStep(2)}>I have my file</button>
+          </>
+        ) : step === 3 ? (
+          <>
+            <span className={v.gap} />
+            <button type="button" className="st-btn st-btn--sm" onClick={() => setStep(2)} disabled={saving}>Other file</button>
+            <button type="button" className="st-btn st-btn--sm st-btn--gold" onClick={doImport} disabled={saving || !n}>{saving ? "Importing…" : `Import ${plural(n)}`}</button>
+          </>
+        ) : null}
+      >
+        <Toast toast={toast} />
+        <div className={v.stack}>
+          {freeRemaining !== Infinity && (
+            <p className={v.notice}>
+              {freeRemaining > 0 ? `You can still log ${plural(freeRemaining)} this month on the Free plan. If the file has more, only the latest ${freeRemaining} are imported.` : "You have used this month's free trades. Pro has no limit."}
+            </p>
+          )}
 
-            {/* header + stepper */}
-            <div className="jx-ltmodal__header jx-imp__head">
-              <div className="jx-imp__titlerow">
-                <div>
-                  <h2 id="imp-title" className="jx-imp__title">Import trades</h2>
-                  <p className="jx-imp__sub">Bring your history in from a spreadsheet in three steps.</p>
+          {step === 1 && (
+            <>
+              <div className={v.picks} role="group" aria-label="Template">
+                {[["quick", "Only P&L", "Symbol, side and result. The quickest way to bring your history in."], ["detailed", "Entry and exit", "Prices, size, stops, setup and how it felt. We work out the P&L."]].map(([id, name, text]) => (
+                  <button key={id} type="button" aria-pressed={kind === id} onClick={() => setKind(id)}><b>{name}</b><span>{text}</span></button>
+                ))}
+              </div>
+              <div className={v.sheet}>
+                <table>
+                  <caption>{t.fileName}, with example rows to replace</caption>
+                  <thead><tr>{cols.map((c) => <th key={c}>{c}{required.includes(c) && <i> needed</i>}</th>)}{t.columns.length > cols.length && <th>+{t.columns.length - cols.length} more</th>}</tr></thead>
+                  <tbody>{t.rows.map((r, i) => <tr key={i}>{cols.map((c) => <td key={c}>{r[t.columns.indexOf(c)]}</td>)}<td /></tr>)}</tbody>
+                </table>
+              </div>
+              <p className={v.quiet}>Direction is long or short. {kind === "quick" ? "P&L is after fees, with a minus for a loss." : "With an exit and a size too, we work out the P&L."} Write dates like 2026-06-01 14:30. Leave anything else empty if you don&apos;t track it.</p>
+            </>
+          )}
+
+          {step === 2 && (
+            <>
+              <input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={(e) => { handleFile(e.target.files?.[0]); e.target.value = ""; }} />
+              <button
+                type="button" className={v.drop} data-over={dragOver || undefined} onClick={() => fileRef.current?.click()}
+                onDragOver={(e) => { e.preventDefault(); setDragOver(true); }} onDragLeave={() => setDragOver(false)}
+                onDrop={(e) => { e.preventDefault(); setDragOver(false); handleFile(e.dataTransfer.files?.[0]); }}
+              >
+                <Upload size={26} aria-hidden="true" />
+                <b>{fileName ? "Choose another file" : "Choose your CSV file"}</b>
+                <span>{fileName || "Or drop it here. Nothing is saved until you have checked it."}</span>
+              </button>
+              {errors.length > 0 && (
+                <div className={v.errors} role="alert">
+                  <b>Fix {errors.length === 1 ? "this" : `these ${errors.length} things`} and upload it again</b>
+                  <ul>{errors.slice(0, 6).map((e) => <li key={e}>{e}</li>)}{errors.length > 6 && <li>And {errors.length - 6} more like these</li>}</ul>
                 </div>
-                <button className="jx-btn jx-btn--secondary jx-btn--sm jx-td__close" onClick={onClose} aria-label="Close" style={{ padding: 8 }} disabled={saving}>
-                  <X size={16} />
-                </button>
+              )}
+            </>
+          )}
+
+          {step === 3 && n > 0 && (
+            <>
+              <p className={v.big}><b>{plural(n)}</b> in {fileName}. {wins} won, net <b className={tone(net)}>{money.full(net, true)}</b>.</p>
+              <div className={v.sheet}>
+                <table>
+                  <thead><tr><th>Symbol</th><th>Side</th><th>Date</th><th data-r="">P&amp;L</th></tr></thead>
+                  <tbody>
+                    {rows.slice(0, 8).map((r, i) => (
+                      <tr key={i}><td><b>{r.symbol}</b></td><td>{String(r.direction).toLowerCase() === "long" ? "Long" : "Short"}</td><td>{day(r)}</td><td data-r="" className={tone(Number(r.pnl))}>{money.full(r.pnl, true)}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-              <ol className="jx-imp__steps" aria-label="Import steps">
-                {["Get the template", "Upload your file", "Review & import"].map((label, i) => {
-                  const n = i + 1;
-                  const state = step > n ? "done" : step === n ? "current" : "todo";
-                  const reachable = n < step || (n === 2 && step === 1);
-                  return (
-                    <li key={label} className="jx-imp__step" data-state={state}>
-                      <button
-                        type="button"
-                        onClick={() => reachable && !saving && setStep(n)}
-                        disabled={!reachable || saving}
-                        aria-current={state === "current" ? "step" : undefined}
-                      >
-                        <span className="jx-imp__dot" aria-hidden="true">{state === "done" ? <Check size={12} strokeWidth={3} /> : n}</span>
-                        <span className="jx-imp__steplbl">{label}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-
-            <div className="jx-ltmodal__body jx-imp__body">
-              <div className="jx-ltmodal__form jx-imp__form">
-                {freeRemaining !== Infinity && (
-                  <div className="jx-banner jx-banner--warn" style={{ alignItems: "flex-start" }}>
-                    <AlertTriangle size={16} style={{ color: "var(--yellow-500)", flexShrink: 0, marginTop: 1 }} />
-                    <span style={{ font: "var(--text-caption)" }}>
-                      Free plan: only the <strong>latest {freeRemaining}</strong> trade{freeRemaining === 1 ? "" : "s"} you can still log this month will be imported. Rows already logged are skipped automatically. <strong>Upgrade</strong> to import everything.
-                    </span>
-                  </div>
-                )}
-
-                {/* ---------- step 1: pick + download a template ---------- */}
-                {step === 1 && (() => {
-                  const t = kind === "quick" ? QUICK_TEMPLATE : DETAILED_TEMPLATE;
-                  // required per the import parser: symbol + direction, plus pnl
-                  // (Only P&L) or an entry price (Detailed has no pnl column)
-                  const required = new Set(["symbol", "direction", kind === "quick" ? "pnl" : "entry"]);
-                  const cols = t.columns.slice(0, isMobile ? 3 : 5);
-                  const more = t.columns.length - cols.length;
-                  return (
-                    <>
-                      <div className="jx-imp__lead">
-                        <b>Which template fits how you journal?</b>
-                        <span>Only the columns marked * are required. Leave the rest empty if you don&apos;t track them.</span>
-                      </div>
-                      <div className="jx-imp__kinds" role="radiogroup" aria-label="Template">
-                        {[
-                          { k: "quick", icon: Zap, title: "Only P&L", desc: "Symbol, side and result. Fastest way to bring history in.", n: QUICK_TEMPLATE.columns.length },
-                          { k: "detailed", icon: ListChecks, title: "Detailed", desc: "Entry/exit, size, risk, strategy and psychology.", n: DETAILED_TEMPLATE.columns.length },
-                        ].map((o) => (
-                          <button key={o.k} type="button" role="radio" aria-checked={kind === o.k} className="jx-imp__kind" onClick={() => setKind(o.k)}>
-                            <span className="jx-imp__kindico" aria-hidden="true"><o.icon size={16} /></span>
-                            <span className="jx-imp__kindtxt">
-                              <b>{o.title}</b>
-                              <span>{o.desc}</span>
-                              <small>{o.n} columns</small>
-                            </span>
-                            <span className="jx-imp__radio" aria-hidden="true" />
-                          </button>
-                        ))}
-                      </div>
-
-                      <div className="jx-imp__preview">
-                        <div className="jx-imp__previewhead">
-                          <span><FileSpreadsheet size={14} aria-hidden="true" /> {t.fileName}</span>
-                          <small>Sample rows · replace them with your trades</small>
-                        </div>
-                        <div className="jx-imp__tablewrap">
-                          <table className="jx-imp__table">
-                            <thead>
-                              <tr>
-                                {cols.map((c) => (
-                                  <th key={c}>{c}{required.has(c) && <em className="jx-req" aria-label="required">*</em>}</th>
-                                ))}
-                                {more > 0 && <th className="jx-imp__more">+{more} more</th>}
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {t.rows.map((r, i) => (
-                                <tr key={i}>
-                                  {cols.map((c) => <td key={c}>{r[t.columns.indexOf(c)]}</td>)}
-                                  {more > 0 && <td className="jx-imp__more">…</td>}
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                        <ul className="jx-imp__tips">
-                          <li><b>direction</b> is long or short (buy/sell also works)</li>
-                          {kind === "quick"
-                            ? <li><b>pnl</b> is your net result; negative for a loss</li>
-                            : <li><b>entry</b> is required; add <b>exit</b> and <b>size</b> and we work out the P&amp;L</li>}
-                          <li>Dates like <b>2026-06-01 14:30</b></li>
-                        </ul>
-                      </div>
-                    </>
-                  );
-                })()}
-
-                {/* ---------- step 2: upload ---------- */}
-                {step === 2 && (
-                  <>
-                    <div className="jx-imp__lead">
-                      <b>Upload your filled template</b>
-                      <span>We check every row before anything is saved, so nothing is imported until you confirm.</span>
-                    </div>
-                    <input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={(e) => { handleFile(e.target.files?.[0]); e.target.value = ""; }} />
-                    <button
-                      type="button"
-                      className={`jx-imp__drop${dragOver ? " jx-imp__drop--over" : ""}${errors.length ? " jx-imp__drop--err" : ""}`}
-                      onClick={() => fileRef.current?.click()}
-                      onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
-                      onDragLeave={() => setDragOver(false)}
-                      onDrop={(e) => { e.preventDefault(); setDragOver(false); handleFile(e.dataTransfer.files?.[0]); }}
-                    >
-                      <span className="jx-imp__dropico" aria-hidden="true"><Upload size={20} /></span>
-                      <b>{fileName || "Drop your CSV here"}</b>
-                      <span>{fileName ? "Choose a different file" : "or click to browse · .csv only"}</span>
-                    </button>
-
-                    {errors.length > 0 && (
-                      <div className="jx-imp__err" role="alert">
-                        <AlertTriangle size={15} aria-hidden="true" />
-                        <div>
-                          <b>Fix these and upload again</b>
-                          <ul>
-                            {errors.slice(0, 6).map((e, i) => (<li key={i}>{e}</li>))}
-                            {errors.length > 6 && <li>…and {errors.length - 6} more</li>}
-                          </ul>
-                        </div>
-                      </div>
-                    )}
-                  </>
-                )}
-
-                {/* ---------- step 3: review ---------- */}
-                {step === 3 && rows.length > 0 && (() => {
-                  const net = rows.reduce((a, r) => a + (Number(r.pnl) || 0), 0);
-                  const wins = rows.filter((r) => Number(r.pnl) > 0).length;
-                  const losses = rows.filter((r) => Number(r.pnl) < 0).length;
-                  const fmtN = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
-                  const when = (r) => {
-                    const d = r.closeTime || r.openTime;
-                    const dt = d ? new Date(d) : null;
-                    return dt && !Number.isNaN(dt.getTime()) ? dt.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—";
-                  };
-                  return (
-                    <>
-                      <div className="jx-imp__ok">
-                        <CheckCircle2 size={18} aria-hidden="true" />
-                        <div>
-                          <b>{rows.length} trade{rows.length === 1 ? "" : "s"} ready from {fileName}</b>
-                          <span>Every row passed the checks. Review the preview, then import.</span>
-                        </div>
-                      </div>
-                      <div className="jx-imp__sum">
-                        <div><span>Trades</span><b>{rows.length}</b></div>
-                        <div><span>Net P&amp;L</span><b className={net > 0 ? "is-pos" : net < 0 ? "is-neg" : undefined}>{fmtN(net)}</b></div>
-                        <div><span>Wins · losses</span><b>{wins} · {losses}</b></div>
-                      </div>
-                      <div className="jx-imp__preview">
-                        <div className="jx-imp__tablewrap">
-                          <table className="jx-imp__table">
-                            <thead><tr><th>Symbol</th><th>Side</th><th>Date</th><th style={{ textAlign: "right" }}>P&amp;L</th></tr></thead>
-                            <tbody>
-                              {rows.slice(0, 8).map((r, i) => (
-                                <tr key={i}>
-                                  <td><b>{r.symbol}</b></td>
-                                  <td style={{ textTransform: "capitalize" }}>{r.direction}</td>
-                                  <td>{when(r)}</td>
-                                  <td style={{ textAlign: "right" }} className={Number(r.pnl) > 0 ? "is-pos" : Number(r.pnl) < 0 ? "is-neg" : undefined}>{fmtN(Number(r.pnl) || 0)}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                        {rows.length > 8 && <small className="jx-imp__morerows">+{rows.length - 8} more rows will be imported</small>}
-                      </div>
-                      {computedCount > 0 && (
-                        <p className="jx-imp__note">
-                          {computedCount} trade{computedCount === 1 ? "" : "s"} had no P&amp;L, so we worked it out from entry, exit and size (with futures point values). Add your platform&apos;s realised P&amp;L column for exact numbers.
-                        </p>
-                      )}
-                    </>
-                  );
-                })()}
-              </div>
-            </div>
-
-            {/* footer */}
-            <div className="jx-ltmodal__footer jx-imp__foot">
-              {step > 1 ? (
-                <button className="jx-btn jx-btn--ghost" onClick={() => setStep(step === 3 ? 2 : 1)} disabled={saving}>
-                  <ArrowLeft size={15} aria-hidden="true" /> Back
-                </button>
-              ) : (
-                <button className="jx-btn jx-btn--ghost" onClick={() => setStep(2)}>
-                  I already have a file
-                </button>
-              )}
-              <span style={{ flex: 1 }} />
-              {step === 1 && (
-                <>
-                  <button className="jx-btn jx-btn--outline" onClick={() => downloadTemplate(kind)}>
-                    <Download size={15} aria-hidden="true" /> Download template
-                  </button>
-                  <button className="jx-btn jx-btn--primary" onClick={() => setStep(2)}>
-                    Next <ArrowRight size={15} aria-hidden="true" />
-                  </button>
-                </>
-              )}
-              {step === 2 && (
-                <button className="jx-btn jx-btn--primary" onClick={() => fileRef.current?.click()}>
-                  <Upload size={15} aria-hidden="true" /> Choose file
-                </button>
-              )}
-              {step === 3 && (
-                <button className="jx-btn jx-btn--primary" onClick={doImport} disabled={saving || rows.length === 0} style={{ minWidth: 150 }}>
-                  {saving ? <><Spinner /> Importing…</> : <><Upload size={15} aria-hidden="true" /> Import {rows.length} trade{rows.length === 1 ? "" : "s"}</>}
-                </button>
-              )}
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+              <p className={v.quiet}>
+                {n > 8 && `And ${n - 8} more. `}Trades you already logged are skipped.
+                {computedCount > 0 && ` ${plural(computedCount)} had no P&L, so we worked it out from entry, exit and size. Add your platform's own P&L for exact numbers.`}
+              </p>
+            </>
+          )}
+        </div>
+      </Window>
+      <UpgradeSheet open={showUpgrade} onClose={() => setShowUpgrade(false)} title="You have used this month's free imports" reason={upgradeReason} />
     </>
   );
 }

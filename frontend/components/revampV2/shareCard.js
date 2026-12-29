@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * generateShareCard(trade, currencySymbol), renders a Binance/Bybit-style
- * P&L share card to canvas and downloads it as PNG.
+ * generateShareCard(trade, currencySymbol), renders one trade as a picture
+ * and downloads it as PNG.
  */
 export function generateShareCard(t, sym = "$") {
   const W = 900;
@@ -11,6 +11,10 @@ export function generateShareCard(t, sym = "$") {
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d");
+
+  // the app's own font, already loaded on the page
+  const family = getComputedStyle(document.querySelector(".st") || document.body).fontFamily;
+  const font = (weight, size) => `${weight} ${size}px ${family}`;
 
   const pnl = Number(t.pnl) || 0;
   const win = pnl >= 0;
@@ -28,7 +32,7 @@ export function generateShareCard(t, sym = "$") {
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  /* glow accent */
+  /* soft light, top right */
   const glow = ctx.createRadialGradient(W - 140, 120, 10, W - 140, 120, 320);
   glow.addColorStop(0, win ? "rgba(46,189,133,0.28)" : "rgba(246,70,93,0.28)");
   glow.addColorStop(1, "transparent");
@@ -46,59 +50,57 @@ export function generateShareCard(t, sym = "$") {
   });
   ctx.globalAlpha = 1;
 
-  /* brand */
+  /* brand: the wordmark, X on gold */
+  ctx.font = font(700, 28);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText("Journal", 56, 78);
+  const word = ctx.measureText("Journal").width;
   ctx.fillStyle = "#fcd535";
   ctx.beginPath();
-  ctx.roundRect(56, 48, 40, 40, 10);
+  ctx.roundRect(56 + word + 4, 52, 32, 34, 7);
   ctx.fill();
   ctx.fillStyle = "#1e2329";
-  ctx.font = "700 24px Poppins, sans-serif";
-  ctx.fillText("J", 70, 76);
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "600 26px Poppins, sans-serif";
-  ctx.fillText("Journal", 110, 76);
-  ctx.fillStyle = "#fcd535";
-  ctx.fillText("X", 208, 76);
+  ctx.fillText("X", 56 + word + 11, 78);
 
   /* symbol + side */
   ctx.fillStyle = "#eaecef";
-  ctx.font = "600 34px Poppins, sans-serif";
-  ctx.fillText(t.symbol || t.ticker || ", ", 56, 160);
-  const symW = ctx.measureText(t.symbol || t.ticker || ", ").width;
+  ctx.font = font(600, 34);
+  ctx.fillText(t.symbol || t.ticker || "Trade", 56, 160);
+  const symW = ctx.measureText(t.symbol || t.ticker || "Trade").width;
   ctx.fillStyle = isLong ? "rgba(46,189,133,0.18)" : "rgba(246,70,93,0.18)";
   ctx.beginPath();
   ctx.roundRect(56 + symW + 16, 134, 110, 34, 17);
   ctx.fill();
   ctx.fillStyle = isLong ? "#2ebd85" : "#f6465d";
-  ctx.font = "600 18px Poppins, sans-serif";
+  ctx.font = font(600, 18);
   ctx.fillText(isLong ? "Long" : "Short", 56 + symW + 38, 157);
 
   /* ROI big number */
   ctx.fillStyle = win ? "#2ebd85" : "#f6465d";
-  ctx.font = "700 84px Poppins, sans-serif";
+  ctx.font = font(700, 84);
   const roiText = roi != null ? `${roi >= 0 ? "+" : ""}${roi.toFixed(2)}%` : `${win ? "+" : "−"}${sym}${Math.abs(pnl).toLocaleString()}`;
   ctx.fillText(roiText, 56, 268);
 
   /* P&L below */
   if (roi != null) {
     ctx.fillStyle = "#aeb4bc";
-    ctx.font = "500 24px Poppins, sans-serif";
+    ctx.font = font(500, 24);
     ctx.fillText(`Net P&L  ${pnl >= 0 ? "+" : "−"}${sym}${Math.abs(pnl).toLocaleString()}`, 56, 312);
   }
 
   /* entry / exit / date row */
   const rows = [
-    ["Entry", entry ? `${sym}${Number(entry).toLocaleString()}` : ", "],
-    ["Exit", exit ? `${sym}${Number(exit).toLocaleString()}` : ", "],
-    ["Closed", t.closeTime ? new Date(t.closeTime).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : ", "],
+    ["Entry", entry ? `${sym}${Number(entry).toLocaleString()}` : "Not set"],
+    ["Exit", exit ? `${sym}${Number(exit).toLocaleString()}` : "Not set"],
+    ["Closed", t.closeTime ? new Date(t.closeTime).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "Not set"],
   ];
   rows.forEach(([label, value], i) => {
     const x = 56 + i * 220;
     ctx.fillStyle = "#707a8a";
-    ctx.font = "500 16px Poppins, sans-serif";
+    ctx.font = font(500, 16);
     ctx.fillText(label.toUpperCase(), x, 386);
     ctx.fillStyle = "#eaecef";
-    ctx.font = "600 22px Poppins, sans-serif";
+    ctx.font = font(600, 22);
     ctx.fillText(value, x, 416);
   });
 
@@ -109,8 +111,8 @@ export function generateShareCard(t, sym = "$") {
   ctx.lineTo(W - 56, 448);
   ctx.stroke();
   ctx.fillStyle = "#707a8a";
-  ctx.font = "500 15px Poppins, sans-serif";
-  ctx.fillText("journalx.app, know your edge", 56, 478);
+  ctx.font = font(500, 15);
+  ctx.fillText("journalx.app", 56, 478);
 
   /* download */
   const a = document.createElement("a");

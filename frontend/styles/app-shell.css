@@ -1,0 +1,98 @@
+/* The signed-in app: page frame, plus the flat surfaces every older dashboard
+   screen sits on until its own phase (docs/UI_REVAMP_PHASES.md).
+   `jx-app` is added to <html> by pages/dashboard.jsx, so nothing else changes. */
+
+html.jx-app { --ff-Pop: var(--font-sans); }
+html.jx-app[data-theme="light"] { --yellow-500: #8a6500; --yellow-600: #8a6500; }
+html.jx-app body { font-family: var(--jx-font); background: var(--color-bg-canvas); }
+
+/* page frame */
+.jx-app .jx-shell { background: var(--color-bg-canvas); }
+.jx-app .jx-shell__main {
+  margin: 0;
+  padding: 28px 32px 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.jx-app .jx-shell__main::before { display: none; }
+.jx-app .jx-shell__main::after { height: 48px; }
+@media (max-width: 768px) {
+  .jx-app .jx-shell__main { margin: 0; padding: 16px 16px 0; }
+  /* clears the bottom bar, its button and the install strip */
+  .jx-app .jx-shell__main::after { height: calc(150px + env(safe-area-inset-bottom)); }
+}
+
+.jx-panel { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .jx-panel { animation: jx-panel 0.18s ease-out; }
+}
+@keyframes jx-panel { from { opacity: 0; } }
+.jx-panel__wait { min-height: 60vh; display: grid; place-items: center; }
+
+/* cards: a line, no glass, no glow */
+.jx-app .jx-card,
+.jx-app .jx-card.jx-sec {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.jx-app .jx-card--flat,
+.jx-app .jx-card .jx-card,
+.jx-app .jx-card .jx-card--flat {
+  background: var(--color-bg-muted);
+  border-color: transparent;
+  border-radius: 12px;
+}
+.jx-app .jx-card:not(.jx-card--flat):hover { transform: none; box-shadow: none; }
+
+/* windows that have not been redesigned yet */
+.jx-app .jx-modal-overlay { background: rgba(23, 25, 29, 0.45); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.jx-app[data-theme="dark"] .jx-modal-overlay { background: rgba(0, 0, 0, 0.6); }
+.jx-app .jx-ltmodal {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.45);
+}
+
+.jx-app .jx-subpage__head .jx-settings__mtitle,
+.jx-app .jx-settings--mobile .jx-settings__mtitle { font: 650 24px/1.2 var(--font-display), sans-serif; }
+.jx-app .jx-settings__mback { width: 44px; height: 44px; }
+
+/* Small shared controls (chips, inputs, menus, date picker) inside the redesigned
+   windows and tabs, marked .jxs. The older look stays everywhere else. */
+.jxs .jx-chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 6px 13px; border: 1px solid var(--color-border-strong); border-radius: 10px; background: var(--color-bg-surface); box-shadow: none; color: var(--color-text-primary); font: 500 16px/1.2 var(--font-sans), sans-serif; font-variant-numeric: tabular-nums; }
+.jxs .jx-chip:hover { border-color: var(--color-text-primary); background: var(--color-bg-surface); transform: none; }
+.jxs .jx-chip--selected, .jxs .jx-chip--selected:hover { border-color: var(--color-text-primary); background: var(--color-text-primary); color: var(--color-bg-surface); }
+.jxs .jx-input { height: auto; min-height: 48px; padding: 0 14px; border: 1px solid var(--color-border-strong); border-radius: 12px; background: var(--color-bg-surface); box-shadow: none; color: var(--color-text-primary); }
+.jxs .jx-input:hover { border-color: var(--color-text-muted); }
+.jxs .jx-input:focus-within { border-color: var(--color-text-primary); box-shadow: 0 0 0 3px rgba(252, 213, 53, 0.55); }
+.jxs .jx-input input { min-width: 0; font: 500 17px/1.3 var(--font-sans), sans-serif; color: inherit; }
+.jxs .jx-input input:focus { outline: 0 !important; box-shadow: none !important; }
+.jxs .jx-input input::placeholder { color: var(--color-text-muted); font-weight: 400; }
+.jxs .jx-seg { min-height: 48px; padding: 3px; gap: 2px; border: 1px solid var(--color-border-strong); border-radius: 12px; background: none; box-shadow: none; }
+.jxs .jx-seg__btn { min-height: 40px; border-radius: 9px !important; background: none; box-shadow: none; color: var(--color-text-secondary); font: 500 16px/1.2 var(--font-sans), sans-serif !important; }
+.jxs .jx-seg__btn:hover { color: var(--color-text-primary); }
+.jxs .jx-seg__btn--active, .jxs .jx-seg__btn--active:hover { background: var(--gold-soft, var(--color-text-primary)); color: var(--ink, var(--color-bg-surface)); }
+.jxs .jx-btn { min-height: 44px; height: auto; padding: 8px 16px; border: 1px solid var(--color-border-strong); border-radius: 10px; background: var(--color-bg-surface); box-shadow: none; color: var(--color-text-primary); font: 600 16px/1.2 var(--font-sans), sans-serif; }
+.jxs .jx-btn:hover { border-color: var(--color-text-primary); transform: none; }
+.jxs .jx-btn--ghost { border-color: transparent; background: none; }
+.jxs .jx-card--flat { border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-bg-surface); }
+
+/* menus and the date picker are drawn outside the window that opened them */
+.jx-app .jx-dd__panel { z-index: 6000; border: 1px solid var(--color-border-strong); border-radius: 14px; background: var(--color-bg-surface); box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.4); -webkit-backdrop-filter: none; backdrop-filter: none; font-family: var(--font-sans), sans-serif; }
+.jx-app .jx-dtp .jx-dtp__day { min-height: 38px; font: 500 16px var(--font-sans), sans-serif; }
+.jx-app .jx-dtp .jx-dtp__day--selected { background: var(--color-text-primary); color: var(--color-bg-surface); }
+.jx-app .jx-dtp .jx-chip--selected { background: var(--color-text-primary); border-color: var(--color-text-primary); color: var(--color-bg-surface); }
+.jxs .jx-quick[data-tone] .jx-chip:not(.jx-chip--selected, [data-add]) { border-color: color-mix(in srgb, var(--ink) 10%, var(--tone)); background: color-mix(in srgb, var(--tone) 70%, var(--card)); }
+.jx-quick { display: flex; align-items: center; gap: 8px; padding: 2px; margin: -2px; overflow-x: auto; scrollbar-width: none; }
+.jx-quick::-webkit-scrollbar { display: none; }
+.jxs .jx-quick__x { display: grid; place-items: center; width: 30px; min-height: 38px; padding: 0; border: 0; background: none; color: var(--color-text-muted); }
+.jxs .jx-quick__x:hover { color: var(--color-text-primary); }
+@media (max-width: 640px) { .jx-quick { flex-wrap: wrap; overflow: visible; } }
+.st.jxs :not(.jx-quick) > .jx-chip--selected, .st.jxs :not(.jx-quick) > .jx-chip--selected:hover { border-color: var(--gold-deep); background: var(--gold-soft); color: var(--ink); }

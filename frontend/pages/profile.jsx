@@ -1,11 +1,12 @@
 "use client";
 
-/* Standalone /profile route — renders the same modern Settings/Profile
-   experience used inside the dashboard (revampV2 SettingsPanel), so the
-   dedicated page matches the real profile UI instead of the legacy layout. */
+/* /profile: the same Settings as inside the dashboard, as a page. */
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
+import Head from "next/head";
+import { siteFonts } from "@/components/site/fonts";
+import s from "@/components/app/Settings.module.css";
 import SettingsPanel from "@/components/revampV2/SettingsPanel";
 import { getFromIndexedDB } from "@/utils/indexedDB";
 
@@ -29,21 +30,18 @@ export default function ProfilePage() {
   }, []);
 
   return (
-    <div
-      style={{
-        minHeight: "100dvh",
-        background: "var(--color-bg-canvas)",
-        padding: "var(--space-4)",
-      }}
-    >
-      <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+    <div className={`st st-over jxs ${siteFonts} ${s.page}`}>
+      <Head><title>Settings | JournalX</title></Head>
+      <main>
+        <p><a href="/dashboard" className="st-link">Back to the dashboard</a></p>
         <SettingsPanel
+          titleAs="h1"
           user={userData}
           onNavigate={(id) => router.push(`/dashboard?view=${id}`)}
           onSupport={() => router.push("/dashboard?support=1")}
           onSwitchJournal={() => router.push("/accounts")}
         />
-      </div>
+      </main>
     </div>
   );
 }

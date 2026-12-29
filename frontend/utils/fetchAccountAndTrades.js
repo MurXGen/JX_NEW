@@ -1,5 +1,6 @@
 import Cookies from "js-cookie";
-import { getFromIndexedDB } from "./indexedDB"; // assuming this is your helper
+import { getFromIndexedDB } from "./indexedDB";
+import { getCurrencySymbol } from "./currencySymbol";
 
 // 🟩 Main function to fetch accounts, trades, balances, and plan info
 export const fetchAccountsAndTrades = async () => {
@@ -37,19 +38,7 @@ export const fetchAccountsAndTrades = async () => {
     // 🟩 Build account currency symbols
     const accountSymbols = {};
     accounts.forEach((acc) => {
-      switch ((acc.currency || "").toUpperCase()) {
-        case "USD":
-          accountSymbols[acc.name] = "$";
-          break;
-        case "INR":
-          accountSymbols[acc.name] = "₹";
-          break;
-        case "USDT":
-          accountSymbols[acc.name] = "₮";
-          break;
-        default:
-          accountSymbols[acc.name] = "¤";
-      }
+      accountSymbols[acc.name] = getCurrencySymbol(acc.currency || "usd");
     });
 
     // 🟩 Extract active user plan info
@@ -78,7 +67,7 @@ export const fetchAccountsAndTrades = async () => {
       userPlan,
     };
   } catch (err) {
-    error("Error fetching accounts/trades:", err);
+    console.error("Error fetching accounts/trades:", err);
     return {
       accounts: [],
       trades: [],
@@ -103,7 +92,7 @@ export const fetchPlansFromIndexedDB = async () => {
       yearly: plan.yearly,
     }));
   } catch (err) {
-    error("Error fetching plans:", err);
+    console.error("Error fetching plans:", err);
     return [];
   }
 };

@@ -1,80 +1,83 @@
 "use client";
 
+/* Markets: which session is open and how you do in it, the symbols you trade
+   most, then live heatmaps, calendar and news from TradingView. */
+
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, Clock, Flame, Newspaper, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
-import Badge from "./Badge";
-import ov from "@/components/app/Overview.module.css";
+import { symbolTone, tone, useMoney } from "@/components/app/overviewParts";
+import da from "@/components/app/Data.module.css";
 import mk from "@/components/app/Markets.module.css";
 
-/**
- * MarketsPanel, replaces the old Heatmap tab.
- * TradingView embeds picked for what a journaling trader actually
- * checks between sessions: a ticker tape, market heatmaps
- * (crypto/stocks/forex), the economic calendar, and top stories, 
- * plus local analytics: live session clock and your most-traded
- * symbols as quote widgets.
- */
+function useTheme() {
+  const read = () => (document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
+  const [theme, setTheme] = useState(read);
+  useEffect(() => {
+    const seen = new MutationObserver(() => setTheme(read()));
+    seen.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => seen.disconnect();
+  }, []);
+  return theme;
+}
 
-const tvTheme = () =>
-  typeof document !== "undefined" &&
-  document.documentElement.getAttribute("data-theme") === "light"
-    ? "light"
-    : "dark";
-
-/* Generic TradingView embed: injects the widget script into a container.
-   TradingView embeds expect an inner `__widget` div, without it some
-   widgets (stock/forex heatmaps) fail to render. */
-function TVWidget({ script, config, height = 1000 }) {
+/* TradingView embed. The script is added when the box is about to scroll into
+   view, so the page does not load every widget at once. */
+function TVWidget({ script, config, height, label }) {
   const ref = useRef(null);
+  const [near, setNear] = useState(false);
+  const json = JSON.stringify({ width: "100%", height: "100%", locale: "en", ...config });
+
+  useEffect(() => {
+    if (near) return undefined;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) setNear(true); }, { rootMargin: "300px" });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [near]);
+
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    el.innerHTML = "";
+    if (!near || !el) return undefined;
+    // stock and forex heatmaps need this inner box to draw into
     const inner = document.createElement("div");
     inner.className = "tradingview-widget-container__widget";
-    inner.style.height = "100%";
-    inner.style.width = "100%";
-    el.appendChild(inner);
+    inner.style.cssText = "width:100%;height:100%";
     const s = document.createElement("script");
     s.src = `https://s3.tradingview.com/external-embedding/embed-widget-${script}.js`;
     s.async = true;
     s.type = "text/javascript";
-    s.innerHTML = JSON.stringify(config);
-    el.appendChild(s);
-    return () => {
-      el.innerHTML = "";
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [script, JSON.stringify(config)]);
-  return (
-    <div
-      className="tradingview-widget-container"
-      ref={ref}
-      style={{ height, width: "100%" }}
-    />
-  );
+    s.innerHTML = json;
+    el.replaceChildren(inner, s);
+    return () => el.replaceChildren();
+  }, [near, script, json]);
+
+  return <div className={`tradingview-widget-container ${mk.tv}`} ref={ref} style={{ height }} role="group" aria-label={label} />;
 }
 
-/* ---- live market sessions (local analytics) ---- */
+/* ---------- sessions ---------- */
+
+/* usual hours in each city's own clock, so daylight saving is always right */
 const SESSIONS = [
-  { name: "Sydney", open: 21, close: 6 },
-  { name: "Tokyo", open: 0, close: 9 },
-  { name: "London", open: 7, close: 16 },
-  { name: "New York", open: 13, close: 22 },
-];
-const isOpen = (s, h) =>
-  s.open < s.close ? h >= s.open && h < s.close : h >= s.open || h < s.close;
-/* hours until a session opens or closes, from the current UTC hour */
-const hoursUntil = (target, h) => ((target - h) + 24) % 24;
-const fmtHrs = (x) => {
-  const hh = Math.floor(x);
-  const mm = Math.round((x - hh) * 60);
-  return hh ? `${hh}h${mm ? ` ${mm}m` : ""}` : `${mm}m`;
+  { name: "Sydney", tz: "Australia/Sydney", from: 7, to: 16, tone: "violet" },
+  { name: "Tokyo", tz: "Asia/Tokyo", from: 9, to: 18, tone: "peach" },
+  { name: "London", tz: "Europe/London", from: 8, to: 17, tone: "plan" },
+  { name: "New York", tz: "America/New_York", from: 8, to: 17, tone: "gold" },
+].map((s) => ({ ...s, clock: new Intl.DateTimeFormat("en-US", { timeZone: s.tz, weekday: "short", hour: "numeric", minute: "numeric", hourCycle: "h23" }) }));
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+const cityTime = (s, date) => {
+  const p = Object.fromEntries(s.clock.formatToParts(date).map((x) => [x.type, x.value]));
+  return { h: Number(p.hour) + Number(p.minute) / 60, day: DAYS.indexOf(p.weekday) };
 };
-const pnlOf = (t) => Number(t.pnl) || 0;
-const tradeHour = (t) => {
-  const d = new Date(t.openTime || t.closeTime);
-  return Number.isNaN(d.getTime()) ? null : d.getUTCHours() + d.getUTCMinutes() / 60;
+const inHours = (s, h) => h >= s.from && h < s.to;
+const weekend = (day) => day === 0 || day === 6;
+
+const left = (h) => {
+  const min = Math.max(1, Math.round(h * 60));
+  const [d, hh, mm] = [Math.floor(min / 1440), Math.floor((min % 1440) / 60), min % 60];
+  return d ? `${d}d ${hh}h` : hh ? `${hh}h${mm ? ` ${mm}m` : ""}` : `${mm}m`;
+};
+const hhmm = (h) => {
+  const min = ((Math.round(h * 60) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 };
 
 function useNow(ms = 30000) {
@@ -86,513 +89,201 @@ function useNow(ms = 30000) {
   return now;
 }
 
-function SessionsCard({ trades, sym }) {
+/* a session in the trader's own clock, with what happens next */
+const liveSession = (s, now, mine) => {
+  const { h, day } = cityTime(s, now);
+  const open = !weekend(day) && inHours(s, h);
+  let wait = open ? s.to - h : s.from - h;
+  if (!open) {
+    let d = day;
+    if (wait <= 0) { wait += 24; d += 1; }
+    while (weekend(d % 7)) { wait += 24; d += 1; }
+  }
+  const shift = mine - h;
+  return { ...s, open, wait, start: s.from + shift, end: s.to + shift };
+};
+/* cut a window into pieces that do not run past midnight */
+const pieces = (a, b) => {
+  const [x, y] = [((a % 24) + 24) % 24, ((b % 24) + 24) % 24];
+  return x < y ? [[x, y]] : [[x, 24], [0, y]].filter(([p, q]) => q > p);
+};
+const at = ([a, b]) => ({ left: `${(a / 24) * 100}%`, width: `${((b - a) / 24) * 100}%` });
+
+function Sessions({ trades, money }) {
   const now = useNow();
-  const utcH = now.getUTCHours() + now.getUTCMinutes() / 60;
-  // everything on the timeline is shown in the trader's own clock
-  const off = -now.getTimezoneOffset() / 60;
-  const toLocal = (h) => (((h + off) % 24) + 24) % 24;
-  const localNow = now.getHours() + now.getMinutes() / 60;
-  const hhmm = (h) => {
-    const x = ((h % 24) + 24) % 24;
-    return `${String(Math.floor(x)).padStart(2, "0")}:${String(Math.round((x % 1) * 60)).padStart(2, "0")}`;
-  };
-  const money = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${sym}${Math.abs(v).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
-  // your results per session (a trade in an overlap counts for both)
+  const mine = now.getHours() + now.getMinutes() / 60;
+  const list = SESSIONS.map((s) => liveSession(s, now, mine));
   const stats = useMemo(() => SESSIONS.map((s) => {
-    const list = trades.filter((t) => { const h = tradeHour(t); return h != null && isOpen(s, h); });
-    const net = list.reduce((a, t) => a + pnlOf(t), 0);
-    const wins = list.filter((t) => pnlOf(t) > 0).length;
-    return { n: list.length, net, wr: list.length ? Math.round((wins / list.length) * 100) : 0 };
+    const own = trades.filter((t) => {
+      const d = new Date(t.openTime || t.closeTime);
+      return !Number.isNaN(d.getTime()) && inHours(s, cityTime(s, d).h);
+    });
+    return { n: own.length, net: own.reduce((a, t) => a + (Number(t.pnl) || 0), 0), wins: own.filter((t) => Number(t.pnl) > 0).length };
   }), [trades]);
-  const best = stats.reduce((b, x, i) => (x.n && (b < 0 || x.net > stats[b].net) ? i : b), -1);
-  const openNow = SESSIONS.filter((s) => isOpen(s, utcH)).map((s) => s.name);
-  // split a [from, to) window in local hours into bar segments that don't wrap
-  const segs = (from, to) => {
-    const a = toLocal(from), b = toLocal(to);
-    return a < b ? [[a, b]] : [[a, 24], [0, b]];
-  };
-  const overlap = segs(13, 16); // London + New York, the busiest window of the day
-  const pct = (h) => `${(h / 24) * 100}%`;
-  const overlapTip = `London + New York overlap · ${hhmm(13 + off)}–${hhmm(16 + off)} your time · both sessions open, usually the busiest and most liquid hours`;
-  const nowTip = `Current time · ${hhmm(localNow)} your time (${hhmm(utcH)} UTC)`;
-  const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone.split("/").pop().replace(/_/g, " "); } catch { return "local"; } })();
+  const best = stats.reduce((b, x, i) => (x.n >= 5 && x.net > 0 && (b < 0 || x.net > stats[b].net) ? i : b), -1);
+
+  const open = list.filter((s) => s.open);
+  const next = list.filter((s) => !s.open).sort((a, b) => a.wait - b.wait)[0];
+  const [london, ny] = [list[2], list[3]];
 
   return (
-    <section className={mk.card} aria-labelledby="mk-sess">
-      <div className={mk.cardHead}>
+    <section className={da.card} aria-labelledby="mk-sess">
+      <div className={mk.lead}>
         <div>
-          <h2 id="mk-sess" className={mk.cardTitle}>Market sessions</h2>
-          <p className={mk.cardSub}>
-            Global markets trade around the clock in four regional sessions. Prices move most when big sessions are open.
-          </p>
+          <h2 id="mk-sess" className={da.title}>
+            {open.length ? `${open.map((s) => s.name).join(" and ")} ${open.length > 1 ? "are" : "is"} open` : "The main sessions are closed"}
+          </h2>
+          <p>{next ? `${next.name} opens in ${left(next.wait)}.` : ""} {!open.length && "Crypto trades all the time."}</p>
         </div>
-        {best >= 0 && stats[best].net > 0 && (
-          <span className={mk.pill}><Flame size={13} aria-hidden="true" /> You do best in {SESSIONS[best].name}</span>
-        )}
+        {best >= 0 && <p className={mk.best} data-tone="win">You make the most in {SESSIONS[best].name}: <b className="st-num">{money.short(stats[best].net, true)}</b></p>}
       </div>
 
-      <div className={mk.nowLine}>
-        <span className={mk.nowDot} aria-hidden="true" />
-        <span>
-          It&apos;s <b>{hhmm(localNow)}</b> your time ({tz}).{" "}
-          {openNow.length ? <>Open now: <b>{openNow.join(" and ")}</b>.</> : <>All major sessions are closed.</>}
-        </span>
-      </div>
-
-      <div className={mk.timeline}>
-        <div className={mk.colHeads} aria-hidden="true">
-          <span>Session</span>
-          <span>24 hours, your time</span>
-          <span>Your trades here</span>
-        </div>
+      <div className={mk.day}>
         <div className={mk.hours} aria-hidden="true">
-          {[0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => <span key={h} style={{ left: pct(h) }}>{String(h % 24).padStart(2, "0")}:00</span>)}
+          {[0, 6, 12, 18, 24].map((h) => <span key={h} style={{ left: `${(h / 24) * 100}%` }}>{hhmm(h)}</span>)}
         </div>
-        {SESSIONS.map((s, i) => {
-          const open = isOpen(s, utcH);
-          const st = stats[i];
-          const status = open ? `Open · closes in ${fmtHrs(hoursUntil(s.close, utcH))}` : `Closed · opens in ${fmtHrs(hoursUntil(s.open, utcH))}`;
-          return (
-            <div key={s.name} className={mk.sessRow} data-open={open || undefined}>
-              <div className={mk.sessName}>
+        <ul>
+          {list.map((s, i) => (
+            <li key={s.name} data-tone={s.tone} data-open={s.open || undefined}>
+              <div className={mk.name}>
                 <b>{s.name}</b>
-                <span className={mk.sessStatus}><i aria-hidden="true" />{status}</span>
-                <span className={mk.sessHours}>{hhmm(s.open + off)}–{hhmm(s.close + off)} your time</span>
+                <span>{s.open ? `Closes in ${left(s.wait)}` : `Opens in ${left(s.wait)}`}</span>
               </div>
-              <div className={mk.track} aria-label={`${s.name} trades ${hhmm(s.open + off)} to ${hhmm(s.close + off)} your time, ${open ? "open now" : "closed now"}`}>
-                {overlap.map(([a2, b2]) => (
-                  <span
-                    key={`o${a2}`}
-                    className={mk.overlap}
-                    style={{ left: pct(a2), width: pct(b2 - a2) }}
-                    tabIndex={0}
-                    role="img"
-                    aria-label={overlapTip}
-                    data-tip={overlapTip}
-                  />
+              <div className={mk.track} role="img" aria-label={`${s.name}: ${hhmm(s.start)} to ${hhmm(s.end)} your time, ${s.open ? "open now" : "closed now"}`}>
+                {pieces(s.start, s.end).map((p, _, all) => (
+                  <i key={p[0]} className={mk.band} style={at(p)} data-cut={all.length > 1 ? (p[0] ? "end" : "start") : undefined}>
+                    {p[1] - p[0] === Math.max(...all.map((x) => x[1] - x[0])) && <span>{hhmm(s.start)} to {hhmm(s.end)}</span>}
+                  </i>
                 ))}
-                {segs(s.open, s.close).map(([a2, b2]) => {
-                  const tip = `${s.name} session · ${hhmm(s.open + off)}–${hhmm(s.close + off)} your time · ${open ? `Open now, closes in ${fmtHrs(hoursUntil(s.close, utcH))}` : `Closed now, opens in ${fmtHrs(hoursUntil(s.open, utcH))}`}`;
-                  return <span key={a2} className={mk.band} style={{ left: pct(a2), width: pct(b2 - a2) }} tabIndex={0} role="img" aria-label={tip} data-tip={tip} />;
-                })}
-                <span className={mk.now} style={{ left: pct(localNow) }} tabIndex={0} role="img" aria-label={nowTip} data-tip={nowTip} />
+                {pieces(ny.start, london.end).map((p) => <i key={`o${p[0]}`} className={mk.busy} style={at(p)} />)}
+                <i className={mk.now} style={{ left: `${(mine / 24) * 100}%` }} />
               </div>
-              <div className={mk.sessYou}>
-                {st.n ? (
-                  <><b className={st.net > 0 ? mk.pos : st.net < 0 ? mk.neg : undefined}>{money(st.net)}</b><small>{st.n} trades · {st.wr}% won</small></>
-                ) : <small>No trades yet</small>}
+              <div className={mk.mine}>
+                {stats[i].n ? <><b className={`st-num ${tone(stats[i].net)}`}>{money.short(stats[i].net, true)}</b><span>{stats[i].n} trades, {Math.round((stats[i].wins / stats[i].n) * 100)}% won</span></> : <span>No trades yet</span>}
               </div>
-            </div>
-          );
-        })}
+            </li>
+          ))}
+        </ul>
       </div>
-
-      <div className={mk.legend}>
-        <span tabIndex={0} data-tip="Gold bar: the session is trading right now. Its length shows its hours in your time."><i className={mk.lgOpen} /> Open now</span>
-        <span tabIndex={0} data-tip="Grey bar: the session's hours, but it isn't trading at the moment."><i className={mk.lgClosed} /> Closed now</span>
-        <span tabIndex={0} data-tip="Thin line: where we are in the day right now, in your time."><i className={mk.lgNow} /> Current time</span>
-        <span tabIndex={0} data-tip="Striped band: London and New York are both open. Volume and volatility are usually highest here."><i className={mk.lgOverlap} /> London + New York overlap, usually the busiest hours</span>
-      </div>
-      <p className={mk.foot}>Your results count each trade in the session(s) open when you entered it.</p>
+      <p className={da.quiet}><i className={mk.key} aria-hidden="true" /> Striped: London and New York are both open, usually the busiest hours. Times are yours, and the line is now. Your result counts a trade in every session that was open when you entered.</p>
     </section>
   );
 }
 
-/* ---- "If you traded today" forecast from the user's own history ---- */
-const fmt = (v, d = 2) =>
-  Number(v).toLocaleString(undefined, { maximumFractionDigits: d });
+/* ---------- your symbols ---------- */
 
-function EdgeForecast({ trades }) {
-  const forecasts = useMemo(() => {
-    const bySym = new Map();
-    trades.forEach((t) => {
-      const entry = Number(
-        t.avgEntryPrice || t.entryPrice || t.entries?.[0]?.price,
-      );
-      const exit = Number(t.avgExitPrice || t.exitPrice || t.exits?.[0]?.price);
-      if (!t.closeTime || !entry || !exit) return;
-      const s = t.symbol || t.ticker;
-      if (!s) return;
-      if (!bySym.has(s)) bySym.set(s, []);
-      bySym.get(s).push({ ...t, entry, exit });
-    });
-
-    return [...bySym.entries()]
-      .filter(([, list]) => list.length >= 2)
-      .sort((a, b) => b[1].length - a[1].length)
-      .slice(0, 3)
-      .map(([symbol, list]) => {
-        const sorted = [...list].sort(
-          (a, b) => new Date(a.closeTime) - new Date(b.closeTime),
-        );
-        const last = sorted[sorted.length - 1];
-        const lastPrice = last.exit;
-        /* signed move the user typically captures */
-        const moves = sorted.map((t) => {
-          const dir = t.direction?.toLowerCase() === "long" ? 1 : -1;
-          return (dir * (t.exit - t.entry)) / t.entry;
-        });
-        const avgMove = moves.reduce((s, v) => s + v, 0) / moves.length;
-        const sd =
-          moves.length > 1
-            ? Math.sqrt(
-                moves.reduce((s, v) => s + (v - avgMove) ** 2, 0) /
-                  (moves.length - 1),
-              )
-            : Math.abs(avgMove);
-        const longs = sorted.filter(
-          (t) => t.direction?.toLowerCase() === "long",
-        ).length;
-        const bias = longs >= sorted.length / 2 ? "long" : "short";
-        const dir = bias === "long" ? 1 : -1;
-        const wins = sorted.filter((t) => t.pnl > 0).length;
-        const evPnl =
-          sorted.reduce((s, t) => s + (Number(t.pnl) || 0), 0) / sorted.length;
-
-        return {
-          symbol,
-          n: sorted.length,
-          bias,
-          winRate: (wins / sorted.length) * 100,
-          evPnl,
-          lastPrice,
-          predicted: lastPrice * (1 + dir * avgMove),
-          lo: lastPrice * (1 + dir * avgMove - sd),
-          hi: lastPrice * (1 + dir * avgMove + sd),
-          avgMovePct: avgMove * 100,
-        };
-      });
-  }, [trades]);
-
-  if (!forecasts.length) return null;
-
-  return (
-    <div
-      className="jx-card"
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: "var(--space-3)",
-      }}
-    >
-      <div
-        style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}
-      >
-        <span className="jx-sect__icon">
-          <Sparkles size={15} />
-        </span>
-        <span className="jx-card__title">If you traded today</span>
-        <span
-          style={{
-            marginLeft: "auto",
-            font: "var(--text-caption)",
-            color: "var(--color-text-muted)",
-          }}
-        >
-          Projected from your own history, not financial advice
-        </span>
-      </div>
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-          gap: "var(--space-3)",
-        }}
-      >
-        {forecasts.map((f) => (
-          <div
-            key={f.symbol}
-            className="jx-card jx-card--flat"
-            style={{
-              padding: "var(--space-4)",
-              display: "flex",
-              flexDirection: "column",
-              gap: 6,
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "var(--space-2)",
-              }}
-            >
-              <span style={{ font: "var(--text-title)" }}>{f.symbol}</span>
-              <Badge variant={f.bias === "long" ? "success" : "danger"}>
-                {f.bias === "long" ? (
-                  <TrendingUp size={11} />
-                ) : (
-                  <TrendingDown size={11} />
-                )}
-                Your bias: {f.bias}
-              </Badge>
-            </div>
-            <span
-              style={{
-                font: "var(--text-caption)",
-                color: "var(--color-text-muted)",
-              }}
-            >
-              Projected exit if entered near ${fmt(f.lastPrice)}
-            </span>
-            <span
-              style={{
-                font: "var(--text-h3)",
-                color:
-                  f.predicted >= f.lastPrice === (f.bias === "long")
-                    ? "var(--color-success-strong)"
-                    : "var(--color-danger-strong)",
-              }}
-            >
-              ${fmt(f.predicted)}
-            </span>
-            <span
-              style={{
-                font: "var(--text-caption)",
-                color: "var(--color-text-muted)",
-              }}
-            >
-              Range ${fmt(f.lo)} – ${fmt(f.hi)} · you typically capture{" "}
-              {f.avgMovePct >= 0 ? "+" : ""}
-              {fmt(f.avgMovePct, 2)}%
-            </span>
-            <div
-              style={{
-                display: "flex",
-                gap: "var(--space-2)",
-                marginTop: 2,
-                flexWrap: "wrap",
-              }}
-            >
-              <Badge variant={f.evPnl >= 0 ? "success" : "danger"}>
-                EV {f.evPnl >= 0 ? "+" : "−"}${fmt(Math.abs(f.evPnl), 0)}/trade
-              </Badge>
-              <Badge variant="neutral">
-                {fmt(f.winRate, 0)}% win · {f.n} trades
-              </Badge>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-
-/* map a journal symbol to a TradingView symbol (best effort) */
-/* TradingView widgets can't show CME futures, so index/commodity futures map
-   to the matching CFD or spot feed (close enough for context). */
+/* TradingView's free widgets cannot show CME futures, so those use the closest
+   index or spot price. */
 const FUTURES = { NQ: "FOREXCOM:NSXUSD", MNQ: "FOREXCOM:NSXUSD", ES: "FOREXCOM:SPXUSD", MES: "FOREXCOM:SPXUSD", YM: "FOREXCOM:DJI", RTY: "FOREXCOM:US2000", CL: "TVC:USOIL", GC: "OANDA:XAUUSD", NIFTY: "NSE:NIFTY", BANKNIFTY: "NSE:BANKNIFTY" };
-const toTvSymbol = (sym) => {
+const toTv = (sym) => {
   const s = (sym || "").toUpperCase().replace("/", "");
   if (FUTURES[s]) return FUTURES[s];
   if (s.endsWith("USDT") || s.endsWith("USDC")) return `BINANCE:${s}`;
-  if (s.endsWith("USD") && s.length <= 7) return `OANDA:${s}`;
-  if (/^[A-Z]{1,5}$/.test(s)) return s; // plain stock ticker, TradingView resolves it
+  if (s.length === 6 && /(USD|EUR|GBP|JPY|AUD|NZD|CAD|CHF)$/.test(s)) return `OANDA:${s}`;
+  if (/^[A-Z]{1,5}$/.test(s)) return s; // a plain stock ticker
   return null;
 };
 
-export default function MarketsPanel({ trades = [], currencySymbol = "$" }) {
-  const theme = tvTheme();
-  const now = useNow();
-  const [heatmapKind, setHeatmapKind] = useState("crypto");
-  const sym = currencySymbol;
-
-  // your most-traded symbols with your own numbers + a live quote when we can map it
-  const topSymbols = useMemo(() => {
+function YourSymbols({ trades, money, theme }) {
+  const top = useMemo(() => {
     const m = new Map();
     trades.forEach((t) => {
       const s = t.symbol || t.ticker;
       if (!s) return;
-      const x = m.get(s) || { symbol: s, n: 0, net: 0, wins: 0 };
-      x.n += 1; x.net += pnlOf(t); if (pnlOf(t) > 0) x.wins += 1;
+      const x = m.get(s) || { symbol: s, n: 0, net: 0, wins: 0, longs: 0 };
+      const pnl = Number(t.pnl) || 0;
+      x.n += 1; x.net += pnl; x.wins += pnl > 0 ? 1 : 0;
+      x.longs += String(t.direction).toLowerCase() === "long" ? 1 : 0;
       m.set(s, x);
     });
-    return [...m.values()].sort((a, b) => b.n - a.n).slice(0, 4).map((x) => ({ ...x, tv: toTvSymbol(x.symbol) }));
+    return [...m.values()].sort((a, b) => b.n - a.n).slice(0, 4);
   }, [trades]);
-  const money = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${sym}${Math.abs(v).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
-
-  const heatmaps = {
-    crypto: {
-      script: "crypto-coins-heatmap",
-      config: {
-        dataSource: "Crypto",
-        blockSize: "market_cap_calc",
-        blockColor: "change",
-        locale: "en",
-        symbolUrl: "",
-        colorTheme: theme,
-        hasTopBar: true,
-        isDataSetEnabled: false,
-        isZoomEnabled: true,
-        hasSymbolTooltip: true,
-        isMonoSize: false,
-        width: "100%",
-        height: "100%",
-      },
-    },
-    stocks: {
-      script: "stock-heatmap",
-      config: {
-        exchanges: [],
-        dataSource: "SPX500",
-        grouping: "sector",
-        blockSize: "market_cap_basic",
-        blockColor: "change",
-        locale: "en",
-        symbolUrl: "",
-        colorTheme: theme,
-        hasTopBar: true,
-        isDataSetEnabled: false,
-        isZoomEnabled: true,
-        hasSymbolTooltip: true,
-        isMonoSize: false,
-        width: "100%",
-        height: "100%",
-      },
-    },
-    forex: {
-      script: "forex-heat-map",
-      config: {
-        width: "100%",
-        height: "100%",
-        currencies: ["EUR", "USD", "JPY", "GBP", "CHF", "AUD", "CAD", "INR"],
-        isTransparent: true,
-        colorTheme: theme,
-        locale: "en",
-      },
-    },
-  };
+  if (!top.length) return null;
 
   return (
-    <div className={`${ov.root} ${mk.root}`}>
-      <header className={ov.head}>
-        <div>
-          <h1 className={ov.title}>Markets</h1>
-          <p className={ov.sub}>Live context for your next session: sessions, your symbols, heatmaps, calendar and news.</p>
-        </div>
-        <div className={mk.clock} aria-label="Current time">
-          <Clock size={14} aria-hidden="true" />
-          <span><b>{now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</b> local</span>
-          <span className={mk.clockSep} aria-hidden="true" />
-          <span><b>{now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })}</b> UTC</span>
-        </div>
+    <section aria-labelledby="mk-yours" className={mk.block}>
+      <h2 id="mk-yours" className={da.title}>What you trade most</h2>
+      <ul className={mk.symbols}>
+        {top.map((x) => {
+          const long = Math.round((x.longs / x.n) * 100);
+          const tv = toTv(x.symbol);
+          return (
+            <li key={x.symbol} data-tone={symbolTone(x.symbol)}>
+              <div className={mk.symTop}><b>{x.symbol}</b><b className={`st-num ${tone(x.net)}`}>{money.short(x.net, true)}</b></div>
+              <dl>
+                <div><dt>Won</dt><dd>{Math.round((x.wins / x.n) * 100)}% of {x.n}</dd></div>
+                <div><dt>Average trade</dt><dd>{money.short(x.net / x.n, true)}</dd></div>
+                <div><dt>You go</dt><dd>{long === 50 ? "Both ways" : long > 50 ? `Long ${long}%` : `Short ${100 - long}%`}</dd></div>
+              </dl>
+              {tv && <div className={mk.quote}><TVWidget label={`Live price of ${x.symbol}`} script="single-quote" height={84} config={{ symbol: tv, isTransparent: true, colorTheme: theme }} /></div>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/* ---------- live widgets ---------- */
+
+const HEAT = {
+  crypto: ["Crypto", "crypto-coins-heatmap", { dataSource: "Crypto", blockSize: "market_cap_calc", blockColor: "change", symbolUrl: "", hasTopBar: false, isDataSetEnabled: false, isZoomEnabled: true, hasSymbolTooltip: true, isMonoSize: false }],
+  stocks: ["Stocks", "stock-heatmap", { exchanges: [], dataSource: "SPX500", grouping: "sector", blockSize: "market_cap_basic", blockColor: "change", symbolUrl: "", hasTopBar: false, isDataSetEnabled: false, isZoomEnabled: true, hasSymbolTooltip: true, isMonoSize: false }],
+  forex: ["Forex", "forex-heat-map", { currencies: ["EUR", "USD", "JPY", "GBP", "CHF", "AUD", "CAD", "INR"], isTransparent: true }],
+};
+const TAPE = [
+  { proName: "BINANCE:BTCUSDT", title: "Bitcoin" },
+  { proName: "BINANCE:ETHUSDT", title: "Ethereum" },
+  { proName: "FOREXCOM:SPXUSD", title: "S&P 500" },
+  { proName: "FOREXCOM:NSXUSD", title: "Nasdaq 100" },
+  { proName: "OANDA:XAUUSD", title: "Gold" },
+  { proName: "OANDA:EURUSD", title: "Euro" },
+];
+
+export default function MarketsPanel({ trades = [], currencySymbol = "$" }) {
+  const theme = useTheme();
+  const money = useMoney(currencySymbol);
+  const [heat, setHeat] = useState("crypto");
+  const [, script, config] = HEAT[heat];
+
+  return (
+    <div className={`st st-over ${da.root} ${mk.root}`}>
+      <header>
+        <h1>Markets</h1>
+        <p>What is open, how you do in it, and what is moving.</p>
       </header>
 
-      {/* ticker tape */}
-      <div className={mk.tape}>
-        <TVWidget
-          script="ticker-tape"
-          height={46}
-          config={{
-            symbols: [
-              { proName: "BINANCE:BTCUSDT", title: "Bitcoin" },
-              { proName: "BINANCE:ETHUSDT", title: "Ethereum" },
-              { proName: "FOREXCOM:SPXUSD", title: "S&P 500" },
-              { proName: "FOREXCOM:NSXUSD", title: "Nasdaq 100" },
-              { proName: "OANDA:XAUUSD", title: "Gold" },
-              { proName: "TVC:DXY", title: "DXY" },
-            ],
-            showSymbolLogo: true,
-            isTransparent: true,
-            displayMode: "adaptive",
-            colorTheme: theme,
-            locale: "en",
-          }}
-        />
-      </div>
+      <Sessions trades={trades} money={money} />
+      <YourSymbols trades={trades} money={money} theme={theme} />
 
-      <SessionsCard trades={trades} sym={sym} />
-
-      {/* your symbols: journal stats + live quote */}
-      {topSymbols.length > 0 && (
-        <section className={mk.card} aria-labelledby="mk-yours">
-          <div className={mk.cardHead}>
-            <div>
-              <h2 id="mk-yours" className={mk.cardTitle}>Your markets</h2>
-              <p className={mk.cardSub}>The symbols you trade most, with live prices</p>
-            </div>
-          </div>
-          <div className={mk.symGrid}>
-            {topSymbols.map((x) => (
-              <div key={x.symbol} className={mk.sym}>
-                <div className={mk.symHead}>
-                  <b>{x.symbol}</b>
-                  <span className={x.net > 0 ? mk.pos : x.net < 0 ? mk.neg : undefined}>{money(x.net)}</span>
-                </div>
-                <small className={mk.symMeta}>{x.n} trades · {Math.round((x.wins / x.n) * 100)}% win</small>
-                {x.tv ? (
-                  <div className={mk.quote}>
-                    <TVWidget script="single-quote" height={84} config={{ symbol: x.tv, width: "100%", isTransparent: true, colorTheme: theme, locale: "en" }} />
-                  </div>
-                ) : (
-                  <p className={mk.noQuote}>Live price not available for this symbol</p>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* your-history projection */}
-      <div className={mk.legacy}><EdgeForecast trades={trades} /></div>
-
-      {/* heatmaps */}
-      <section className={mk.card} aria-labelledby="mk-heat">
-        <div className={mk.cardHead}>
-          <div>
-            <h2 id="mk-heat" className={mk.cardTitle}>Heatmap</h2>
-            <p className={mk.cardSub}>What&apos;s moving right now</p>
-          </div>
-          <div className={ov.seg} role="group" aria-label="Heatmap market">
-            {[["crypto", "Crypto"], ["stocks", "Stocks"], ["forex", "Forex"]].map(([v, l]) => (
-              <button key={v} type="button" aria-pressed={heatmapKind === v} onClick={() => setHeatmapKind(v)}>{l}</button>
-            ))}
+      <section className={da.card} aria-labelledby="mk-heat">
+        <div className={mk.cardTop}>
+          <h2 id="mk-heat" className={da.title}>Moving right now</h2>
+          <div className={da.seg} role="group" aria-label="Market">
+            {Object.entries(HEAT).map(([id, [name]]) => <button key={id} type="button" aria-pressed={heat === id} onClick={() => setHeat(id)}>{name}</button>)}
           </div>
         </div>
-        {/* all three stay mounted; tabs just toggle visibility (avoids
-            TradingView re-injection issues and switches instantly) */}
-        {Object.entries(heatmaps).map(([kind, w]) => (
-          <div key={kind} className={mk.embed} hidden={heatmapKind !== kind} style={{ height: 520 }}>
-            <TVWidget script={w.script} config={w.config} height={520} />
-          </div>
-        ))}
+        <div className={mk.tape}><TVWidget label="Live prices" script="ticker-tape" height={46} config={{ symbols: TAPE, showSymbolLogo: true, isTransparent: true, displayMode: "adaptive", colorTheme: theme }} /></div>
+        <div className={mk.embed}><TVWidget key={heat} label={`${HEAT[heat][0]} heatmap`} script={script} height="100%" config={{ ...config, colorTheme: theme }} /></div>
       </section>
 
-      {/* calendar + news */}
-      <div className={mk.grid2}>
-        <section className={mk.card} aria-labelledby="mk-cal">
-          <div className={mk.cardHead}>
-            <div>
-              <h2 id="mk-cal" className={mk.cardTitle}><CalendarDays size={15} aria-hidden="true" /> Economic calendar</h2>
-              <p className={mk.cardSub}>High-impact events · US, EU, UK, JP, IN, CN</p>
-            </div>
+      <div className={mk.two}>
+        <section className={da.card} aria-labelledby="mk-cal">
+          <div>
+            <h2 id="mk-cal" className={da.title}>Economic calendar</h2>
+            <p className={da.quiet}>Events that can move prices, in your time.</p>
           </div>
-          <div className={mk.embed} style={{ height: 640 }}>
-            <TVWidget
-              script="events"
-              height={640}
-              config={{ width: "100%", height: "100%", colorTheme: theme, isTransparent: true, locale: "en", importanceFilter: "0,1", countryFilter: "us,eu,gb,jp,in,cn" }}
-            />
-          </div>
+          <div className={mk.embed} data-tall=""><TVWidget label="Economic calendar" script="events" height="100%" config={{ colorTheme: theme, isTransparent: true, importanceFilter: "0,1", countryFilter: "us,eu,gb,jp,in,cn" }} /></div>
         </section>
-        <section className={mk.card} aria-labelledby="mk-news">
-          <div className={mk.cardHead}>
-            <div>
-              <h2 id="mk-news" className={mk.cardTitle}><Newspaper size={15} aria-hidden="true" /> Top stories</h2>
-              <p className={mk.cardSub}>Market news across all symbols</p>
-            </div>
+        <section className={da.card} aria-labelledby="mk-news">
+          <div>
+            <h2 id="mk-news" className={da.title}>News</h2>
+            <p className={da.quiet}>Top stories across all markets.</p>
           </div>
-          <div className={mk.embed} style={{ height: 640 }}>
-            <TVWidget
-              script="timeline"
-              height={640}
-              config={{ feedMode: "all_symbols", displayMode: "regular", width: "100%", height: "100%", colorTheme: theme, isTransparent: true, locale: "en" }}
-            />
-          </div>
+          <div className={mk.embed} data-tall=""><TVWidget label="Market news" script="timeline" height="100%" config={{ feedMode: "all_symbols", displayMode: "regular", colorTheme: theme, isTransparent: true }} /></div>
         </section>
       </div>
+      <p className={da.quiet}>Live prices, heatmaps, calendar and news come from TradingView.</p>
     </div>
   );
 }

@@ -60,6 +60,10 @@ const sigOf = responsesSignature;
 const readLS = () => { try { return JSON.parse(localStorage.getItem(LS_KEY) || "{}"); } catch { return {}; } };
 const writeLS = (v) => { try { localStorage.setItem(LS_KEY, JSON.stringify(v)); } catch {} };
 
+/* the sidebar and the bottom bar both ask, so they share one download */
+let sheet = null;
+const loadSheet = () => (sheet ||= fetch(`${SHEET_CSV}&t=${Date.now()}`).then((r) => r.text()).finally(() => { setTimeout(() => { sheet = null; }, 5000); }));
+
 export function useSupportBadge(email) {
   const [showDot, setShowDot] = useState(false);
   const [sig, setSig] = useState(null);
@@ -68,8 +72,7 @@ export function useSupportBadge(email) {
   const evaluate = useCallback(async () => {
     if (!email) return;
     try {
-      const r = await fetch(`${SHEET_CSV}&t=${Date.now()}`);
-      const csv = await r.text();
+      const csv = await loadSheet();
       const responses = responsesFor(csv, email);
       const s = sigOf(responses);
       setSig(s);
@@ -82,7 +85,11 @@ export function useSupportBadge(email) {
     }
   }, [email]);
 
-  useEffect(() => { evaluate(); }, [evaluate]);
+  // the dot can wait: ask once the page has settled
+  useEffect(() => {
+    const t = setTimeout(evaluate, 4000);
+    return () => clearTimeout(t);
+  }, [evaluate]);
 
   // call when the user opens the support modal (counts as one "view")
   const markViewed = useCallback(() => {

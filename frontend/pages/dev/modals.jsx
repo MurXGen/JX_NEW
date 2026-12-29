@@ -14,7 +14,9 @@ import DowngradePlan from "@/components/revampV2/DowngradePlan";
 import TradingRules, { RulesChecklist } from "@/components/revampV2/TradingRules";
 import Overview from "@/components/app/Overview";
 import AppSidebar from "@/components/app/AppSidebar";
-import UpgradeModal, { PlanBanner, planState } from "@/components/app/UpgradeModal";
+import UpgradeModal from "@/components/app/UpgradeModal";
+import PlanNotice from "@/components/app/PlanNotice";
+import { planState } from "@/components/app/planState";
 import { buildSampleTrades } from "@/components/app/sampleTrades";
 
 export async function getStaticProps() {
@@ -69,7 +71,7 @@ export default function ModalsDemo() {
     const st = planState({ plan: "pro", status: "active", expiresAt: new Date(Date.now() + 1.5 * 864e5).toISOString() });
     return (
       <div data-theme={theme} style={{ minHeight: "100vh", background: pageBg, padding: 16 }}>
-        <PlanBanner state={st} onUpgrade={() => setWhich("upgrade-open")} />
+        <PlanNotice state={st} onUpgrade={() => setWhich("upgrade-open")} />
       </div>
     );
   }

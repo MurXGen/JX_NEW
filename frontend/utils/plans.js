@@ -36,6 +36,14 @@ export const PRICE_LABELS = {
   INR: { free: "₹0", monthly: "₹149", yearly: "₹1,499", lifetime: "₹7,999" },
 };
 
+export const priceNum = (p) => Number(String(p).replace(/[^\d.]/g, ""));
+
+/* What yearly really saves over twelve months, from the prices shown. It is not
+   the same in every currency. */
+export const yearlySaving = (plans) => Math.round((1 - priceNum(plans.yearly.price) / (priceNum(plans.monthly.price) * 12)) * 100);
+
+export const perMonth = (plans, key) => `${plans[key].price.replace(/[\d.,\s]/g, "")}${(priceNum(plans[key].price) / 12).toFixed(2)}`;
+
 /* Quick, synchronous best-guess from the browser locale/timezone. Used for
    the very first client render so prices appear instantly, before the more
    accurate IP lookup resolves. Also the offline fallback. */
@@ -108,10 +116,11 @@ export async function detectCountryByIP() {
    first client render match (avoids hydration mismatch). */
 export function buildPlansConfig(currency = "USD") {
   const label = PRICE_LABELS[currency] || PRICE_LABELS.USD;
+  const saving = `${yearlySaving({ monthly: { price: label.monthly }, yearly: { price: label.yearly } })}%`;
   return {
     free: { title: "Free", price: label.free, amount: "0", currency, period: "monthly", planName: "Pro", tagline: "Flexible monthly access", popular: false, paddlePriceId: monthlyPriceId },
     monthly: { title: "Pro Monthly", price: label.monthly, amount: "3.49", currency, period: "monthly", planName: "Pro", tagline: "Flexible monthly access", popular: false, paddlePriceId: monthlyPriceId },
-    yearly: { title: "Pro Yearly", price: label.yearly, amount: "29.99", currency, period: "yearly", planName: "Pro", tagline: "Most popular • Save 28%", popular: true, savings: "28%", paddlePriceId: yearlyPriceId },
+    yearly: { title: "Pro Yearly", price: label.yearly, amount: "29.99", currency, period: "yearly", planName: "Pro", tagline: `Save ${saving}`, popular: true, savings: saving, paddlePriceId: yearlyPriceId },
     lifetime: { title: "Lifetime", price: label.lifetime, amount: "99", currency, period: "lifetime", planName: "Lifetime", tagline: "One payment, forever access", popular: false, value: "Best value", paddlePriceId: lifetimePriceId },
   };
 }

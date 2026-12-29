@@ -47,13 +47,7 @@ export default function Document() {
   return (
     <Html lang="en">
       <Head>
-        {/* Connection hints, fonts + image CDN */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
+        {/* Connection hints, image CDN */}
         <link rel="dns-prefetch" href="https://cdn.journalx.app" />
         <link rel="preconnect" href="https://cdn.journalx.app" crossOrigin="anonymous" />
 
@@ -67,8 +61,10 @@ export default function Document() {
           dangerouslySetInnerHTML={{
             __html: `(function () {
               try {
-                var t = localStorage.getItem('theme') || 'dark';
+                // white unless dark was chosen (utils/theme.js keeps the same rule)
+                var t = localStorage.getItem('theme') === 'dark' ? 'dark' : 'light';
                 document.documentElement.setAttribute('data-theme', t);
+                document.documentElement.setAttribute('data-site-theme', t);
                 document.documentElement.classList.toggle('dark', t === 'dark');
               } catch (e) {}
             })();`,

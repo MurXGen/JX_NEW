@@ -1,0 +1,71 @@
+/* The one toast in the app. Colours come from .st (styles/site.css), so it
+   follows the white and dark themes. Top centre: clear of the bottom bar,
+   window footers and the phone keyboard. */
+.wrap.wrap {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
+  left: 0;
+  right: 0;
+  z-index: 100000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  overflow: visible;
+  pointer-events: none;
+  text-align: left;
+}
+.wrap[data-low] { top: auto; bottom: 28px; flex-direction: column-reverse; }
+
+.card {
+  --br: 10px;
+  --mark: var(--ink);
+  --on-mark: var(--card);
+  position: relative;
+  pointer-events: auto;
+  touch-action: pan-y;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 480px;
+  min-height: 60px;
+  padding: 9px 8px 11px 11px;
+  border: 1px solid color-mix(in srgb, var(--mark) 42%, var(--tone));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--tone) 62%, var(--card));
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.card[data-kind="success"] { --mark: var(--up-mark); --on-mark: #fff; }
+.card[data-kind="danger"] { --mark: var(--down-mark); --on-mark: #fff; }
+.card[data-kind="info"] { --mark: var(--gold); --on-mark: var(--on-gold); }
+.icon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: var(--mark); color: var(--on-mark); }
+.text { flex: 1; min-width: 0; padding: 2px 4px 2px 0; font-size: 17px; font-weight: 500; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
+.text b { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-weight: 600; }
+.text b + span { display: block; font-size: 16px; font-weight: 400; color: var(--text); }
+.text em { padding: 1px 9px; border-radius: 8px; background: var(--card); font-style: normal; font-size: 16px; font-weight: 600; }
+.text em[data-tone="win"] { color: var(--up); }
+.text em[data-tone="loss"] { color: var(--down); }
+.action { flex: none; min-height: 44px; padding: 0 14px; border: 0; background: var(--ink); color: var(--card) !important; font-size: 16px; font-weight: 600; white-space: nowrap; }
+.action:hover { background: color-mix(in srgb, var(--ink) 86%, var(--card)); }
+.close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--text); }
+.close:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); }
+/* how long it stays */
+.time { display: none; }
+
+@media (max-width: 768px) { .wrap[data-low] { bottom: calc(96px + env(safe-area-inset-bottom)); } }
+@media (max-width: 480px) { .card { width: 100%; gap: 10px; } .action { padding: 0 12px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .card { animation: in 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+  .wrap[data-low] .card { animation-name: up; }
+  .icon svg { animation: pop 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.5) 0.1s backwards; }
+  .card[data-out] { opacity: 0 !important; scale: 0.97; transition: opacity 0.16s, scale 0.16s; }
+  .time { display: block; position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: var(--mark); transform-origin: left; animation: time linear forwards; }
+  .card[data-held] .time { animation-play-state: paused; }
+}
+@keyframes in { from { opacity: 0; transform: translateY(-14px) scale(0.97); } }
+@keyframes up { from { opacity: 0; transform: translateY(14px) scale(0.97); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.4); } }
+@keyframes time { to { transform: scaleX(0); } }

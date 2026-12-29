@@ -1,34 +1,19 @@
 "use client";
 
+/* Download trades and totals as CSV or PDF (made in the browser), or import a CSV. */
+
 import { useMemo, useState } from "react";
+import { Check, Upload } from "lucide-react";
 import { ruleStatusOf } from "@/utils/tradeRules";
-import {
-  ArrowRightLeft,
-  Calendar,
-  Check,
-  Download,
-  FileText,
-  LineChart,
-  Upload,
-  FileSpreadsheet,
-  FileDown,
-  Trash2,
-  PencilLine,
-} from "lucide-react";
-import ov from "@/components/app/Overview.module.css";
-import dt from "@/components/app/Data.module.css";
-import Button from "./Button";
+import d from "@/components/app/Data.module.css";
+import v from "@/components/app/TradeWindows.module.css";
 import Toast from "./Toast";
 import ImportTradesModal from "./ImportTradesModal";
 
-/* Figma "Import & Export · Desktop" (22825:54050).
-   CSV and PDF exports are generated client-side from the journal's
-   trades (notes live inside the trade-logs section). */
-
 const WHAT = [
-  { id: "logs", icon: FileText, title: "Trade logs", sub: "Every trade with entries, exits, P&L & notes" },
-  { id: "analytics", icon: LineChart, title: "Analytics summary", sub: "Win rate, P&L, averages, streaks" },
-  { id: "bysymbol", icon: ArrowRightLeft, title: "P&L by symbol", sub: "Per-instrument breakdown" },
+  { id: "logs", title: "Every trade", sub: "Prices, size, P&L, setup, rules and notes" },
+  { id: "analytics", title: "Totals", sub: "Win rate, net P&L, average, best and worst" },
+  { id: "bysymbol", title: "P&L by symbol", sub: "Trades, wins and P&L for each one" },
 ];
 
 const RANGES = [
@@ -39,7 +24,6 @@ const RANGES = [
 ];
 
 const RECENT_KEY = "jx-recent-exports";
-const fmt = (v, d = 2) => Number(v).toLocaleString(undefined, { maximumFractionDigits: d });
 
 /* ---- data builders ---- */
 const buildStats = (list) => {
@@ -99,6 +83,7 @@ export default function ImportExportPanel({ trades = [], onImported }) {
   const [range, setRange] = useState("Last 30 days");
   const [format, setFormat] = useState("CSV");
   const [showImport, setShowImport] = useState(false);
+  const [dropped, setDropped] = useState(null); // a CSV dropped on the import card
   const [recent, setRecent] = useState(() => {
     try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); } catch { return []; }
   });
@@ -120,7 +105,7 @@ export default function ImportExportPanel({ trades = [], onImported }) {
   }, [trades, range]);
 
   const rememberExport = (name, size) => {
-    const next = [{ name, meta: `${new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })} · ${size}` }, ...recent].slice(0, 5);
+    const next = [{ name, meta: `${new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}, ${size}` }, ...recent].slice(0, 5);
     setRecent(next);
     localStorage.setItem(RECENT_KEY, JSON.stringify(next));
   };
@@ -170,10 +155,10 @@ export default function ImportExportPanel({ trades = [], onImported }) {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(13);
     doc.setTextColor(30, 35, 41);
-    doc.text("JournalX, Trading Report", 14, 12);
+    doc.text("JournalX trading report", 14, 12);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
-    doc.text(`${range} · generated ${new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}`, 14, 25);
+    doc.text(`${range}, made on ${new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}`, 14, 25);
 
     let y = 32;
 
@@ -237,7 +222,7 @@ export default function ImportExportPanel({ trades = [], onImported }) {
       doc.setPage(i);
       doc.setFontSize(8);
       doc.setTextColor(112, 122, 138);
-      doc.text(`journalx.app · page ${i}/${pages}`, 105, 292, { align: "center" });
+      doc.text(`journalx.app, page ${i} of ${pages}`, 105, 292, { align: "center" });
     }
 
     const name = `journalx_report_${new Date().toISOString().slice(0, 10)}.pdf`;
@@ -246,163 +231,94 @@ export default function ImportExportPanel({ trades = [], onImported }) {
   };
 
   const doDownload = async () => {
-    if (!selected.length) return flash("danger", "Pick at least one section to export");
-    if (!filtered.length) return flash("danger", "No closed trades in this range");
+    if (!selected.length) return flash("danger", "Pick at least one thing to include");
+    if (!filtered.length) return flash("danger", "There are no closed trades in this period");
     try {
       if (format === "CSV") downloadCsv();
       else await downloadPdf();
       flash("success", `${format} downloaded`);
     } catch (e) {
       console.error(e);
-      flash("danger", "Export failed, try again");
+      flash("danger", "Could not make the file, try again");
     }
   };
 
-  const symbols = useMemo(() => new Set(filtered.map((t) => t.symbol || t.ticker)).size, [filtered]);
-  const contents = [
-    selected.includes("logs") && `${filtered.length} trade row${filtered.length === 1 ? "" : "s"}`,
-    selected.includes("analytics") && "9 summary metrics",
-    selected.includes("bysymbol") && `${symbols} symbol${symbols === 1 ? "" : "s"}`,
-  ].filter(Boolean);
   const clearRecent = () => { setRecent([]); try { localStorage.removeItem(RECENT_KEY); } catch {} };
+  const n = filtered.length;
 
   return (
-    <div className={`${ov.root} ${dt.root}`}>
+    <div className={`st st-over jxs ${d.root}`}>
       <Toast toast={toast} />
-
-      <header className={ov.head}>
-        <div>
-          <h1 className={ov.title}>Import &amp; Export</h1>
-          <p className={ov.sub}>Download your trades and analytics, or bring trades in from a spreadsheet.</p>
-        </div>
+      <header>
+        <h1>Import and export</h1>
+        <p>Your trades are yours. Take them out as a file, or bring old ones in.</p>
       </header>
 
-      <div className={dt.split}>
-        {/* ===== Export ===== */}
-        <section className={dt.card} aria-labelledby="ie-exp">
-          <div className={dt.cardHead}>
-            <span className={dt.ico} aria-hidden="true"><Download size={17} /></span>
-            <div>
-              <h2 id="ie-exp" className={dt.cardTitle}>Export data</h2>
-              <p className={dt.cardSub}>Choose what to include, the period and a format.</p>
-            </div>
-          </div>
-
-          <div className={dt.step}>
-            <span className={dt.stepNum}>1</span>
-            <div className={dt.stepBody}>
-              <span className={dt.label}>What to include</span>
-              <div className={dt.opts}>
-                {WHAT.map(({ id, icon: Icon, title, sub }) => {
-                  const sel = selected.includes(id);
-                  return (
-                    <button key={id} type="button" role="checkbox" aria-checked={sel} className={dt.opt} onClick={() => toggle(id)}>
-                      <span className={dt.box} aria-hidden="true">{sel && <Check size={12} strokeWidth={3} />}</span>
-                      <span className={dt.optIco} aria-hidden="true"><Icon size={15} /></span>
-                      <b>{title}</b>
-                      <small>{sub}</small>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          <div className={dt.step}>
-            <span className={dt.stepNum}>2</span>
-            <div className={dt.stepBody}>
-              <span className={dt.label} id="ie-range"><Calendar size={13} aria-hidden="true" /> Date range</span>
-              <div className={dt.chips} role="radiogroup" aria-labelledby="ie-range">
-                {RANGES.map((r) => (
-                  <button key={r.label} type="button" role="radio" aria-checked={range === r.label} onClick={() => setRange(r.label)}>{r.label}</button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className={dt.step}>
-            <span className={dt.stepNum}>3</span>
-            <div className={dt.stepBody}>
-              <span className={dt.label}>Format</span>
-              <div className={dt.formats} role="radiogroup" aria-label="Format">
-                {[
-                  { f: "CSV", icon: FileSpreadsheet, d: "Opens in Excel or Google Sheets" },
-                  { f: "PDF", icon: FileText, d: "A formatted report to share or print" },
-                ].map(({ f, icon: Icon, d }) => (
-                  <button key={f} type="button" role="radio" aria-checked={format === f} className={dt.format} onClick={() => setFormat(f)}>
-                    <Icon size={16} aria-hidden="true" />
-                    <span><b>{f}</b><small>{d}</small></span>
+      <div className={d.split}>
+        <section className={d.card} aria-labelledby="ie-out">
+          <h2 id="ie-out" className={d.title}>Download your trades</h2>
+          <ul className={d.opts}>
+            {WHAT.map(({ id, title, sub }) => {
+              const on = selected.includes(id);
+              return (
+                <li key={id}>
+                  <button type="button" role="checkbox" aria-checked={on} onClick={() => toggle(id)}>
+                    <i aria-hidden="true">{on && <Check size={15} strokeWidth={3} />}</i>
+                    <span><b>{title}</b><small>{sub}</small></span>
                   </button>
-                ))}
-              </div>
+                </li>
+              );
+            })}
+          </ul>
+          <div className={d.group}>
+            <span>Trades from</span>
+            <div className={d.seg} data-n="4" role="group" aria-label="Trades from">
+              {RANGES.map((r) => <button key={r.label} type="button" aria-pressed={range === r.label} onClick={() => setRange(r.label)}>{r.label}</button>)}
             </div>
           </div>
-
-          <div className={dt.summary}>
-            <div>
-              <b>{filtered.length ? `${filtered.length} trades · ${range}` : `No trades in ${range.toLowerCase()}`}</b>
-              <small>{contents.length ? `Your ${format} will contain ${contents.join(", ")}` : "Pick at least one section"}</small>
+          <div className={d.group}>
+            <span>File type</span>
+            <div className={d.seg} data-long="" role="group" aria-label="File type">
+              {[["CSV", "CSV for Excel or Sheets"], ["PDF", "PDF to read or print"]].map(([f, name]) => <button key={f} type="button" aria-pressed={format === f} onClick={() => setFormat(f)}>{name}</button>)}
             </div>
-            <button type="button" className={`${ov.btn} ${ov.gold}`} onClick={doDownload} disabled={!selected.length || !filtered.length}>
-              <Download size={15} aria-hidden="true" /> Download {format}
-            </button>
+          </div>
+          <div className={d.go}>
+            <button type="button" className="st-btn st-btn--gold" onClick={doDownload} disabled={!selected.length || !n}>{n ? `Download ${n} trade${n === 1 ? "" : "s"}` : "Download"}</button>
+            {(!n || !selected.length) && <p className={d.quiet}>{!n ? "There are no closed trades in this period." : "Tick at least one thing to include."}</p>}
           </div>
         </section>
 
-        {/* ===== Import + recent ===== */}
-        <aside className={dt.side}>
-          <section
-            className={dt.card}
-            aria-labelledby="ie-imp"
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => { e.preventDefault(); setShowImport(true); }}
-          >
-            <div className={dt.cardHead}>
-              <span className={dt.ico} aria-hidden="true"><Upload size={17} /></span>
-              <div>
-                <h2 id="ie-imp" className={dt.cardTitle}>Import trades</h2>
-                <p className={dt.cardSub}>Bring your history in from a spreadsheet.</p>
-              </div>
+        <div className={d.side}>
+          <section className={d.card} aria-labelledby="ie-in">
+            <div>
+              <h2 id="ie-in" className={d.title}>Bring trades in</h2>
+              <p className={d.quiet}>Copy your history into our template and upload it. You check every trade before it is saved.</p>
             </div>
-            <ol className={dt.howto}>
-              <li><FileDown size={14} aria-hidden="true" /><span><b>Get the template</b> Only P&amp;L or detailed</span></li>
-              <li><PencilLine size={14} aria-hidden="true" /><span><b>Fill in your trades</b> One row per trade</span></li>
-              <li><Upload size={14} aria-hidden="true" /><span><b>Upload &amp; review</b> Nothing saves until you confirm</span></li>
-            </ol>
-            <button type="button" className={`${ov.btn} ${ov.gold}`} onClick={() => setShowImport(true)} style={{ width: "100%" }}>
-              <Upload size={15} aria-hidden="true" /> Import trades
+            <button
+              type="button" className={v.drop} onClick={() => { setDropped(null); setShowImport(true); }}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => { e.preventDefault(); setDropped(e.dataTransfer.files?.[0] || null); setShowImport(true); }}
+            >
+              <Upload size={24} aria-hidden="true" />
+              <b>Import trades</b>
+              <span>Or drop a CSV here</span>
             </button>
           </section>
 
-          <section className={dt.card} aria-labelledby="ie-rec">
-            <div className={dt.previewHead}>
-              <h2 id="ie-rec" className={dt.cardTitle}>Recent exports</h2>
-              {recent.length > 0 && <button type="button" className={dt.textBtn} onClick={clearRecent}><Trash2 size={13} aria-hidden="true" /> Clear</button>}
-            </div>
-            {recent.length === 0 ? (
-              <p className={dt.hint}>Files you download appear here so you can keep track.</p>
-            ) : (
-              <ul className={dt.files}>
-                {recent.map((f, i) => {
-                  const pdf = /\.pdf$/i.test(f.name);
-                  const Icon = pdf ? FileText : FileSpreadsheet;
-                  return (
-                    <li key={`${f.name}-${i}`}>
-                      <span className={dt.optIco} aria-hidden="true"><Icon size={14} /></span>
-                      <span className={dt.fileTxt}><b>{f.name}</b><small>{f.meta}</small></span>
-                      <span className={dt.fileTag}>{pdf ? "PDF" : "CSV"}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        </aside>
+          {recent.length > 0 && (
+            <section className={d.plain} aria-labelledby="ie-rec">
+              <div className={d.head}>
+                <h2 id="ie-rec" className={d.title}>Recent downloads</h2>
+                <button type="button" className="st-link" onClick={clearRecent}>Clear list</button>
+              </div>
+              <ul className={d.list}>{recent.map((f, i) => <li key={`${f.name}-${i}`}><span>{f.name}<br /><small>{f.meta}</small></span></li>)}</ul>
+            </section>
+          )}
+        </div>
       </div>
 
       <ImportTradesModal
-        open={showImport}
-        onClose={() => setShowImport(false)}
+        open={showImport} file={dropped} onClose={() => { setShowImport(false); setDropped(null); }}
         onImported={(newTrades) => { onImported?.(newTrades); flash("success", `${newTrades?.length || 0} trades imported`); }}
       />
     </div>

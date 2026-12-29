@@ -5,14 +5,14 @@
      user keeps Pro until then and is never charged again (undo available).
    - Trials / crypto / other non-renewing plans switch immediately.
    - Lifetime has nothing to cancel; Google Play plans are managed in Play.
-   A confirmation modal spells out exactly what changes before anything runs. */
+   A window spells out exactly what changes before anything runs. Renders a list row. */
 
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { AlertTriangle, CalendarClock, Loader2, X } from "lucide-react";
+import { useState } from "react";
+import Window from "@/components/app/Window";
+import v from "@/components/app/TradeWindows.module.css";
+import c from "@/components/app/Settings.module.css";
 import { PLAN_RULES } from "@/utils/planRestrictions";
 import { saveToIndexedDB } from "@/utils/indexedDB";
-import d from "./DowngradePlan.module.css";
 
 const API = process.env.NEXT_PUBLIC_API_URL;
 const F = PLAN_RULES.free.limits;
@@ -20,7 +20,7 @@ const LOSSES = [
   `Logging drops to ${F.tradeLimitPerMonth} trades a month`,
   `Only your last ${F.historyDays} days of history stay visible`,
   `Free includes ${F.accountLimit} journal`,
-  "Advanced analytics, exports and exchange auto-sync lock",
+  "Advanced analytics, exports and exchange sync are locked",
 ];
 
 const fmt = (x) => (x ? new Date(x).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }) : null);
@@ -79,87 +79,54 @@ export default function DowngradePlan({ sub = {} }) {
   };
 
   if (source === "play") {
-    return (
-      <div className={d.row}>
-        <span className={d.txt}><b>Switch to Free</b><small>This plan was bought in the Android app. Cancel it from Google Play → Subscriptions.</small></span>
-      </div>
-    );
+    return <li><div><b>Switch to Free</b><small>You bought this plan in the Android app. Cancel it in Google Play, under Subscriptions.</small></div></li>;
   }
 
-  // already scheduled: show when it happens, with an undo
+  // already scheduled: show when it happens, with a way back
   if (cancelAt) {
     return (
-      <div className={`${d.row} ${d.scheduled}`} role="status">
-        <span className={d.ico} aria-hidden="true"><CalendarClock size={17} /></span>
-        <span className={d.txt}>
+      <li role="status">
+        <div>
           <b>Switching to Free on {cancelAt}</b>
           <small>You keep Pro until then and won&apos;t be charged again.</small>
-          {error && <small className={d.err}>{error}</small>}
-        </span>
-        <button type="button" className={d.keep} onClick={undo} disabled={busy}>
-          {busy ? <Loader2 size={15} className={d.spin} aria-hidden="true" /> : null} Keep Pro
-        </button>
-      </div>
+          {error && <small className={c.bad}>{error}</small>}
+        </div>
+        <button type="button" className="st-btn st-btn--sm" onClick={undo} disabled={busy}>{busy ? "Working…" : "Keep Pro"}</button>
+      </li>
     );
   }
 
   return (
-    <>
-      <div className={d.row}>
-        <span className={d.txt}>
-          <b>Switch to Free</b>
-          <small>{recurring ? "Stop renewing. You keep Pro until the end of what you've paid for." : "Move back to the Free plan."}</small>
-          {done && <small className={d.ok} role="status">{done}</small>}
-        </span>
-        <button type="button" className={d.switch} onClick={() => { setError(""); setOpen(true); }}>Switch to Free</button>
+    <li>
+      <div>
+        <b>Switch to Free</b>
+        <small role={done ? "status" : undefined}>{done || (recurring ? "Stops the renewal. You keep Pro for the time you have paid for." : "Moves you to the Free plan right away.")}</small>
       </div>
-      {open && (
-        <ConfirmModal
-          recurring={recurring} until={until} daysLeft={daysLeft}
-          busy={busy} error={error}
-          onCancel={() => setOpen(false)} onConfirm={confirm}
-        />
-      )}
-    </>
-  );
-}
-
-function ConfirmModal({ recurring, until, daysLeft, busy, error, onCancel, onConfirm }) {
-  const keepRef = useRef(null);
-  useEffect(() => {
-    keepRef.current?.focus();
-    const onKey = (e) => { if (e.key === "Escape" && !busy) onCancel(); };
-    window.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
-  }, [busy, onCancel]);
-
-  return createPortal(
-    <div className={d.overlay} onMouseDown={(e) => e.target === e.currentTarget && !busy && onCancel()}>
-      <div className={d.modal} role="alertdialog" aria-modal="true" aria-labelledby="jx-dg-title" aria-describedby="jx-dg-desc">
-        <button type="button" className={d.close} onClick={onCancel} aria-label="Close" disabled={busy}><X size={17} /></button>
-        <span className={d.warnIco} aria-hidden="true"><AlertTriangle size={22} /></span>
-        <h2 id="jx-dg-title">Switch to the Free plan?</h2>
-        <p id="jx-dg-desc">
-          {recurring
-            ? <>Your plan stops renewing. You keep every Pro feature until <b>{until || "the end of this billing period"}</b>, and you won&apos;t be charged again.</>
-            : <>This takes effect <b>right away</b>.{daysLeft ? <> The {daysLeft} day{daysLeft === 1 ? "" : "s"} left on your plan won&apos;t be refunded.</> : null}</>}
-        </p>
-        <div className={d.lose}>
-          <span>{recurring ? "After that date" : "What changes"}</span>
-          <ul>{LOSSES.map((l) => <li key={l}>{l}</li>)}</ul>
-          <small>Your trades and journals are never deleted. Upgrade again any time to unlock everything.</small>
+      <button type="button" className={`st-link ${c.plain}`} onClick={() => { setError(""); setOpen(true); }}>Switch</button>
+      <Window
+        open={open} onClose={() => setOpen(false)} busy={busy} size="sm" title="Switch to Free?" focus="[data-safe]"
+        foot={(
+          <>
+            <span className={v.gap} />
+            <button type="button" className="st-btn st-btn--sm" data-safe onClick={() => setOpen(false)} disabled={busy}>Keep Pro</button>
+            <button type="button" className={`st-btn st-btn--sm ${v.danger}`} onClick={confirm} disabled={busy}>{busy ? "Switching…" : "Switch to Free"}</button>
+          </>
+        )}
+      >
+        <div className={v.stack}>
+          <p>
+            {recurring
+              ? <>Your plan stops renewing. You keep Pro until <b>{until || "the end of this billing period"}</b> and won&apos;t be charged again.</>
+              : <>This happens <b>right away</b>.{daysLeft ? ` The ${daysLeft} day${daysLeft === 1 ? "" : "s"} left on your plan won't be refunded.` : ""}</>}
+          </p>
+          <div>
+            <h3 className={c.h3}>{recurring ? "After that" : "What changes"}</h3>
+            <ul className={c.list}>{LOSSES.map((l) => <li key={l}>{l}</li>)}</ul>
+          </div>
+          <p>Your trades and journals are never deleted.</p>
+          {error && <p className={v.bad} role="alert">{error}</p>}
         </div>
-        {error && <p className={d.err} role="alert">{error}</p>}
-        <div className={d.actions}>
-          <button type="button" ref={keepRef} className={d.keepBig} onClick={onCancel} disabled={busy}>Keep Pro</button>
-          <button type="button" className={d.confirm} onClick={onConfirm} disabled={busy}>
-            {busy ? <><Loader2 size={15} className={d.spin} aria-hidden="true" /> Switching…</> : "Yes, switch to Free"}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
+      </Window>
+    </li>
   );
 }

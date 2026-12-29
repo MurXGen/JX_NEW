@@ -109,3 +109,4 @@ export default function TermsOfService() {
     />
   );
 }
+TermsOfService.site = true;

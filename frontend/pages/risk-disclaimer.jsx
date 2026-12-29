@@ -52,3 +52,4 @@ export default function RiskDisclaimer() {
     />
   );
 }
+RiskDisclaimer.site = true;

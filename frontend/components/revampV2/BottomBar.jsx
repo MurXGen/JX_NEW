@@ -1,91 +1,33 @@
 "use client";
 
-import {
-  Globe,
-  History,
-  LayoutGrid,
-  Plus,
-  Settings,
-} from "lucide-react";
+/* Phone navigation: four places and Log a trade in the middle. Settings also
+   opens the plan, tools, learning, sharing and support. */
+
+import { Globe, History, LayoutGrid, Plus, Settings } from "lucide-react";
 import { useSupportBadge } from "./useSupportBadge";
+import s from "@/components/app/Shell.module.css";
 
-/**
- * BottomBar, mobile-only bottom navigation (hidden on desktop).
- * Four slots + center Log-trade FAB. The last slot is a Settings gear that
- * opens the mobile Settings hub (profile, plan, and the secondary sections
- * like Learn, Share, Import/Export and Support live inside it).
- */
-
-const MAIN = [
-  { id: "overview", label: "Home", icon: LayoutGrid },
-  { id: "trades", label: "Trades", icon: History },
-  { id: "markets", label: "Markets", icon: Globe },
-];
-
-/* Tabs reachable from the Settings hub, keep the gear lit when on any of them. */
+/* pages reached from Settings keep it lit */
 const SETTINGS_GROUP = ["settings", "blogs", "share", "importexport", "tools"];
 
-export default function BottomBar({ active, onChange, onLogTrade, user }) {
-  const { showDot: supportDot } = useSupportBadge(user?.email);
-  const settingsActive = SETTINGS_GROUP.includes(active);
-
-  const go = (id) => onChange(id);
-
-  const RedDot = ({ offset = -3 }) => (
-    <span
-      aria-label="New response"
-      style={{
-        position: "absolute", top: offset, right: offset, width: 8, height: 8,
-        borderRadius: "50%", background: "var(--color-danger)",
-        border: "2px solid var(--color-bg-surface)",
-      }}
-    />
-  );
-
-  const item = ({ id, label, icon: Icon }, isActive) => (
-    <button
-      key={id}
-      type="button"
-      className={`jx-bottombar__item ${isActive ? "jx-bottombar__item--active" : ""}`}
-      aria-current={isActive ? "page" : undefined}
-      onClick={() => go(id)}
-    >
-      <Icon size={20} />
-      <span>{label}</span>
+function Tab({ icon: Icon, label, on, dot, onClick }) {
+  return (
+    <button type="button" className={s.tab} aria-current={on ? "page" : undefined} onClick={onClick}>
+      <i><Icon size={21} aria-hidden="true" />{dot && <span className={s.dot} role="img" aria-label="New reply" />}</i>
+      {label}
     </button>
   );
+}
 
+export default function BottomBar({ active, onChange, onLogTrade, user }) {
+  const { showDot } = useSupportBadge(user?.email);
   return (
-    <nav className="jx-bottombar" aria-label="Main navigation">
-      {item(MAIN[0], active === "overview")}
-      {item(MAIN[1], active === "trades")}
-
-      {/* center FAB */}
-      <button
-        type="button"
-        className="jx-bottombar__fab"
-        onClick={() => onLogTrade?.()}
-        aria-label="Log a trade"
-      >
-        <Plus size={22} />
-      </button>
-
-      {item(MAIN[2], active === "markets")}
-
-      {/* Settings hub */}
-      <button
-        type="button"
-        className={`jx-bottombar__item ${settingsActive ? "jx-bottombar__item--active" : ""}`}
-        onClick={() => go("settings")}
-        style={{ position: "relative" }}
-        aria-label="Settings"
-      >
-        <span style={{ position: "relative", display: "inline-flex" }}>
-          <Settings size={20} />
-          {supportDot && <RedDot />}
-        </span>
-        <span>Settings</span>
-      </button>
+    <nav className={`st st-over ${s.bar}`} aria-label="Main navigation">
+      <Tab icon={LayoutGrid} label="Home" on={active === "overview"} onClick={() => onChange("overview")} />
+      <Tab icon={History} label="Trades" on={active === "trades"} onClick={() => onChange("trades")} />
+      <button type="button" className={`st-btn st-btn--gold ${s.add}`} onClick={() => onLogTrade?.()} aria-label="Log a trade"><Plus size={25} aria-hidden="true" /></button>
+      <Tab icon={Globe} label="Markets" on={active === "markets"} onClick={() => onChange("markets")} />
+      <Tab icon={Settings} label="Settings" on={SETTINGS_GROUP.includes(active)} dot={showDot} onClick={() => onChange("settings")} />
     </nav>
   );
 }

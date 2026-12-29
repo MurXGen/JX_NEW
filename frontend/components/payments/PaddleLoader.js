@@ -1,8 +1,7 @@
 // components/PaddleLoader.js
 "use client";
-import { useEffect, useState } from "react";
+
 import Script from "next/script";
-import axios from "axios";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL;
 
@@ -45,25 +44,15 @@ export default function PaddleLoader() {
 
   return (
     <>
-      {/* Debug */}
-      <Script
-        id="paddle-debug-pre"
-        strategy="beforeInteractive"
-        dangerouslySetInnerHTML={{
-          __html: `
-            console.log("🔍 PRE-LOAD: window.Paddle =", window.Paddle);
-            console.log("🔍 PRE-LOAD: client token =", "${token}");
-          `,
-        }}
-      />
-
       {/* Load Paddle.js */}
       <Script
         src="https://cdn.paddle.com/paddle/v2/paddle.js"
         strategy="afterInteractive"
         onLoad={() => {
-          console.log("📦 Paddle script loaded");
-
+          // a page and its checkout window can both mount this loader; setting
+          // Paddle up twice would confirm every payment twice
+          if (window.__jxPaddleReady) return;
+          window.__jxPaddleReady = true;
           let attempts = 0;
           const maxAttempts = 10;
 
@@ -74,10 +63,8 @@ export default function PaddleLoader() {
               try {
                 if (isDev) {
                   window.Paddle.Environment.set("sandbox");
-                  console.log("🟨 Sandbox mode");
                 } else {
                   window.Paddle.Environment.set("production");
-                  console.log("🟩 Live mode");
                 }
 
                 window.Paddle.Initialize({
@@ -89,7 +76,7 @@ export default function PaddleLoader() {
                   eventCallback: (event) => {
                     try {
                       // Bridge every Paddle event to a window event so UI
-                      // components (e.g. the inline PaymentModal) can react, 
+                      // components (useCheckout) can react.
                       // Paddle Billing only allows one global event callback.
                       try {
                         window.dispatchEvent(
@@ -99,7 +86,6 @@ export default function PaddleLoader() {
                       if (event?.name === "checkout.completed") {
                         const txnId =
                           event?.data?.transaction_id || event?.data?.id;
-                        console.log("✅ checkout.completed, verifying txn", txnId);
                         if (txnId) verifyWithRetry(txnId);
                       }
                     } catch (e) {
@@ -108,7 +94,6 @@ export default function PaddleLoader() {
                   },
                 });
 
-                console.log("🎉 Paddle initialized");
               } catch (err) {
                 console.error("❌ Paddle initialization failed:", err);
               }

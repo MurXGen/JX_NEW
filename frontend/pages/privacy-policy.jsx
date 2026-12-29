@@ -83,3 +83,4 @@ export default function PrivacyPolicy() {
     />
   );
 }
+PrivacyPolicy.site = true;

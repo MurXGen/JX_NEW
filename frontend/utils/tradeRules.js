@@ -37,6 +37,8 @@ export function ruleStatusOf(t) {
   if (t.rulesStatus === "yes" || t.rulesStatus === "partial" || t.rulesStatus === "no") return t.rulesStatus;
   if (Array.isArray(t.ruleChecks) && t.ruleChecks.length) return statusFromChecks(t.ruleChecks);
   if (t.rulesFollowed === true || t.rulesFollowed === "true") return "yes";
+  // the question was shown and skipped: not the same as breaking the rules
+  if (t.rulesStatus === "") return "";
   if (t.rulesFollowed === false || t.rulesFollowed === "false") return "no";
   return "";
 }

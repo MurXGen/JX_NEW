@@ -17,6 +17,29 @@ let cache = { res: null, at: 0 };
 let inflight = null;
 let calls = 0;
 
+/* The dashboard's HTML starts this request before any script has loaded (see
+   EARLY_USER_INFO). The first call here picks that answer up. */
+const EARLY = "__jxUserInfo";
+export const EARLY_USER_INFO = `(function(){try{
+if(!/(^|; )isVerified=yes/.test(document.cookie)&&!/[?&]isVerified=yes/.test(location.search))return;
+if(Date.now()-Number(localStorage.getItem("jx-userinfo-at")||0)<60000)return;
+var p=window.${EARLY}=fetch(${JSON.stringify(`${API_BASE}/api/auth/user-info`)},{credentials:"include"}).then(function(r){return r.json().then(function(d){return{status:r.status,data:d}})});p.catch(function(){});
+}catch(e){}})();`;
+
+const request = () => axios.get(`${API_BASE}/api/auth/user-info`, { withCredentials: true });
+function firstRequest() {
+  const early = typeof window !== "undefined" && window[EARLY];
+  if (!early) return request();
+  delete window[EARLY];
+  return early.then(
+    (res) => {
+      if (res.status < 400) return res;
+      throw Object.assign(new Error(`Request failed with status code ${res.status}`), { response: res });
+    },
+    request, // the early one never got an answer: ask the usual way
+  );
+}
+
 export async function fetchUserInfo({ force = false } = {}) {
   const now = Date.now();
 
@@ -28,8 +51,7 @@ export async function fetchUserInfo({ force = false } = {}) {
   if (!force && calls >= MAX_CALLS && cache.res) return cache.res;
 
   calls += 1;
-  inflight = axios
-    .get(`${API_BASE}/api/auth/user-info`, { withCredentials: true })
+  inflight = (force ? request() : firstRequest())
     .then((res) => {
       cache = { res, at: Date.now() };
       return res;

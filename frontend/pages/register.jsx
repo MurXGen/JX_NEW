@@ -1,252 +1,180 @@
-"use client";
-
-/* /register, revamp v2 auth. Name/email/password with Turnstile,
-   Google OAuth, then 6-digit OTP verification. */
+/* /register: name, email and password (or Google), then a 6-digit email code. */
 
 import { useEffect, useState } from "react";
-import Head from "next/head";
 import { useRouter } from "next/router";
-import { AnimatePresence } from "framer-motion";
-import axios from "axios";
 import Cookies from "js-cookie";
-import { ArrowLeft, Check, Lock, MailCheck, User, UserPlus } from "lucide-react";
+import { Check, CreditCard, Sparkles, Undo2 } from "lucide-react";
+import SiteHead from "@/components/site/SiteHead";
+import AuthPage, { KeepNext } from "@/components/site/auth/AuthPage";
+import { CAPTCHA_WAIT, Captcha, Code, Email, Google, Password, Plain, Say, Submit, Text, errText, formCss as s, post, useCaptcha, useSay, useWait } from "@/components/site/auth/parts";
+import { nextPath } from "@/components/site/auth/next";
+import { trackEmailVerified, trackSignUp } from "@/utils/gtag";
 
-import { Turnstile } from "@marsidev/react-turnstile";
-import {
-  AuthShell, StepPane, Notice, useNotice, Field, TextInput, PasswordInput, EmailInput, OtpCode,
-  Button, Divider, GoogleButton, CaptchaSlot, authStyles as s,
-} from "@/components/authFlow/AuthShell";
-import { trackSignUp, trackEmailVerified } from "@/utils/gtag";
+/* The code step survives a reload or a trip to the mail app on a phone. No
+   password is kept, only which account the code belongs to. */
+const PENDING = "jx-signup";
+const readPending = () => {
+  try {
+    const p = JSON.parse(sessionStorage.getItem(PENDING));
+    return p?.userId && Date.now() - p.at < 30 * 60 * 1000 ? p : null;
+  } catch { return null; }
+};
+const keepPending = (p) => { try { if (p) sessionStorage.setItem(PENDING, JSON.stringify(p)); else sessionStorage.removeItem(PENDING); } catch { /* private mode */ } };
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL;
+const INBOX = [[/@(gmail|googlemail)\.com$/i, "Gmail", "https://mail.google.com/mail/u/0/#inbox"], [/@(outlook|hotmail|live|msn)\./i, "Outlook", "https://outlook.live.com/mail/0/"], [/@(yahoo|ymail)\./i, "Yahoo Mail", "https://mail.yahoo.com/"], [/@(icloud|me|mac)\.com$/i, "iCloud Mail", "https://www.icloud.com/mail"]];
+
+/* the server's words for a code that did not work, in plain ones */
+const codeText = (err) => {
+  const t = err.response?.data?.message || "";
+  if (/expired|no verification/i.test(t)) return "That code has run out. Ask for a new one below.";
+  if (/too many/i.test(t)) return "Too many tries with that code. Ask for a new one below.";
+  if (/invalid/i.test(t)) return "That code does not match. Check the latest email.";
+  return errText(err, "We could not check that code. Try again.");
+};
+
+const GETS = [["gold", Sparkles, "7 days of Pro, free"], ["plan", CreditCard, "No card needed"], ["violet", Undo2, "Then Free, unless you upgrade"]];
+
+/* A new account must not inherit the last one's data. The theme and the
+   referral tag belong to the visitor, so they stay. */
+function clearLastAccount() {
+  try {
+    const keep = ["theme", "jx-ref"].map((k) => [k, localStorage.getItem(k)]).filter(([, v]) => v !== null);
+    localStorage.clear();
+    sessionStorage.clear();
+    keep.forEach(([k, v]) => localStorage.setItem(k, v));
+    window.indexedDB?.deleteDatabase?.("JX");
+  } catch { /* best effort */ }
+}
 
 export default function RegisterPage() {
   const router = useRouter();
-  const [step, setStep] = useState("form"); // form | otp
+  const [step, setStep] = useState("form"); // form | code
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPw, setShowPw] = useState(false);
-  const [otp, setOtp] = useState("");
+  const [show, setShow] = useState(false);
+  const [code, setCode] = useState("");
   const [userId, setUserId] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [cooldown, setCooldown] = useState(0);
-  const [captchaToken, setCaptchaToken] = useState("");
-  const { notice, errField, errorFor, flash, clear } = useNotice();
-
-  /* capture a referral tag (?ref=) so it can be attributed later */
-  useEffect(() => {
-    const ref = router.query?.ref;
-    if (ref) {
-      try {
-        localStorage.setItem("jx-ref", String(ref));
-      } catch {}
-    }
-  }, [router.query?.ref]);
+  const [wait, setWait] = useWait();
+  const check = useCaptcha();
+  const { m, say, hush, at } = useSay();
+  const [taken, setTaken] = useState(false); // this email already has an account
+  const [back, setBack] = useState(null); // the page they came from
+  const inbox = INBOX.find(([re]) => re.test(email.trim()));
 
   useEffect(() => {
-    if (Cookies.get("isVerified") === "yes") router.replace("/dashboard");
-  }, [router]);
+    const ref = new URLSearchParams(window.location.search).get("ref");
+    if (ref) { try { localStorage.setItem("jx-ref", ref); } catch { /* private mode */ } }
+    if (Cookies.get("isVerified") === "yes") { router.replace("/dashboard"); return; }
+    const to = nextPath() || "";
+    setBack(/^\/(pricing|cryptobillingpage)/.test(to) ? "your plan" : null);
+    const p = readPending();
+    if (p) { setUserId(p.userId); setEmail(p.email); setStep("code"); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  useEffect(() => {
-    if (!cooldown) return;
-    const id = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000);
-    return () => clearInterval(id);
-  }, [cooldown]);
+  const rules = [["8 characters", password.length >= 8], ["A letter", /[a-zA-Z]/.test(password)], ["A number", /\d/.test(password)]];
 
-  const pwChecks = [
-    ["8+ characters", password.length >= 8],
-    ["A number", /\d/.test(password)],
-    ["A letter", /[a-zA-Z]/.test(password)],
-  ];
-  const pwOk = pwChecks.every(([, ok]) => ok);
-
-  const submitRegister = async (e) => {
-    e.preventDefault();
-    if (!name.trim()) return flash("danger", "What should we call you?", "name");
-    if (!email.trim()) return flash("danger", "Enter your email", "email");
-    if (!pwOk) return flash("danger", "Password needs 8+ chars with a letter and a number", "password");
-    if (!captchaToken) return flash("danger", "Please complete the captcha first");
+  const create = async () => {
+    if (!name.trim()) return say("bad", "Enter your name", "name");
+    if (!email.trim()) return say("bad", "Enter your email", "email");
+    if (!rules.every(([, ok]) => ok)) return say("bad", "Use at least 8 characters, with a letter and a number", "password");
+    if (!check.token) return say("bad", CAPTCHA_WAIT);
     setBusy(true);
     try {
-      const res = await axios.post(
-        `${API_BASE}/api/auth/register`,
-        {
-          name: name.trim(),
-          email: email.trim(),
-          password,
-          turnstileToken: captchaToken,
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        },
-        { withCredentials: true },
-      );
-      // brand-new account on this browser → wipe any leftover state from a
-      // previous account so onboarding shows again and no stale data leaks
-      try {
-        localStorage.clear();
-        sessionStorage.clear();
-        // best-effort: drop the cached IndexedDB store ("JX")
-        if (window.indexedDB?.deleteDatabase) {
-          try { window.indexedDB.deleteDatabase("JX"); } catch {}
-        }
-      } catch {}
+      const res = await post("register", {
+        name: name.trim(), email: email.trim(), password, turnstileToken: check.token,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
+      clearLastAccount();
       setUserId(res.data?.userId);
-      setStep("otp");
-      setCooldown(60);
-      trackSignUp("email"); // funnel: account created
-      flash("success", "Account created, check your email for the code");
+      keepPending({ userId: res.data?.userId, email: email.trim(), at: Date.now() });
+      setTaken(false);
+      hush();
+      setStep("code");
+      setWait(60);
+      trackSignUp("email");
     } catch (err) {
-      const data = err.response?.data;
-      if (err.response?.status === 409) {
-        flash("danger", "Account already exists, log in instead", "email");
-      } else {
-        flash("danger", data?.message || "Registration failed, try again");
-      }
-    } finally {
-      setBusy(false);
-    }
+      check.renew();
+      if (err.response?.status === 409) { setTaken(true); say("bad", "This email already has an account.", "email"); }
+      else say("bad", errText(err, "We could not create your account. Try again."));
+    } finally { setBusy(false); }
   };
 
-  const submitOtp = async () => {
-    if (otp.length !== 6) return flash("danger", "Enter the 6-digit code", "otp");
+  const confirm = async (value = code) => {
+    if (busy) return undefined;
+    if (value.length !== 6) return say("bad", "Enter all 6 digits", "code");
     setBusy(true);
     try {
-      await axios.post(`${API_BASE}/api/auth/verify-otp`, { userId, otp }, { withCredentials: true });
+      await post("verify-otp", { userId, otp: value });
       Cookies.set("isVerified", "yes", { path: "/", sameSite: "Strict", expires: 365000 });
-      trackEmailVerified(); // funnel: account activated (email verified)
-      // signal the dashboard to show the onboarding guide (registration only)
-      try { localStorage.setItem("jx-show-onboarding", "1"); } catch {}
-      flash("success", "You're in, welcome to JournalX!");
-      setTimeout(() => router.push("/dashboard"), 800);
+      keepPending(null);
+      trackEmailVerified();
+      // the dashboard opens the journal setup on the first visit
+      try { localStorage.setItem("jx-show-onboarding", "1"); } catch { /* private mode */ }
+      router.push(nextPath() || "/dashboard");
     } catch (err) {
-      flash("danger", err.response?.data?.message || "Invalid code", "otp");
-    } finally {
+      say("bad", codeText(err), "code");
       setBusy(false);
     }
   };
 
   const resend = async () => {
     try {
-      const res = await axios.post(`${API_BASE}/api/auth/resend-otp`, { userId }, { withCredentials: true });
-      setCooldown(60);
-      flash("success", `Code resent${res.data?.remaining != null ? ` · ${res.data.remaining} left` : ""}`);
-    } catch (err) {
-      flash("danger", err.response?.data?.message || "Could not resend");
-    }
+      const { data } = await post("resend-otp", { userId });
+      setWait(60);
+      say("good", data?.remaining != null ? `We sent a new code. You can ask for ${data.remaining} more.` : "We sent a new code.");
+    } catch (err) { say("bad", errText(err, "We could not send a new code.")); }
   };
-
-  const captchaOpts = { size: "flexible", theme: "dark" };
-  const nameErr = errField === "name" && !name.trim();
-  const emailErr = errField === "email" && (errorFor("email") !== "Enter your email" || !email.trim());
-  const pwErr = errField === "password" && !pwOk;
 
   return (
     <>
-      <Head>
-        <title>JournalX Sign Up, Create Your Free Trading Journal | journalx.app</title>
-        <meta name="description" content="Create your free JournalX account and get trade log analysis in under 10 seconds. Sign up at journalx.app, no card required, and start increasing your profitability today." />
-        <meta name="robots" content="index, follow" />
-        <link rel="canonical" href="https://journalx.app/register" />
-        <meta property="og:title" content="JournalX Sign Up, Create Your Free Trading Journal" />
-        <meta property="og:description" content="Start your free JournalX trading journal at journalx.app, no card required." />
-        <meta property="og:url" content="https://journalx.app/register" />
-        <meta name="twitter:title" content="JournalX Sign Up, Create Your Free Trading Journal" />
-      </Head>
-      <AuthShell
-        icon={step === "form" ? UserPlus : MailCheck}
+      <SiteHead
+        title="JournalX Sign Up, Create Your Free Trading Journal | journalx.app"
+        shareTitle="JournalX Sign Up, Create Your Free Trading Journal"
+        desc="Create your free JournalX trading journal at journalx.app. No card required. Log your trades, see what works and keep to your own rules."
+        path="/register"
+      />
+      <AuthPage
         step={step === "form" ? "Step 1 of 2" : "Step 2 of 2"}
-        title={step === "form" ? "Create your journal" : "Verify your email"}
-        subtitle={
-          step === "form"
-            ? "Free to start, no card required. Journal your personal and funded accounts in one place."
-            : <>We sent a 6-digit code to <strong>{email}</strong></>
-        }
-        switchLink={{ prompt: "Already journaling?", label: "Log in", href: "/login" }}
+        title={step === "form" ? "Create your journal" : "Check your email"}
+        lead={step === "form" ? (back ? `Create your account and we take you straight back to ${back}.` : "Start with every Pro feature open, on any account you trade.") : <>We sent a 6-digit code to <b>{email.trim()}</b>. It works for 5 minutes.</>}
+        other={["Already have an account?", "Log in", "/login"]}
       >
-        <AnimatePresence mode="wait" initial={false}>
+        <form className={s.form} onSubmit={(e) => { e.preventDefault(); if (step === "form") create(); else confirm(); }} noValidate key={step}>
+          <Say m={m} />
           {step === "form" ? (
-            <StepPane id="form" as="form" onSubmit={submitRegister} noValidate>
-              <Notice notice={notice} />
-              <GoogleButton href={`${API_BASE}/api/auth/google`} label="Sign up with Google" />
-              <Divider>or sign up with email</Divider>
-
-              <Field id="reg-name" label="Name" error={nameErr ? errorFor("name") : null}>
-                <TextInput
-                  id="reg-name"
-                  icon={User}
-                  autoComplete="name"
-                  placeholder="Your name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  invalid={nameErr}
-                  describedBy={nameErr ? "reg-name-error" : undefined}
-                />
-              </Field>
-
-              <Field id="reg-email" label="Email" error={emailErr ? errorFor("email") : null}>
-                <EmailInput id="reg-email" value={email} onChange={setEmail} invalid={emailErr} describedBy={emailErr ? "reg-email-error" : undefined} />
-              </Field>
-
-              <Field id="reg-password" label="Password" error={pwErr ? errorFor("password") : null}>
-                <PasswordInput
-                  id="reg-password"
-                  icon={Lock}
-                  autoComplete="new-password"
-                  placeholder="Create a password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  show={showPw}
-                  onToggle={() => setShowPw(!showPw)}
-                  invalid={pwErr}
-                  describedBy={pwErr ? "reg-password-error reg-password-rules" : "reg-password-rules"}
-                />
-                <ul id="reg-password-rules" className={s.checks} aria-label="Password requirements">
-                  {pwChecks.map(([label, ok]) => (
-                    <li key={label} data-ok={ok ? "true" : undefined}>
-                      <Check size={13} aria-hidden="true" /> {label}
-                      <span className={s.srOnly}>{ok ? "(met)" : "(not met)"}</span>
-                    </li>
-                  ))}
-                </ul>
-              </Field>
-
-              <CaptchaSlot>
-                <Turnstile
-                  siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
-                  onSuccess={(token) => setCaptchaToken(token)}
-                  onExpire={() => setCaptchaToken("")}
-                  onError={() => setCaptchaToken("")}
-                  options={captchaOpts}
-                />
-              </CaptchaSlot>
-
-              <Button type="submit" busy={busy} busyLabel="Creating account…" disabled={busy || !captchaToken}>
-                Create account
-              </Button>
-
-              <p className={s.alt}>
-                Already journaling? <a href="/login" className={s.link}>Log in</a>
-              </p>
-            </StepPane>
+            <>
+              <ul className={s.gets} aria-label="What you get">
+                {GETS.map(([tone, Icon, text]) => <li key={text} data-tone={tone}><Icon size={17} aria-hidden="true" />{text}</li>)}
+              </ul>
+              <Google>Sign up with Google</Google>
+              <Text id="name" label="Name" autoComplete="name" placeholder="Your name" value={name} onChange={setName} error={at("name")} />
+              <Email id="email" value={email} onChange={(v) => { setEmail(v); setTaken(false); }} error={at("email")} aside={taken ? <KeepNext href="/login">Log in instead</KeepNext> : undefined} />
+              <Password id="password" label="Password" autoComplete="new-password" value={password} onChange={setPassword} error={at("password")} show={show} onShow={() => setShow(!show)} />
+              <ul className={s.rules} aria-label="Your password needs">
+                {rules.map(([label, ok]) => <li key={label} data-ok={ok ? "" : undefined}>{ok && <Check size={17} aria-hidden="true" />}{label}{ok && <span className="st-sr"> done</span>}</li>)}
+              </ul>
+              <Captcha check={check} />
+              <Submit busy={busy} busyText="Creating your account">Create account</Submit>
+              <p>Already have an account? <KeepNext href="/login">Log in</KeepNext></p>
+            </>
           ) : (
-            <StepPane id="otp" as="form" onSubmit={(e) => { e.preventDefault(); submitOtp(); }} noValidate>
-              <Notice notice={notice} />
-              <OtpCode value={otp} onChange={setOtp} error={errorFor("otp")} label="6-digit code from your email" />
-              <Button type="submit" busy={busy} busyLabel="Verifying…" disabled={busy || otp.length !== 6}>
-                Verify &amp; start journaling
-              </Button>
-              <div className={s.navRow}>
-                <Button variant="text" onClick={() => { clear(); setStep("form"); setOtp(""); }}>
-                  <ArrowLeft size={15} aria-hidden="true" /> Back
-                </Button>
-                <Button variant="text" onClick={resend} disabled={cooldown > 0}>
-                  {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
-                </Button>
+            <>
+              <Code value={code} onChange={(v) => { setCode(v); if (v.length === 6 && v !== code) confirm(v); }} error={at("code")} />
+              {inbox && <a className="st-btn" href={inbox[2]} target="_blank" rel="noreferrer">Open {inbox[1]}</a>}
+              <Submit busy={busy} busyText="Checking your code">Confirm and start</Submit>
+              <div className={s.pair}>
+                <Plain onClick={() => { hush(); keepPending(null); setCode(""); check.renew(); setStep("form"); }}>Use a different email</Plain>
+                <Plain onClick={resend} disabled={wait > 0}>{wait > 0 ? `New code in ${wait}s` : "Send a new code"}</Plain>
               </div>
-            </StepPane>
+              <p className={s.hint}>Nothing there? Look in spam or promotions.</p>
+            </>
           )}
-        </AnimatePresence>
-      </AuthShell>
+        </form>
+      </AuthPage>
     </>
   );
 }
+RegisterPage.site = true;

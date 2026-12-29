@@ -1,32 +1,24 @@
 import "@/styles/globals.css";
 import "@/styles/tokens.css";
 import "@/styles/jx-components.css";
+import "@/styles/site.css";
+import "@/styles/app-shell.css";
+import { paintBrowserBar } from "@/utils/theme";
 import * as gtag from "@/utils/gtag";
 import Head from "next/head";
 import { useEffect } from "react";
 import { useRouter } from "next/router";
-import { AnimatePresence, motion } from "framer-motion";
-import BackgroundBinanceSync from "@/api/BackgroundBinanceSync";
+import dynamic from "next/dynamic";
 import { DataProvider } from "@/api/DataContext";
-import PwaSplash from "@/components/pwa/PwaSplash";
+
+/* Pages on the white site design set `Page.site = true`: they skip the
+   app providers. Fonts come from components/site/fonts.js on every page. */
+const AppExtras = dynamic(() => import("@/components/app/AppExtras"), { ssr: false });
 
 export default function MyApp({ Component, pageProps }) {
   const router = useRouter();
 
-  useEffect(() => {
-    const handleClick = (e) => {
-      const btn = e.target.closest("button");
-      if (!btn) return;
-
-      // Only add loader if not already loading
-      if (!btn.classList.contains("loading")) {
-        btn.classList.add("loading");
-      }
-    };
-
-    document.addEventListener("click", handleClick);
-    return () => document.removeEventListener("click", handleClick);
-  }, []);
+  useEffect(() => { paintBrowserBar(); }, [router.asPath]);
 
   useEffect(() => {
     const handleRouteChange = (url) => gtag.pageview(url);
@@ -58,7 +50,7 @@ export default function MyApp({ Component, pageProps }) {
           name="googlebot"
           content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
         />
-        <meta name="theme-color" content="#1d1d1d" />
+        <meta name="theme-color" content="#ffffff" />
         <meta
           name="viewport"
           content="width=device-width, initial-scale=1, viewport-fit=cover"
@@ -71,12 +63,6 @@ export default function MyApp({ Component, pageProps }) {
           content="black-translucent"
         />
         <meta name="format-detection" content="telephone=no" />
-
-        {/* Fonts (preconnect lives in _document) */}
-        <link
-          href="https://fonts.googleapis.com/css2?family=Bree+Serif&family=Poppins:wght@300;400;500;600;700&family=Ubuntu:wght@300;400;500;700&family=Comfortaa:wght@400;500;700&display=swap"
-          rel="stylesheet"
-        />
 
         {/* Open Graph / Facebook, absolute URLs required by crawlers */}
         {/* `key` props let individual pages override these without
@@ -132,30 +118,8 @@ export default function MyApp({ Component, pageProps }) {
         <script
           dangerouslySetInnerHTML={{
             __html: `(function () {
-        const savedTheme = localStorage.getItem('theme') || 'dark';
+        const savedTheme = localStorage.getItem('theme') === 'dark' ? 'dark' : 'light';
         document.documentElement.classList.add(savedTheme);
-      })();`,
-          }}
-        />
-
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function() {
-        try {
-          const savedTheme = localStorage.getItem('theme') || 'dark';
-          // Set on both html and body to ensure coverage
-          document.documentElement.setAttribute('data-theme', savedTheme);
-          document.body.setAttribute('data-theme', savedTheme);
-          
-          // Also add a class for any legacy CSS
-          if (savedTheme === 'dark') {
-            document.documentElement.classList.add('dark');
-          } else {
-            document.documentElement.classList.remove('dark');
-          }
-        } catch (e) {
-          console.error('Theme initialization failed:', e);
-        }
       })();`,
           }}
         />
@@ -163,9 +127,12 @@ export default function MyApp({ Component, pageProps }) {
         {/* GA4 */}
         {process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID && (
           <>
+            {/* The tag waits for the page to finish loading. Events queue in
+                dataLayer until then. */}
             <script
-              async
-              src={`https://www.googletagmanager.com/gtag/js?id=${process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID}`}
+              dangerouslySetInnerHTML={{
+                __html: `addEventListener('load',function(){setTimeout(function(){var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=${process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID}';document.head.appendChild(s)},1500)})`,
+              }}
             />
             <script
               dangerouslySetInnerHTML={{
@@ -204,11 +171,14 @@ export default function MyApp({ Component, pageProps }) {
           </>
         )}
       </Head>
-      <PwaSplash />
-      <DataProvider>
-        <BackgroundBinanceSync />
+      {Component.site ? (
         <Component {...pageProps} />
-      </DataProvider>
+      ) : (
+        <DataProvider>
+          <AppExtras />
+          <Component {...pageProps} />
+        </DataProvider>
+      )}
     </>
   );
 }
